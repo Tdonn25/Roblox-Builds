@@ -7,7 +7,11 @@ Read this at the start of every session. Fix list and rules live in CLAUDE.md.
 - [x] Place file split into a Rojo project (`default.project.json`, `src/`). Original kept at `original/ArenaStrike.rbxlx`.
       Verified: `rojo build` of `src/` reproduces all 14 script sources byte-for-byte.
 - [x] Baseline committed before any code change.
-- [ ] Sync into Studio and baseline playtest. **Blocked:** see Known issues.
+- [x] Roblox Studio installed (2026-12-12). Rojo plugin 7.7.1 copied to %LOCALAPPDATA%\Roblox\Plugins\Rojo.rbxm
+      (`rojo plugin install` failed: Studio registry keys missing until Studio has been run once).
+- [x] `rojo serve default.project.json` listens on localhost:34872 (run it in a terminal tab; restart if closed).
+- [ ] Owner: Rojo Connect, enable Studio MCP + Claude Code quick connect, start a new session.
+- [ ] Sync into Studio and baseline playtest.
 
 ## Lint baseline (untouched code)
 Selene: 0 errors. 5 `unused_variable` warnings in the original code (ClientMain `Players`, Movement `char`,
@@ -34,7 +38,7 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
    Lighting technology: not forced (Roblox moved to Unified Lighting / LightingStyle). MatchService prints
    "[Lighting] LightingStyle: ... Technology: ..." to Output at server start: ask the son what it says.
    Not touched yet: PointLight/Neon counts and brightness in LobbyBuilder/MapBuilder.
-3. Gun sounds: not started
+3. Gun sounds: sound request list sent to owner (docs/SOUNDS.md); waiting on uploaded asset ids.
 4. Map size: not started
 5. Gun models: not started
 
