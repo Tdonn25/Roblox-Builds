@@ -31,7 +31,7 @@ function Lobby.Build()
 		table.insert(neons, p)
 		if light then
 			local l = Instance.new("PointLight")
-			l.Range = light; l.Brightness = 2.5; l.Color = C(0, 255, 255); l.Parent = p
+			l.Range = light * Config.LobbyLightRangeScale; l.Brightness = Config.LobbyLightBrightness; l.Color = C(0, 255, 255); l.Parent = p
 		end
 		return p
 	end
@@ -100,7 +100,7 @@ function Lobby.Build()
 		local x, z = math.cos(a) * 62, math.sin(a) * 62
 		disc(0.9, 14, V(x, 7, z), C(60, 66, 90), M.Metal)
 		local lamp = part(V(2, 2, 2), V(x, 15, z), C(255, 240, 200), M.Neon, {Shape = Enum.PartType.Ball, CanCollide = false})
-		local l = Instance.new("PointLight"); l.Range = 55; l.Brightness = 3; l.Color = C(255, 235, 200); l.Parent = lamp
+		local l = Instance.new("PointLight"); l.Range = 55 * Config.LobbyLightRangeScale; l.Brightness = Config.LobbyLightBrightness; l.Color = C(255, 235, 200); l.Parent = lamp
 	end
 	for i = 1, 8 do
 		local a = i / 8 * math.pi * 2 + 0.39

@@ -230,6 +230,10 @@ Config.Maps = {
 }
 -- lobby stays cheerful, just less washed out. Old: Brightness 3.5, Exposure 0.5, Ambient 165,165,210, OutdoorAmbient 185,185,230
 Config.LobbyLighting = {ClockTime = 15, Brightness = 2.8, ExposureCompensation = 0.2, Ambient = C(110, 110, 140), OutdoorAmbient = C(130, 130, 162), FogEnd = 4000, Atmosphere = atmo(C(190, 185, 240), C(140, 130, 220), 0.12)}
+-- Lobby glow lights (the 19 PointLights on the neon bars, pillar tops, podium, core and lamp posts).
+-- They used to be 2.5-3 bright with ranges up to 70 and overlapped so much the lobby turned white a few seconds in.
+Config.LobbyLightBrightness = 0.7   -- brightness of every lobby light (was 2.5 on neon, 3 on lamp posts)
+Config.LobbyLightRangeScale = 0.65  -- multiplies each light's reach (1 = old ranges of 40-70 studs)
 
 -- Screen effects used in lobby and matches (were hard-coded in MatchService) ----------
 -- Bloom makes bright things glow. Threshold = how bright something must be to glow (old 1.1); Intensity old 0.35.

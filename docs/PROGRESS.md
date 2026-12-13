@@ -61,6 +61,13 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
    Observations: biggest change Neon Complex and Frost Outpost (snow no longer blown out); Dustyard, Jungle, Skyline
    subtle. Skies stay daytime blue everywhere (ClockTime 15-17), so "darker" Neon Complex/Foundry still have a bright
    sky; an evening ClockTime is an idea for the son, not done. Son approved: keep it (2026-12-12).
+   **Follow-up: lobby turned white a few seconds after joining (reported by owner 2026-12-12).**
+   Cause: the 19 lobby PointLights (Brightness 2.5-3, Range 40-70) overlap heavily. In play they fade in a few seconds
+   after you arrive, which is why it started fine and then blew out. Lighting values never changed (logged every second).
+   Confirmed by switching the lights off on the client mid-washout: the view went back to normal at once.
+   Fix: Config.LobbyLightBrightness 0.7 and Config.LobbyLightRangeScale 0.65, used by LobbyBuilder.
+   Tested on builds/ArenaStrike-test4.rbxlx: no washout at 12 s at spawn or at the worst spot by the lamp posts.
+   Screenshots: docs/screenshots/lobby-lights. Son approved 0.7 (2026-12-12).
 3. Gun sounds: sound request list sent to owner (docs/SOUNDS.md); waiting on uploaded asset ids.
 4. Map size: not started
 5. Gun models: not started
@@ -79,6 +86,10 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
   Needs a two-player check. Not fixed yet (outside the current fix-list item).
 - BUG (original code): client fire rate is frame-limited. `nextFire = os.clock() + 60/RPM` drops the leftover
   time each frame, so at 15 fps the AR fires ~7.5/s instead of 10.8/s (at 60 fps ~10/s). Not fixed yet.
+- TO CHECK: the maps use PointLights at Brightness up to 3-4 and Range up to 75 too (Neon Complex has ~29), so they
+  may wash out the same way a few seconds into a match. Not seen yet; check during item 4 or sooner if reported.
+- BUG (original code): the lobby's "LOADOUT - SHOP - VOTE" BillboardGui shows in the sky over every match map
+  (no MaxDistance on the BillboardGui in LobbyBuilder). Not fixed yet.
 - Output also shows "ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type".
   That id is not in our scripts (likely an avatar or default Roblox asset). Harmless so far.
 - FIXED (test2): first-person gun never hid while scoped (`x and nil or cam` always gives cam in Luau).
