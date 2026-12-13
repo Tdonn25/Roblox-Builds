@@ -599,55 +599,139 @@ builders.FrostOutpost = function(o, folder)
 end
 
 ---------------------------------------------------------------------------------------
+-- Jungle ruins, 310 x 310 (was 250 with random walls and trees). Stepped temple in the middle with a chamber you
+-- can walk through; stone village north, river with a waterfall and tree houses east, overgrown courtyard south,
+-- dig camp and a two-storey archive west.
 builders.JungleTemple = function(o, folder)
 	local k = kit(o, folder)
 	local stone, moss = C(124, 130, 116), C(86, 118, 76)
+	local wood = C(110, 78, 50)
+	local fire = C(255, 170, 60)
 	local rng = Random.new(33)
-	k.arena(250, 26, C(72, 132, 62), M.Grass, stone, M.Slate)
-	k.ringSpawns(105, 12, 3)
-	-- stepped temple with ramps on north + south
-	k.box(0, 0, 60, 5, 60, stone, M.Slate)
-	k.box(0, 0, 42, 5, 42, stone, M.Slate, 0, 5)
-	k.box(0, 0, 24, 5, 24, moss, M.Slate, 0, 10)
+	local S = 310
+	k.arena(S, 26, C(72, 132, 62), M.Grass, stone, M.Slate)
+
+	-- temple: hollow base tier (chamber, doors on every side), two solid tiers above, stairs north and south
+	local tw = 64
+	k.wall(0, -tw / 2 + 1.5, "x", tw, 8, 3, {{-16, 6, 0, 6}, {16, 6, 0, 6}}, stone, M.Slate)
+	k.wall(0, tw / 2 - 1.5, "x", tw, 8, 3, {{-16, 6, 0, 6}, {16, 6, 0, 6}}, stone, M.Slate)
+	k.wall(-tw / 2 + 1.5, 0, "z", tw - 6, 8, 3, {{0, 6, 0, 6}}, stone, M.Slate)
+	k.wall(tw / 2 - 1.5, 0, "z", tw - 6, 8, 3, {{0, 6, 0, 6}}, stone, M.Slate)
+	k.slab(0, 0, tw, tw, 8, nil, stone, M.Slate)
+	k.box(0, 0, tw - 6, 0.3, tw - 6, C(96, 100, 90), M.Cobblestone)
+	for _, sx in {-1, 1} do for _, sz in {-1, 1} do k.cyl(sx * 12, sz * 12, 7, 3, moss, M.Slate) end end
+	k.box(0, 0, 6, 2.5, 4, moss, M.Slate)
+	local relic = k.neon(0, 3.6, 0, 1.4, 1.4, 1.4, C(60, 255, 140)); relic.CFrame = relic.CFrame * CFrame.Angles(0.6, 0.6, 0)
+	local rl = Instance.new("PointLight"); rl.Color = C(60, 255, 140); rl.Range = 28; rl.Brightness = 1.5; rl.Parent = relic
+	k.box(0, 0, 46, 6, 46, stone, M.Slate, 0, 8)
+	k.box(0, 0, 28, 6, 28, moss, M.Slate, 0, 14)
 	for _, sgn in {-1, 1} do
 		local yaw = sgn == 1 and 0 or math.pi
-		k.ramp(0, sgn * 39, 8, 9, 5, yaw, moss, M.Slate)
-		k.ramp(0, sgn * 30, 8, 9, 5, yaw, moss, M.Slate, 5)
-		k.ramp(0, sgn * 21, 8, 9, 5, yaw, moss, M.Slate, 10)
+		k.ramp(0, sgn * 44, 8, 12, 8, yaw, moss, M.Slate)
+		k.ramp(0, sgn * 32, 8, 9, 6, yaw, moss, M.Slate, 8)
+		k.ramp(0, sgn * 23, 8, 9, 6, yaw, moss, M.Slate, 14)
 	end
-	-- temple crown
 	for _, sx in {-1, 1} do for _, sz in {-1, 1} do
-		k.cyl(sx * 10, sz * 10, 6, 2.4, stone, M.Slate, 15)
-		k.lamp(sx * 10, 22, sz * 10, C(255, 170, 60), 35, 2.5)
+		k.cyl(sx * 10, sz * 10, 7, 2.4, stone, M.Slate, 20)
+		k.post(sx * 30, sz * 30, 3, fire)
 	end end
-	local crystal = k.neon(0, 18.5, 0, 3, 5, 3, C(60, 255, 140)); crystal.CFrame = crystal.CFrame * CFrame.Angles(0.5, 0.7, 0.3)
+	k.box(0, 0, 24, 1, 24, moss, M.Slate, 0, 27)
+	local crystal = k.neon(0, 23.5, 0, 3, 5, 3, C(60, 255, 140)); crystal.CFrame = crystal.CFrame * CFrame.Angles(0.5, 0.7, 0.3)
 	local cl = Instance.new("PointLight"); cl.Color = C(60, 255, 140); cl.Range = 50; cl.Brightness = 3; cl.Parent = crystal
 	-- ring of broken pillars
 	for i = 1, 14 do
 		local a = i / 14 * math.pi * 2 + 0.2
 		local h = rng:NextInteger(6, 20)
-		k.cyl(math.cos(a) * 52, math.sin(a) * 52, h, 4, stone, M.Slate)
-		if h > 14 then k.box(math.cos(a) * 52, math.sin(a) * 52, 5, 1.2, 5, moss, M.Slate, 0, h) end
+		k.cyl(math.cos(a) * 56, math.sin(a) * 56, h, 4, stone, M.Slate)
+		if h > 14 then k.box(math.cos(a) * 56, math.sin(a) * 56, 5, 1.2, 5, moss, M.Slate, 0, h) end
 	end
-	-- ruined walls
-	for _ = 1, 18 do
-		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
-		if V(x, 0, z).Magnitude > 62 and not k.nearSpawn(x, z, 14) then
-			k.box(x, z, rng:NextInteger(10, 18), rng:NextInteger(5, 9), 2, rng:NextNumber() > 0.5 and stone or moss, M.Slate, rng:NextNumber(0, math.pi))
+
+	-- north: stone village with a well, and a two-storey watch house in the corner
+	local hutOpts = {color = stone, mat = M.Slate, trim = moss, trimMat = M.Slate, floorColor = C(96, 100, 90), floorMat = M.Cobblestone, stairColor = wood, stairMat = M.WoodPlanks}
+	for _, hx in {-70, 0, 70} do
+		local opts = table.clone(hutOpts); opts.doors = {S = {0}, E = {0}}
+		k.house(hx, hx == 0 and -122 or -115, 18, 16, opts)
+	end
+	local watch = table.clone(hutOpts); watch.floors = 2; watch.doors = {S = {0}, E = {0}}
+	k.house(-125, -120, 20, 20, watch)
+	k.cyl(0, -95, 3, 7, stone, M.Slate)
+	k.cyl(0, -95, 0.2, 5, C(40, 70, 90), M.Glass, 3)
+	for _, x in {-2.8, 2.8} do k.box(x, -95, 0.6, 7, 0.6, wood, M.Wood) end
+	k.box(0, -95, 7, 0.6, 2, wood, M.Wood, 0, 7)
+	k.post(-35, -105, 6, fire); k.post(35, -105, 6, fire)
+
+	-- east: river running north-south with a waterfall, two bridges, and two tree houses beyond it
+	local water = C(60, 130, 170)
+	part(folder, V(14, 0.2, S), CFrame.new(o.X + 100, o.Y + 0.1, o.Z), water, M.Glass, {Transparency = 0.25})
+	part(folder, V(14, 26, 1), CFrame.new(o.X + 100, o.Y + 13, o.Z - S / 2 + 0.6), C(170, 220, 240), M.Glass, {Transparency = 0.35, CanCollide = false})
+	for _, r in {{92, -150, 5}, {108, -148, 6}, {91, -100, 3}, {109, -70, 4}, {91, -10, 4}, {109, 20, 3}, {91, 100, 4}, {109, 130, 5}} do k.rock(r[1], r[2], r[3], rng, C(100, 106, 98)) end
+	for _, bz in {-40, 60} do
+		k.box(100, bz, 18, 0.6, 6, wood, M.WoodPlanks, 0, 0.2)
+		for _, side in {-2.8, 2.8} do
+			k.box(100, bz + side, 18, 0.3, 0.3, wood, M.Wood, 0, 3)
+			for _, x in {92, 100, 108} do k.box(x, bz + side, 0.4, 3, 0.4, wood, M.Wood) end
 		end
 	end
-	-- trees, boulders, ferns
+	local function treehouse(x, z)
+		k.cyl(x, z, 26, 5, C(100, 70, 40), M.Wood)
+		k.box(x, z, 20, 1, 20, wood, M.WoodPlanks, 0, 11)
+		k.wall(x, z - 9.8, "x", 20, 3, 0.4, nil, wood, M.WoodPlanks, 12)
+		k.wall(x - 9.8, z, "z", 19, 3, 0.4, nil, wood, M.WoodPlanks, 12)
+		k.wall(x + 9.8, z, "z", 19, 3, 0.4, nil, wood, M.WoodPlanks, 12)
+		k.wall(x, z + 9.8, "x", 20, 3, 0.4, {{0, 8, 0, 3}}, wood, M.WoodPlanks, 12)
+		for _, d in {{-9, -9}, {9, -9}, {-9, 9}, {9, 9}} do k.box(x + d[1], z + d[2], 0.8, 11, 0.8, C(100, 70, 40), M.Wood) end
+		k.ramp(x, z + 28, 7, 18, 12, 0, wood, M.WoodPlanks)
+		for _, b in {{0, 0, 26, 18}, {6, 4, 22, 12}, {-6, -3, 23, 12}} do k.ball(x + b[1], b[3], z + b[2], b[4], C(60, 140, 60), M.Grass, false) end
+	end
+	treehouse(130, 10)
+	treehouse(132, -90)
+
+	-- south: overgrown courtyard with a statue
+	k.wall(0, 92, "x", 52, 7, 2, {{0, 8, 0, 7}, {-16, 3.5, 3.5, 2.5}, {16, 3.5, 3.5, 2.5}}, stone, M.Slate)
+	k.wall(0, 132, "x", 52, 7, 2, {{12, 8, 0, 7}}, moss, M.Slate)
+	k.wall(-25, 112, "z", 38, 7, 2, {{0, 8, 0, 7}}, stone, M.Slate)
+	k.wall(25, 112, "z", 38, 5, 2, {{-8, 8, 0, 5}}, moss, M.Slate)
+	k.box(0, 112, 5, 2, 5, stone, M.Slate)
+	k.box(0, 112, 2.4, 6, 2, moss, M.Slate, 0, 2)
+	k.box(0, 112, 2.6, 2.6, 2.6, moss, M.Slate, 0, 8)
+	k.post(-20, 97, 5, fire); k.post(20, 127, 5, fire)
+
+	-- west: dig camp (tents, crates, fenced pit) and a two-storey archive
+	for _, t in {{-125, -25}, {-125, -5}, {-105, -32}} do k.stall(t[1], t[2], C(170, 150, 100), wood) end
+	k.fence(-132, 17, -108, 17); k.fence(-132, 33, -108, 33); k.fence(-132, 17, -132, 33); k.fence(-108, 17, -108, 26)
+	for _, b in {{-125, 22}, {-119, 28}, {-114, 21}} do k.box(b[1], b[2], 4, 1.5, 3, stone, M.Slate, rng:NextNumber(0, 1)) end
+	k.crates(-95, 10, 4, 0.2, 2); k.crates(-98, -12, 4, 0.6, 1); k.crates(-93, -16, 3, 0.1, 1)
+	k.post(-100, -45, 8, C(255, 230, 180))
+	local archive = table.clone(hutOpts); archive.floors = 2; archive.doors = {E = {0}, S = {-6}}
+	k.house(-120, 85, 26, 20, archive)
+
+	-- ruined walls between the areas
+	for _, w in {{-62, 62, 0.7, 6}, {62, 62, -0.7, 6}, {-62, -62, -0.7, 6}, {62, -62, 0.7, 6}, {-80, 0, math.pi / 2, 3}, {75, 0, math.pi / 2, 3},
+		{-40, -140, 0, 4}, {40, -140, 0, 4}} do
+		k.box(w[1], w[2], 14, w[4], 2, w[4] > 4 and moss or stone, M.Slate, w[3])
+	end
+
+	-- trees and bushes
+	for _, t in {{-140, -140, 1.3}, {-100, -145, 1.1}, {-145, -85, 1.2}, {-90, -88, 1.0}, {75, -140, 1.2}, {80, -75, 1.0},
+		{140, -140, 1.3}, {150, -40, 1.0}, {120, 90, 1.2}, {145, 135, 1.3}, {120, 140, 1.0}, {145, 60, 1.1},
+		{60, 140, 1.2}, {75, 100, 1.1}, {50, 75, 1.0}, {-60, 140, 1.2}, {-100, 140, 1.0}, {-140, 140, 1.3},
+		{-75, 100, 1.1}, {-145, 60, 1.0}, {-150, -60, 1.2}, {-85, 45, 1.0}, {-50, -80, 1.0}, {50, -80, 1.1},
+		{-95, -60, 1.1}, {-30, -55, 0.9}, {30, -55, 1.0}, {-110, -80, 1.2}, {35, -125, 1.0}, {-35, -125, 1.1}, {-90, 70, 1.2},
+		{-40, 50, 0.9}, {40, 50, 1.0}, {-110, 115, 1.1}, {80, 40, 1.2}, {80, -30, 1.0}, {30, 145, 1.1}, {-30, 145, 1.2}} do
+		k.tree(t[1], t[2], t[3])
+	end
+
+	-- 26 spawns
+	k.spawn(5, 5, 23)
+	for _, p in {{-22, 0}, {22, 0}, {-66, -113}, {4, -120}, {74, -113}, {-120, -118}, {140, 30}, {125, -40}, {140, 110},
+		{-140, -10}, {-95, -30}, {-140, 40}, {-115, 85}, {-15, 105}, {15, 120}, {70, 120}, {-70, 120},
+		{-60, -30}, {60, 30}, {0, -70}, {0, 70}, {-40, -150}, {40, -150}} do
+		k.spawn(p[1], p[2])
+	end
+	k.spawn(125, 4, 15); k.spawn(127, -95, 15)
 	for _ = 1, 30 do
-		local x, z = rng:NextInteger(-118, 118), rng:NextInteger(-118, 118)
-		if V(x, 0, z).Magnitude > 62 and not k.nearSpawn(x, z, 12) then k.tree(x, z, rng:NextNumber(0.9, 1.4)) end
-	end
-	for _ = 1, 14 do
-		local x, z = rng:NextInteger(-115, 115), rng:NextInteger(-115, 115)
-		if V(x, 0, z).Magnitude > 38 and not k.nearSpawn(x, z, 10) then k.ball(x, 1.5, z, rng:NextInteger(4, 7), C(100, 106, 98), M.Slate) end
-	end
-	for _ = 1, 24 do
-		local x, z = rng:NextInteger(-118, 118), rng:NextInteger(-118, 118)
-		if V(x, 0, z).Magnitude > 34 then k.ball(x, 1, z, 3.5, C(50, 150, 60), M.Grass, false) end
+		local x, z = rng:NextInteger(-150, 150), rng:NextInteger(-150, 150)
+		if V(x, 0, z).Magnitude > 50 and not k.nearSpawn(x, z, 6) then k.ball(x, 1, z, 3.5, C(50, 150, 60), M.Grass, false) end
 	end
 	return k.Spawns
 end

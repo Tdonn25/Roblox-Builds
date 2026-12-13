@@ -205,3 +205,16 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
 - Walked in play (test16): W ramp -> tower -> bridge -> E tower; station ground -> floor 1 -> roof; hut, cabin and
   container tops; through an open container; into the hangar. No fixes needed beyond my own route mistakes.
 - Screenshots: docs/screenshots/frost.
+
+### 4. Jungle Temple rebuilt: APPROVED by the owner 2026-12-12
+- Size 250 -> 310 studs (+25%). Designed layout replaces random walls and trees:
+  bigger stepped temple whose bottom tier is a hollow chamber (doors on all four sides, pillars, glowing relic),
+  stairs N and S to a roofed shrine with the crystal on top, ring of broken pillars kept; stone village north
+  (three huts, a well, a two-storey watch house); river with a waterfall, two railed bridges and two tree houses
+  east; walled courtyard with a statue south; dig camp (tents, fenced pit, crates) and a two-storey archive west;
+  ruined walls between areas, 38 hand-placed trees, bushes.
+- Counts: parts 182 -> 674, lights 5 -> 11, spawns 12 (one ring) -> 26 spread out (0 blocked), build 2.3 -> ~9 ms.
+- Walked in play (test18): temple stairs over the top and down the other side, through the chamber W->E and via
+  the N door, across a bridge and up both tree houses, watch house and archive to the roof.
+- Ground "after" shot from 13 studs south of the before spot (a crate stack now sits in front of the old one).
+- Screenshots: docs/screenshots/jungle.
