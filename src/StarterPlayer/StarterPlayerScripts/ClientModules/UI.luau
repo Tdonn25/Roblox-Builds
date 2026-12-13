@@ -136,7 +136,7 @@ function UI.Init(ctx)
 	player:GetAttributeChangedSignal("Grenades"):Connect(showNades)
 	showNades()
 	local reloadText = Label(hud, "RELOADING", UDim2.fromOffset(300, 26), UDim2.new(0.5, -150, 0.62, 0), 20, {TextXAlignment = CENTER, TextColor3 = T.Accent, Visible = false})
-	Label(hud, "1/2 Switch   R Reload   RMB Aim   G Grenade   SHIFT Sprint   C Slide   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
+	Label(hud, "1/2 Switch   R Reload   RMB Aim   G Grenade   SHIFT Sprint   C Slide   Q/E Lean   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
 
 	function self.SetAmmo(name, mag, reserve)
 		if not name then ammoText.Text = ""; wpnText.Text = ""; reloadText.Visible = false return end
@@ -226,7 +226,7 @@ function UI.Init(ctx)
 			if i > 12 then break end
 			local row = New("Frame", {Parent = boardList, Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = r.pl == player and T.Panel2 or T.Panel})
 			Corner(row, 4)
-			Label(row, i .. ".  " .. (r.pl:GetAttribute("VIP") and "[VIP] " or "") .. r.pl.Name, UDim2.new(0.6, 0, 1, 0), UDim2.new(0, 8, 0, 0), 14)
+			Label(row, i .. ".  " .. (r.pl:GetAttribute("VIP") and "[VIP] " or "") .. r.pl.Name .. (r.pl:GetAttribute("AFK") and "  [AFK]" or ""), UDim2.new(0.6, 0, 1, 0), UDim2.new(0, 8, 0, 0), 14)
 			Label(row, "K " .. r.k, UDim2.new(0.18, 0, 1, 0), UDim2.new(0.6, 0, 0, 0), 14, {TextColor3 = T.Good})
 			Label(row, "D " .. r.d, UDim2.new(0.18, 0, 1, 0), UDim2.new(0.8, 0, 0, 0), 14, {TextColor3 = T.Bad})
 		end
@@ -259,7 +259,7 @@ function UI.Init(ctx)
 		xpFill.Size = UDim2.fromScale(math.clamp((p.XP - start) / (nxt - start), 0, 1), 1)
 	end
 
-	local nav = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(520, 52), Position = UDim2.new(0.5, -260, 1, -76), BackgroundTransparency = 1})
+	local nav = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(620, 52), Position = UDim2.new(0.5, -310, 1, -76), BackgroundTransparency = 1})
 	New("UIListLayout", {Parent = nav, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center})
 	Label(lobby, "SHIFT sprint   C slide   Walk around the lobby while you wait!   M menu", UDim2.new(1, 0, 0, 18), UDim2.new(0, 0, 1, -20), 12, {TextXAlignment = CENTER, TextColor3 = T.Dim})
 
@@ -502,7 +502,7 @@ function UI.Init(ctx)
 			show()
 			y += 64
 		end
-		Label(content, "Controls:  WASD move   SHIFT sprint   C slide / crouch   LMB fire   RMB aim   R reload   1 / 2 / Q switch   TAB scoreboard",
+		Label(content, "Controls:  WASD move   SHIFT sprint   C slide / crouch   LMB fire   RMB aim   R reload   1 / 2 / wheel switch   Q / E lean   TAB scoreboard",
 			UDim2.new(1, 0, 0, 40), UDim2.fromOffset(0, y + 10), 13, {TextColor3 = T.Dim, TextWrapped = true})
 	end
 
@@ -531,6 +531,8 @@ function UI.Init(ctx)
 	for _, n in order do
 		Button(nav, n:upper(), UDim2.fromOffset(120, 44), nil, function() if menu.Visible and currentTab == n then self.Close() else self.Open(n) end end, T.Panel).TextSize = 15
 	end
+	-- AFK button (item 21): sit out matches until you press a key (ClientModules/Afk)
+	Button(nav, "AFK", UDim2.fromOffset(90, 44), nil, function() self.Close(); if ctx.GoAfk then ctx.GoAfk() end end, T.Panel).TextSize = 15
 	UIS.InputBegan:Connect(function(i, gp)
 		if gp or not lobby.Visible then return end
 		if i.KeyCode == Enum.KeyCode.M then if menu.Visible then self.Close() else self.Open() end end

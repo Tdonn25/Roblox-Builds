@@ -10,6 +10,8 @@ function Movement.Init(ctx)
 	local St = ctx.State
 	local char, hum, root, att, lv
 	local sprintHeld, crouchHeld = false, false
+	local leanL, leanR = false, false -- Q / E held (item 20)
+	St.Lean, St.LeanTarget = 0, 0
 	local sliding, slideStart, slideDir, slideSpeed, slideCd, airTime = false, 0, Vector3.zero, 0, 0, 0
 	local SLIDE_TIME = 0.9
 	local camY = 0
@@ -65,11 +67,15 @@ function Movement.Init(ctx)
 		elseif isCrouchKey(i) then
 			crouchHeld = true
 			if St.Sprinting then startSlide() end
+		elseif i.KeyCode == Enum.KeyCode.Q then leanL = true
+		elseif i.KeyCode == Enum.KeyCode.E then leanR = true
 		end
 	end)
 	UIS.InputEnded:Connect(function(i)
 		if i.KeyCode == Enum.KeyCode.LeftShift then sprintHeld = false
-		elseif isCrouchKey(i) then crouchHeld = false end
+		elseif isCrouchKey(i) then crouchHeld = false
+		elseif i.KeyCode == Enum.KeyCode.Q then leanL = false
+		elseif i.KeyCode == Enum.KeyCode.E then leanR = false end
 	end)
 
 	UIS.JumpRequest:Connect(function() -- slide-jump keeps your momentum
@@ -81,7 +87,7 @@ function Movement.Init(ctx)
 	end)
 
 	RunService.RenderStepped:Connect(function(dt)
-		if not hum or hum.Parent == nil or hum.Health <= 0 then return end
+		if not hum or hum.Parent == nil or hum.Health <= 0 then St.Lean, St.LeanTarget = 0, 0 return end
 		local cam = workspace.CurrentCamera
 		local look = cam.CFrame.LookVector
 		local flat = Vector3.new(look.X, 0, look.Z)
@@ -90,14 +96,24 @@ function Movement.Init(ctx)
 
 		local crouching = crouchHeld and not sliding
 		St.Crouching = crouching
+		local L = ctx.Config.Lean
+		local leanKeys = (leanR and 1 or 0) - (leanL and 1 or 0)
 		local sprinting = sprintHeld and forward and not sliding and not crouching and St.ADS < 0.3 and not (St.Firing and not St.SprintFire)
+			and leanKeys == 0 -- leaning stops a sprint
 		St.Sprinting = sprinting
+
+		-- lean (item 20): -1 left, 1 right; the server tilts the body to match (Poses sends St.LeanTarget)
+		local leanOk = L.Enabled and player:GetAttribute("InMatch") == true and not sliding
+		St.LeanTarget = leanOk and leanKeys or 0
+		St.Lean += (St.LeanTarget - St.Lean) * math.min(dt * L.Speed, 1)
+		if math.abs(St.Lean) < 0.001 then St.Lean = 0 end
 
 		local speed = 15
 		if sprinting then speed = 23 elseif crouching then speed = 8 end
 		speed += St.SpeedMod
 		if St.ADS > 0.5 then speed *= 0.7 end
 		speed *= player:GetAttribute("SpeedMul") or 1 -- Keep Away: the flag carrier is slower (set by the server)
+		speed *= 1 - (1 - L.MoveSpeed) * math.abs(St.Lean)
 		hum.WalkSpeed = sliding and 0 or speed
 
 		if sliding then
@@ -113,7 +129,16 @@ function Movement.Init(ctx)
 
 		local target = sliding and -2.2 or (crouching and -1.2 or 0)
 		camY += (target - camY) * math.min(dt * 12, 1)
-		hum.CameraOffset = Vector3.new(0, camY + St.PoseDrop, 0) -- the body itself drops (Poses), so offset only the rest
+		-- leaning: the eye swings around the waist exactly as far as the server tilts the head, no further
+		local leanX, leanY = 0, 0
+		if St.Lean ~= 0 then
+			local head, lower = char:FindFirstChild("Head"), char:FindFirstChild("LowerTorso")
+			local wa = lower and lower:FindFirstChild("WaistRigAttachment")
+			local h = (head and wa) and (head.Position - wa.WorldPosition).Magnitude or 1.6
+			local a = math.rad(L.Angle) * St.Lean
+			leanX, leanY = math.sin(a) * h, -(1 - math.cos(a)) * h
+		end
+		hum.CameraOffset = Vector3.new(leanX, camY + St.PoseDrop + leanY, 0) -- the body itself drops (Poses), so offset only the rest
 	end)
 end
 

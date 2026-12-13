@@ -64,7 +64,10 @@ end
 function ModeService.Start(id)
 	mode = ModeService.Get(id) or Config.Modes[1]
 	scores = {}
-	local list = Players:GetPlayers()
+	local list = {}
+	for _, pl in Players:GetPlayers() do -- AFK players sit the match out (item 21): no team, no lives
+		if pl:GetAttribute("AFK") then setTeam(pl, nil); pl:SetAttribute("Lives", nil) else table.insert(list, pl) end
+	end
 	if mode.Teams then
 		for i = #list, 2, -1 do local j = math.random(i); list[i], list[j] = list[j], list[i] end
 		for i, pl in list do setTeam(pl, Config.TeamNames[(i - 1) % #Config.TeamNames + 1]) end
@@ -190,7 +193,7 @@ end
 local function alive()
 	local list = {}
 	for _, pl in Players:GetPlayers() do
-		if (pl:GetAttribute("Lives") or 0) > 0 then table.insert(list, pl) end
+		if (pl:GetAttribute("Lives") or 0) > 0 and not pl:GetAttribute("AFK") then table.insert(list, pl) end -- going AFK counts as out
 	end
 	return list
 end

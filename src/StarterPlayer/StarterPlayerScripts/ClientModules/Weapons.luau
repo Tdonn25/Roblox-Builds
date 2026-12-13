@@ -68,15 +68,6 @@ function Weapons.Init(ctx)
 		Debris:AddItem(s, 0.1)
 	end
 
-	local function flash(pos)
-		local p = Instance.new("Part")
-		p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CastShadow = false
-		p.Material = Enum.Material.Neon; p.Color = Color3.fromRGB(255, 210, 100)
-		p.Size = Vector3.new(0.35, 0.35, 0.12); p.CFrame = CFrame.new(pos) * getCam().CFrame.Rotation
-		p.Parent = fx
-		Debris:AddItem(p, 0.04)
-	end
-
 	local function tryReload()
 		local w = loadout and loadout[cur]
 		if w and not reloading and w.Mag < w.Stats.Mag and w.Reserve > 0 then Remotes.Reload:FireServer() end
@@ -107,7 +98,9 @@ function Weapons.Init(ctx)
 		local to = r and r.Position or origin + dir * math.min(w.Stats.Range, 300)
 		local from = (w.Model:GetPivot() * CFrame.new(w.MuzzleOffset)).Position
 		tracer(from, to)
-		if not w.Stats.Silent then flash(from) end
+		-- muzzle flash (Config.MuzzleFlash); put inside the gun model so it moves with the gun for its few frames
+		local MF = Config.MuzzleFlash
+		GunBuilder.MuzzleFlash(w.Model:GetPivot() * CFrame.new(w.MuzzleOffset), (MF.PerGun[w.Id] or 1) * MF.ViewScale * (w.Stats.Silent and MF.Silenced or 1), w.Model)
 		ctx.Audio.Play(w.Stats.Silent and "ShotSilenced" or "Shot", nil, w.Id)
 		local recoilMul = w.Stats.Recoil * Config.RecoilScale * (1 - adsA * Config.RecoilADSReduction)
 		recoilP += recoilMul * Config.RecoilKick * (0.8 + math.random() * 0.4)
@@ -170,11 +163,20 @@ function Weapons.Init(ctx)
 	local lastEnemyShot = setmetatable({}, {__mode = "k"})
 	Remotes.Tracer.OnClientEvent:Connect(function(shooter, from, to, silent, weaponId)
 		if shooter == player then return end
+		-- start the tracer at the shooter's gun barrel when we can see it (the server sends a point near their head)
+		local char = typeof(shooter) == "Instance" and shooter:IsA("Player") and shooter.Character
+		local gun = char and char:FindFirstChild("WorldGun")
+		local muzzle = gun and gun:FindFirstChild("Muzzle", true)
+		if muzzle and muzzle:IsA("Attachment") then from = muzzle.WorldPosition end
 		tracer(from, to)
-		-- a shotgun blast sends up to 3 tracers at once: play one bang, not three
+		-- a shotgun blast sends up to 3 tracers at once: play one bang and one flash, not three
 		local now = os.clock()
 		if now - (lastEnemyShot[shooter] or 0) < 0.03 then return end
 		lastEnemyShot[shooter] = now
+		if muzzle and muzzle:IsA("Attachment") then
+			local MF = Config.MuzzleFlash
+			GunBuilder.MuzzleFlash(muzzle.WorldCFrame, (MF.PerGun[weaponId] or 1) * (silent and MF.Silenced or 1), fx)
+		end
 		ctx.Audio.Play(silent and "ShotSilenced" or "Shot", from, weaponId)
 	end)
 
@@ -193,7 +195,6 @@ function Weapons.Init(ctx)
 		elseif i.KeyCode == Enum.KeyCode.R then tryReload()
 		elseif i.KeyCode == Enum.KeyCode.One then switchTo(1)
 		elseif i.KeyCode == Enum.KeyCode.Two then switchTo(2)
-		elseif i.KeyCode == Enum.KeyCode.Q then switchTo(cur == 1 and 2 or 1)
 		elseif i.KeyCode == Enum.KeyCode.G and (player:GetAttribute("Grenades") or 0) > 0 and os.clock() - throwStart > Config.Grenade.ThrowAnimTime then
 			throwStart = os.clock() -- plays the toss in step(); the server lets go after Config.Grenade.ReleaseDelay
 			Remotes.Grenade:FireServer(getCam().CFrame.LookVector) -- the server checks the count and throws it
@@ -301,6 +302,8 @@ function Weapons.Init(ctx)
 		recoilP *= decay; recoilY *= decay
 		cam.CFrame = cam.CFrame * CFrame.Angles(math.rad(recoilP - appliedP), math.rad(recoilY - appliedY), 0)
 		appliedP, appliedY = recoilP, recoilY
+		-- lean (item 20): tilt the view; the default camera drops roll every frame, so the whole tilt goes on each frame
+		if St.Lean and St.Lean ~= 0 then cam.CFrame = cam.CFrame * CFrame.Angles(0, 0, -math.rad(Config.Lean.CameraRoll) * St.Lean) end
 
 		local wantADS = adsHeld and not St.Sprinting and not reloading
 		adsA += ((wantADS and 1 or 0) - adsA) * math.min(dt * 12, 1)

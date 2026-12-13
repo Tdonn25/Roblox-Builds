@@ -185,18 +185,18 @@ off": ask what feels wrong once the double explosion is gone.
 - Allow hip-fire while sprinting with the pistol.
 - Map vote shows 6 of the 7 maps, with the count as a Config value.
 
-### 18. Muzzle flash
+### 18. Muzzle flash — built 2026-12-13, awaiting the son (test32)
 On shots, on your own first-person gun and on other players' guns.
 
-### 19. Character poses (aiming, running with a gun)
+### 19. Character poses (aiming, running with a gun) — built 2026-12-13, awaiting the son (test33)
 Aiming at someone doesn't look like aiming; running looks like the gun is stuck to the hand. Want a two-handed grip
 and a gun that follows the body. Propose options first: real animations (Studio animation generation, Animation
 Editor, an Animation Graph driven by parameters) versus better joint.Transform poses. Needs the two-player test.
 
-### 20. Lean / peek around corners
+### 20. Lean / peek around corners — built 2026-12-13, awaiting the son (test35)
 For example Q/E, so players can shoot around cover. Keep hits server-checked.
 
-### 21. AFK mode
+### 21. AFK mode — built 2026-12-13, awaiting the son (test34)
 Ask what it should do (sit out of matches, kick after a time, a toggle) before building.
 
 ### 22. Game modes and a mode vote

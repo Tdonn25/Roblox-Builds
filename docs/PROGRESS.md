@@ -452,6 +452,7 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
 - Built builds/ArenaStrike-test29.rbxlx (2026-12-13): test28 plus item 16 (grenade sound: one explosion).
 - Built builds/ArenaStrike-test30.rbxlx (2026-12-13): test29 plus item 16 grenade arc and roll.
 - Built builds/ArenaStrike-test31.rbxlx (2026-12-13): test30 plus item 17 quick wins.
+- Built builds/ArenaStrike-test32.rbxlx (2026-12-13): test31 plus item 18 muzzle flash.
 
 ### Item 14: graphics quality pass (owner request 2026-12-13): steps 1, 2 and 4 built, waiting for the son (test27)
 - After all map rebuilds (including the indoor map): raise the graphics quality of every map. Suggest options before
@@ -600,3 +601,88 @@ Features:
 - Map vote offers Config.VoteMapCount = 6 maps (was hard-coded 3); cards lay out three per row and get shorter
   with two rows. Voting checked (click registers the right card).
 - Screenshots: docs/screenshots/quickwins (vote_before/after, pistol_sprint_shot/after).
+
+### Item 22 (game modes): extra mode ideas, relayed 2026-12-13 from a side session (not yet confirmed by the owner)
+Inspired by classic N64 arena-shooter party modes: mechanics only, original names, no names, branding or assets
+from that game. Per-mode values would go in Config with comments.
+- Limited lives: each player gets e.g. 2 lives; last one standing wins.
+- Hold the flag: one flag on the map; holding it scores over time; the holder can't shoot (or is slowed); killing
+  the holder drops it.
+- One special pistol: a single special pistol spawns, kills in one shot, its holder is marked, drops on death.
+- One-hit kills: dropped (owner update relayed 2026-12-13).
+These would join 1v1/2v2/3v3, Capture Point, CTF and Zombie Horde in the mode vote. Owner to pick the build order
+when item 22 starts.
+- Update 2026-12-13 (relayed from a side session): item 22 is being handled in its own session, "Game modes and
+  mode voting", on its own branch (game-modes worktree). It covers mode voting, teams, 1v1/2v2/3v3, Capture Point,
+  CTF, Zombie Horde and the three modes above. Not built in this session. Merge note: item 17 here already changed
+  MatchService (VoteMapCount, DevEnableMouseLock on join) and the vote card layout in UI.luau (rows of three).
+  Ranked (23) and ability spins (24) stay on hold, pending owner decisions.
+
+### Item 18: muzzle flash: built 2026-12-13, awaiting the son (test32)
+- Before: your own gun showed a 0.35-stud yellow square for 0.04 s (about 2 frames); other players' guns showed
+  nothing (their tracer started near their head, not the gun).
+- Now GunBuilder.MuzzleFlash (values in Config.MuzzleFlash): a neon flame, four star points turned randomly each
+  shot, and a short warm PointLight (Brightness 3, Range 10) that lights the gun and nearby walls. Shows 0.05 s
+  (measured 0.066 s = 4 frames). Own gun: drawn at ViewScale 0.6 inside the gun model so it moves with it. Other
+  players: drawn at their held gun's Muzzle attachment, and their tracer now starts at that barrel. One flash per
+  shotgun blast. Size per gun in Config.MuzzleFlash.PerGun (pistol/SMG 0.8, revolver 1.1, sniper 1.3, shotgun 1.4);
+  suppressed guns show none (Config.MuzzleFlash.Silenced = 0).
+- Checked in Studio: 2 real AR shots made 2 flashes in the viewmodel; the other-player flash appears at the held
+  gun's barrel, pointing where the player faces. No leftover flash parts. Log clean.
+- Screenshots (docs/screenshots/muzzleflash) hold the flash for the picture; in play it is a 4-frame flicker. The
+  other_* pair used a copy of my character standing in front of me (no arm pose, so it is not the item 19 look).
+- Still to check with two players: the flash on a real other player while they shoot.
+- Note: a second Studio window (the game-modes session's) can stop this window from rendering; screenshots came
+  back white until it was back in front.
+
+### Item 19: character poses: built 2026-12-13, awaiting the son (test33)
+- Owner chose "A: code poses" (joint.Transform, no uploaded animations).
+- Before (item19_before_*): standing, the gun hung low and sideways at the hip with the left hand in the air;
+  running, the arm swing pointed the rifle at the sky ("stuck to the hand").
+- Now (Poses.luau, values in Config.GunHold): the gun is placed first, in front of the chest, facing where the
+  player looks, and both arms are solved onto it (two-bone IK; Roblox's IKControl had no effect on these rigs).
+  Right hand on the grip, left hand on the front of the gun, sliding back along it if the arm can't reach
+  (LeftSlide). Shoulders turn a little toward the gun (Twist) and the head turns back to face ahead.
+  Three stances, blended (GunHold.Blend):
+  - Ready: gun at chest height, pointing ahead, follows looking up and down.
+  - Aim (right mouse): raised to the eye; sights measured 0.1 stud below and in line with the eye.
+  - Sprint: gun angled down across the body; the legs keep running, the gun no longer swings with the arms.
+  Your stance is sent to the server with the existing Pose remote (validated against Ready/Aim/Sprint) so other
+  players see it. Crouch and slide keep working on top; the grenade throw still uses the left arm.
+- Checked in Studio on a test pad: AR ready, aim, sprint, walk, crouch; pistol held two-handed. Log clean (the
+  rbxassetid 203785492 type message was already there). Frame rate not measurable here (Studio unfocused = 15 fps
+  cap); the cost is two small arm solves per player per frame.
+- Still to check with two players: how another player's pose looks while they aim, run and shoot.
+
+### Item 21: AFK mode: built 2026-12-13, awaiting the son (test34)
+- Owner went with the suggestion: a toggle plus automatic AFK; AFK players wait in the lobby, skip matches and the
+  map vote, and get an AFK tag; any key or click brings them back; no kick of our own (Roblox's own 20-minute idle
+  disconnect still applies).
+- How: AFK button in the lobby bar, or no input for Config.Afk.IdleTime (90 s) while in a match, with a
+  "going AFK in ..." countdown for the last Config.Afk.WarnTime (10 s). Mouse movement counts as input; to come
+  back it takes a key, click or tap (after a 1 s grace, so the AFK button's own click doesn't end it).
+- Server (MatchService, new AFK remote, boolean only, at most one change a second): sets the player's AFK
+  attribute and the tag over the head; an AFK player in a match goes to the lobby; AFK players aren't spawned
+  into new matches, their votes are dropped, they don't count toward MinPlayers (a lobby of only AFK players
+  waits), and they get no results row or end-of-match coins unless they played that match. Coming back during a
+  match spawns you into it. Scoreboard shows [AFK].
+- Checked in Studio (IdleTime set to 15 s for the test, then back to 90): button -> AFK, tag and panel shown,
+  intermission went back to Waiting; Space -> back, intermission restarted; idle in a match -> countdown, then
+  moved to the lobby as AFK; key -> rejoined the running match. Log clean. Not checked: the results-screen rule
+  (needs a full match) and how another player sees the tag (two players).
+
+### Item 20: lean / peek: built 2026-12-13, awaiting the son (test35)
+- Controls: hold Q to lean left, E to lean right (matches only). Q no longer switches weapons; 1 / 2 and the mouse
+  wheel still do. Leaning stops a sprint, isn't possible while sliding, and slows walking (Config.Lean.MoveSpeed 0.8).
+- How (values in Config.Lean): the server tilts the upper body 25 degrees at the waist (it turns the waist joint's
+  attachment, which replicates), so other players see the lean and the server's own copy of the body, the one
+  shots are checked against, leans too. Your camera swings around the waist by exactly as much as your head
+  moves (about 0.9 stud), so you can't see more than you show. The view tilts 8 degrees (looks only).
+- Server check added in WeaponService: a shot only starts from the claimed camera position if nothing solid is
+  between the shooter's body and it; otherwise it starts from the shooter's head. This also closes the old
+  10-stud allowance for shooting from behind a wall.
+- Checked in Studio (test corner, red target hidden behind a wall edge): before, the target can't be seen; holding
+  E shows it. Camera moved 0.87 stud, server head 0.91; roll 8; walk speed 12. A shot from the leaned camera
+  reached the target; a faked origin behind the wall was moved back to the head. Q leans left; letting go returns
+  the body exactly upright. Log clean.
+- Still to check with two players: how the lean looks on another player and hitting a leaning player.

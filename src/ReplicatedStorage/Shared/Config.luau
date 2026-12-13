@@ -24,6 +24,26 @@ Config.MapOrigin = V(0, 0, 3000)
 Config.StartCoins = 750
 Config.KillCoins = 50         -- coins per kill (was 20; HeadshotBonus is added on top, VIP doubles both)
 Config.KillHeal = 25          -- health the killer gets back per kill, never above max health
+
+-- AFK (fix-list item 21). AFK players wait in the lobby, skip matches and the map vote, and get an AFK tag.
+-- The AFK button in the lobby turns it on; pressing any key or clicking turns it off again.
+Config.Afk = {
+	Enabled = true,
+	IdleTime = 90,    -- seconds with no input during a match before you're made AFK automatically
+	WarnTime = 10,    -- a "going AFK in ..." countdown shows for this many seconds before that
+	ReturnGrace = 1,  -- seconds after going AFK when input is ignored (so the click on the AFK button doesn't end it)
+}
+
+-- Lean / peek around corners (fix-list item 20): hold Q to lean left, E to lean right (in matches).
+-- The server tilts your upper body, so other players see it and your hitbox moves with it; your view moves
+-- exactly as far as your head does, so you can't see more than you show.
+Config.Lean = {
+	Enabled = true,
+	Angle = 25,       -- degrees the upper body tilts at the waist (25 = the head moves about 0.9 stud sideways)
+	CameraRoll = 8,   -- degrees your view tilts while leaning (looks only)
+	Speed = 10,       -- how fast you lean in and out (higher = snappier)
+	MoveSpeed = 0.8,  -- walk speed multiplier while leaning (1 = no slow-down)
+}
 Config.HeadshotBonus = 10
 Config.WinBonus = 150
 Config.KillXP = 25
@@ -103,6 +123,21 @@ Config.RecoilRecoverySpeed = 6     -- how fast the view settles back after you s
 Config.RecoilRecoveryFiring = 0.8  -- how fast it settles while you are still shooting (low = recoil builds up)
 Config.RecoilRecoveryDelay = 0.12  -- seconds after a shot before the fast settle starts
 
+-- Muzzle flash (fix-list item 18): a quick burst of flame and light at the barrel on every shot, on your own gun
+-- and on other players' guns. Old: a tiny yellow square on your own gun only, for about 2 frames.
+Config.MuzzleFlash = {
+	Enabled = true,
+	Time = 0.05,          -- seconds it shows (0.05 = about 3 frames at 60 fps)
+	Size = 1,             -- overall size of every flash
+	ViewScale = 0.6,      -- your own first-person gun is right in front of your eye, so its flash is drawn smaller
+	Silenced = 0,         -- size with a suppressor (0 = no flash, a small number like 0.3 = a faint one)
+	Color = Color3.fromRGB(255, 190, 80),     -- the flame
+	TipColor = Color3.fromRGB(255, 240, 180), -- the star points around it
+	LightBrightness = 3,  -- glow it throws on the gun, hands and nearby walls (0 = no glow)
+	LightRange = 10,      -- how far that glow reaches, in studs
+	PerGun = {Pistol = 0.8, SMG = 0.8, AR = 1, Revolver = 1.1, Sniper = 1.3, Shotgun = 1.4}, -- size per gun
+}
+
 -- Smooth bodies (fix-list item 15). Players spawn as their own Roblox avatar; this swaps blocky body parts for a
 -- rounder free Roblox body. Each player keeps their own head, face, hair, clothes, accessories and skin colour.
 -- The skeleton stays standard R15, so poses, hitboxes and the held gun work the same.
@@ -155,6 +190,25 @@ Config.GunArmPose = { -- how other players see you hold your gun: rifle up at th
 Config.AimPitchSplit = {Waist = 0.4, Shoulders = 0.6, Neck = 0.6}
 Config.AimPitchMax = 80       -- degrees up or down other players can see you aim
 Config.AimSendStep = 3        -- only tell the server when your aim has moved this many degrees (less network)
+-- Holding a gun (fix-list item 19). Other players see your gun held in both hands, pointing where you look. Each
+-- frame the arms are worked out from the gun (IK): the right hand on the grip, the left hand on the front. The
+-- running animation still moves the legs, but no longer swings the arms (that used to throw the gun into the sky).
+-- Positions are in studs from the Pivot, seen from behind the player: x = right, y = up, z = back (forward is -z).
+-- Rot is the gun's turn in degrees {down/up, left/right, roll}.
+Config.GunHold = {
+	Enabled = true,          -- false = the old arm pose (GunArmPose) layered on the default animations
+	Pivot = V(0.45, 0.4, 0), -- point near the right shoulder (from the chest centre) the gun swings around when you look up/down
+	Ready = {Pos = V(-0.25, -0.35, -1.0), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -25},      -- normal: gun at chest height, pointing ahead
+	Aim = {Pos = V(-0.4, 0.6, -0.9), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -30},        -- aiming down sights: raised so the sights are at the eye
+	Sprint = {Pos = V(-0.45, -0.75, -0.7), Rot = {-35, 35, 0}, PitchFollow = 0.3, Twist = -10}, -- sprinting: angled down across the body
+	-- Twist: degrees the shoulders turn toward the gun (negative = left shoulder forward, like a real rifle stance);
+	-- the head turns back so it still faces ahead
+	ElbowR = V(1, -1, 0.5),  -- which way the right elbow points (x right, y up, z back)
+	ElbowL = V(-0.7, -1, 0.3), -- which way the left elbow points
+	LeftHandRot = {0, 0, 0}, -- turn of the left hand where it holds the front of the gun
+	LeftSlide = true,        -- if the left hand can't reach the front of a long gun, it slides back along the gun until it can
+	Blend = 12,              -- how fast the gun moves between stances (higher = snappier)
+}
 
 
 -- HUD feel (fix-list item 8)
