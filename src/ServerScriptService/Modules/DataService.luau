@@ -25,6 +25,9 @@ local function template()
 		Coins = Config.StartCoins, XP = 0, Kills = 0, Deaths = 0, Wins = 0, Selected = 1,
 		OwnedWeapons = {AR = true, Pistol = true}, OwnedSkins = {Default = true}, OwnedAttach = {},
 		Loadouts = lo, Attach = {}, Skins = {}, Receipts = {},
+		-- added 2026-12-13 (items 23 and 24, owner OK): new fields only, old saves get these defaults on load
+		Rating = Config.Ranked.StartRating, RankedGames = 0, PeakRating = Config.Ranked.StartRating,
+		Abilities = {}, Ability = "", LastFreeSpin = 0,
 	}
 end
 
@@ -71,6 +74,7 @@ function DataService.Public(player)
 	end
 	c.Passes = deepCopy(p._Passes)
 	c.MaxSlots = DataService.MaxSlots(p)
+	c.LuckyBlocked = p._LuckyBlocked ~= false -- paid lucky spin hidden for this player (PolicyService, item 24)
 	c.Level = Config.Level(p.XP)
 	return c
 end

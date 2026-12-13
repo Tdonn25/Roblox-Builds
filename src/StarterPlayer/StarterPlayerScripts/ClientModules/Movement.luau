@@ -113,6 +113,7 @@ function Movement.Init(ctx)
 		speed += St.SpeedMod
 		if St.ADS > 0.5 then speed *= 0.7 end
 		speed *= player:GetAttribute("SpeedMul") or 1 -- Keep Away: the flag carrier is slower (set by the server)
+		speed *= 1 + (hum.Parent:GetAttribute("SpeedBoost") or 0) -- Adrenaline ability (item 24, set by the server)
 		speed *= 1 - (1 - L.MoveSpeed) * math.abs(St.Lean)
 		hum.WalkSpeed = sliding and 0 or speed
 

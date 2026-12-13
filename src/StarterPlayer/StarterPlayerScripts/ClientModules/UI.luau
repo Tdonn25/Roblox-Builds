@@ -248,6 +248,7 @@ function UI.Init(ctx)
 	local xpBack = New("Frame", {Parent = card, Size = UDim2.new(1, -24, 0, 6), Position = UDim2.new(0, 12, 1, -14), BackgroundColor3 = T.Panel2, BorderSizePixel = 0}); Corner(xpBack, 3)
 	local xpFill = New("Frame", {Parent = xpBack, Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Accent, BorderSizePixel = 0}); Corner(xpFill, 3)
 	local statsL = Label(card, "", UDim2.new(1, -16, 0, 18), UDim2.new(0, 12, 0, 50), 12, {TextColor3 = T.Dim})
+	local rankL = Label(card, "", UDim2.new(1, -24, 0, 18), UDim2.new(0, 12, 0, 30), 14, {TextXAlignment = RIGHT}) -- item 23
 
 	local function updateCard()
 		local p = ctx.Profile
@@ -255,11 +256,13 @@ function UI.Init(ctx)
 		levelL.Text = "LV " .. p.Level .. (p.Passes and p.Passes.VIP and "   [VIP]" or "")
 		coinsL.Text = fmtNum(p.Coins) .. " COINS"
 		statsL.Text = string.format("K %d  D %d  W %d", p.Kills, p.Deaths, p.Wins)
+		local tier = Config.Tier(p.Rating)
+		rankL.Text = string.upper(tier.Name) .. "  " .. (p.Rating or 0); rankL.TextColor3 = tier.Color
 		local start, nxt = ((p.Level - 1) ^ 2) * 100, (p.Level ^ 2) * 100
 		xpFill.Size = UDim2.fromScale(math.clamp((p.XP - start) / (nxt - start), 0, 1), 1)
 	end
 
-	local nav = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(620, 52), Position = UDim2.new(0.5, -310, 1, -76), BackgroundTransparency = 1})
+	local nav = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(760, 52), Position = UDim2.new(0.5, -380, 1, -76), BackgroundTransparency = 1})
 	New("UIListLayout", {Parent = nav, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center})
 	Label(lobby, "SHIFT sprint   C slide   Walk around the lobby while you wait!   M menu", UDim2.new(1, 0, 0, 18), UDim2.new(0, 0, 1, -20), 12, {TextXAlignment = CENTER, TextColor3 = T.Dim})
 
@@ -506,8 +509,101 @@ function UI.Init(ctx)
 			UDim2.new(1, 0, 0, 40), UDim2.fromOffset(0, y + 10), 13, {TextColor3 = T.Dim, TextWrapped = true})
 	end
 
-	local tabs = {Loadout = renderLoadout, Shop = renderShop, Passes = renderPasses, Settings = renderSettings}
-	local order = {"Loadout", "Shop", "Passes", "Settings"}
+	-- Abilities and spins (fix-list item 24). Every outcome's odds are listed before you spin (Roblox rule).
+	local function pct(x) return (x == math.floor(x)) and string.format("%d%%", x) or string.format("%.1f%%", x) end
+	local function abilityOdds(odds, id)
+		local r, n = Config.Abilities[id].Rarity, 0
+		for _, other in Config.AbilityOrder do if Config.Abilities[other].Rarity == r then n += 1 end end
+		return odds[r] / n
+	end
+	local function renderAbilities()
+		local p = ctx.Profile
+		if not p then return end
+		local owned, S = p.Abilities or {}, Config.Spins
+		-- left: your abilities
+		local left = New("Frame", {Parent = content, BackgroundTransparency = 1, Size = UDim2.new(0.5, -8, 1, 0)})
+		Label(left, "YOUR ABILITIES   (use with " .. Config.AbilityKey.Name .. " in matches; off in rated matches)", UDim2.new(1, 0, 0, 20), nil, 13, {TextColor3 = T.Accent})
+		for i, id in Config.AbilityOrder do
+			local a = Config.Abilities[id]
+			local has, on = owned[id] == true, p.Ability == id
+			local f = New("Frame", {Parent = left, Size = UDim2.new(1, 0, 0, 72), Position = UDim2.fromOffset(0, 26 + (i - 1) * 78), BackgroundColor3 = T.Panel}); Corner(f, 8)
+			Stroke(f, has and Config.RarityColors[a.Rarity] or T.Panel2, 1)
+			Label(f, a.Name, UDim2.new(1, -140, 0, 22), UDim2.fromOffset(12, 6), 16, {TextColor3 = has and T.Text or T.Dim})
+			Label(f, a.Rarity:upper(), UDim2.new(1, -140, 0, 14), UDim2.fromOffset(12, 28), 11, {TextColor3 = Config.RarityColors[a.Rarity]})
+			Label(f, a.Desc, UDim2.new(1, -140, 0, 24), UDim2.fromOffset(12, 44), 12, {TextColor3 = T.Dim, TextWrapped = true})
+			local b = Button(f, on and "EQUIPPED" or (has and "EQUIP" or "LOCKED"), UDim2.fromOffset(110, 34), UDim2.new(1, -122, 0.5, -17), function()
+				if on then act("EquipAbility", "") elseif has then act("EquipAbility", id) end
+			end, on and T.Good or (has and T.Accent or T.Panel2))
+			b.TextColor3 = (on or has) and Color3.new(0, 0, 0) or T.Dim
+		end
+		-- right: spins and odds
+		local right = New("Frame", {Parent = content, BackgroundTransparency = 1, Size = UDim2.new(0.5, -8, 1, 0), Position = UDim2.new(0.5, 8, 0, 0)})
+		local wait = (p.LastFreeSpin or 0) + S.FreeCooldown - workspace:GetServerTimeNow()
+		local fb = Button(right, wait > 0 and string.format("FREE SPIN IN %dh %02dm", wait // 3600, wait % 3600 // 60) or "FREE SPIN",
+			UDim2.new(0.5, -4, 0, 48), nil, function() if wait <= 0 then act("FreeSpin") end end, wait > 0 and T.Panel2 or T.Good)
+		fb.TextColor3 = wait > 0 and T.Dim or Color3.new(0, 0, 0); fb.TextSize = 15
+		if p.LuckyBlocked then
+			Label(right, "Lucky spin is not available in your region", UDim2.new(0.5, -4, 0, 48), UDim2.new(0.5, 4, 0, 0), 12,
+				{TextColor3 = T.Dim, TextWrapped = true, TextXAlignment = CENTER})
+		else
+			local lb = Button(right, "LUCKY SPIN  R$ " .. S.LuckyRobux, UDim2.new(0.5, -4, 0, 48), UDim2.new(0.5, 4, 0, 0), function() act("LuckySpin") end, T.Accent)
+			lb.TextColor3 = Color3.new(0, 0, 0); lb.TextSize = 15
+		end
+		Label(right, "ODDS OF EVERY PRIZE", UDim2.new(1, 0, 0, 20), UDim2.fromOffset(0, 62), 14, {TextColor3 = T.Accent})
+		local cols = {{"Ability", 0, 0.38}, {"Rarity", 0.38, 0.22}, {"Free spin", 0.6, 0.2}, {"Lucky spin", 0.8, 0.2}}
+		local function row(y, vals, col, bg)
+			local f = New("Frame", {Parent = right, Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, y), BackgroundColor3 = T.Panel, BackgroundTransparency = bg and 0 or 1}); Corner(f, 4)
+			for i, c in cols do
+				Label(f, vals[i], UDim2.new(c[3], -8, 1, 0), UDim2.new(c[2], 8, 0, 0), 13, {TextColor3 = (i == 2 and col) or (i == 1 and T.Text) or T.Dim})
+			end
+		end
+		row(86, {"PRIZE", "RARITY", "FREE", p.LuckyBlocked and "" or "LUCKY"}, T.Dim, false)
+		local y = 112
+		local tf, tl = 0, 0
+		for _, id in Config.AbilityOrder do
+			local a = Config.Abilities[id]
+			local of, ol = abilityOdds(S.FreeOdds, id), abilityOdds(S.LuckyOdds, id)
+			tf += of; tl += ol
+			row(y, {a.Name .. (owned[id] and "  *" or ""), a.Rarity, pct(of), p.LuckyBlocked and "" or pct(ol)}, Config.RarityColors[a.Rarity], true)
+			y += 30
+		end
+		row(y, {"Total", "", pct(tf), p.LuckyBlocked and "" or pct(tl)}, T.Dim, false)
+		local dup = {}
+		for _, r in S.RarityOrder do table.insert(dup, r .. " " .. S.DuplicateCoins[r]) end
+		Label(right, "* you own it already: winning it again gives coins instead (" .. table.concat(dup, ", ") .. ").",
+			UDim2.new(1, 0, 0, 34), UDim2.fromOffset(0, y + 32), 12, {TextColor3 = T.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+	end
+
+	-- spin result: names flick past, then the prize
+	local spinBox = New("Frame", {Parent = gui, Size = UDim2.fromOffset(360, 150), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), BackgroundColor3 = T.Bg, Visible = false, ZIndex = 40})
+	Corner(spinBox, 12); Stroke(spinBox, T.Accent, 2)
+	local spinName = Label(spinBox, "", UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 30), 30, {TextXAlignment = CENTER, ZIndex = 41})
+	local spinSub = Label(spinBox, "", UDim2.new(1, -20, 0, 40), UDim2.fromOffset(10, 82), 15, {TextXAlignment = CENTER, ZIndex = 41, TextColor3 = T.Dim, TextWrapped = true})
+	local spinToken = 0
+	Remotes.SpinResult.OnClientEvent:Connect(function(out)
+		if type(out) ~= "table" or not Config.Abilities[out.Ability] then return end
+		spinToken += 1
+		local tok = spinToken
+		spinBox.Visible = true; spinSub.Text = ""
+		task.spawn(function()
+			for i = 1, 18 do
+				local id = Config.AbilityOrder[(i % #Config.AbilityOrder) + 1]
+				spinName.Text = Config.Abilities[id].Name; spinName.TextColor3 = Config.RarityColors[Config.Abilities[id].Rarity]
+				ctx.Audio.Play("Click")
+				task.wait(0.04 + i * 0.006)
+				if tok ~= spinToken then return end
+			end
+			local a = Config.Abilities[out.Ability]
+			spinName.Text = a.Name; spinName.TextColor3 = Config.RarityColors[a.Rarity]
+			spinSub.Text = out.Duplicate and (a.Rarity:upper() .. "  -  already owned: +" .. out.Coins .. " coins") or (a.Rarity:upper() .. "  -  NEW ABILITY!")
+			ctx.Audio.Play("Purchase")
+			task.wait(3)
+			if tok == spinToken then spinBox.Visible = false end
+		end)
+	end)
+
+	local tabs = {Loadout = renderLoadout, Abilities = renderAbilities, Shop = renderShop, Passes = renderPasses, Settings = renderSettings}
+	local order = {"Loadout", "Abilities", "Shop", "Passes", "Settings"}
 	local tabButtons = {}
 	render = function()
 		if not menu.Visible then return end
@@ -649,7 +745,10 @@ function UI.Init(ctx)
 		for i, r in rows do
 			if i > 8 then break end
 			local f = New("Frame", {Parent = resList, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = r.Name == player.Name and T.Panel2 or T.Panel}); Corner(f, 6)
-			Label(f, i .. ".  " .. r.Name, UDim2.new(0.6, 0, 1, 0), UDim2.fromOffset(10, 0), 15, r.Team and Config.TeamColors[r.Team] and {TextColor3 = Config.TeamColors[r.Team]} or nil)
+			Label(f, i .. ".  " .. r.Name, UDim2.new(0.45, 0, 1, 0), UDim2.fromOffset(10, 0), 15, r.Team and Config.TeamColors[r.Team] and {TextColor3 = Config.TeamColors[r.Team]} or nil)
+			if r.RatingDelta then -- ranked rating change (item 23)
+				Label(f, (r.RatingDelta >= 0 and "+" or "") .. r.RatingDelta .. " rating", UDim2.new(0.15, 0, 1, 0), UDim2.new(0.45, 0, 0, 0), 13, {TextColor3 = r.RatingDelta >= 0 and T.Good or T.Bad})
+			end
 			Label(f, r.Kills .. " kills", UDim2.new(0.2, 0, 1, 0), UDim2.new(0.6, 0, 0, 0), 14, {TextColor3 = T.Good})
 			Label(f, r.Deaths .. " deaths", UDim2.new(0.2, 0, 1, 0), UDim2.new(0.8, 0, 0, 0), 14, {TextColor3 = T.Bad})
 		end

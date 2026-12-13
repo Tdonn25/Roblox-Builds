@@ -52,6 +52,64 @@ Config.MaxSlotsExtra = 5
 Config.StudioTestPurchases = true -- in Studio, Id=0 passes/products are granted for free so you can test
 function Config.Level(xp) return math.floor(math.sqrt(xp / 100)) + 1 end
 
+-- Ranked rating (fix-list item 23). Elo: every match of the modes below counts, no separate Ranked mode.
+-- Free-for-all modes: the final results list counts as one-on-one results (you beat everyone below you),
+-- with K split over the other players so one match moves you about as much as one duel.
+-- Team modes: rated on your team's average rating against the other team's.
+Config.Ranked = {
+	Enabled = true,
+	Modes = {FFA = true, TDM = true, LMS = true, CP = true, CTF = true}, -- mode Ids that count (not GOLD, KEEP, HORDE)
+	StartRating = 1000,  -- new players start here
+	K = 32,              -- how far one match moves you (higher = faster climbing and falling)
+	MinPlayers = 2,      -- real (not AFK) players needed for the match to count
+	MinPresence = 0.5,   -- you must have been in the match for this share of its length to be rated
+	LeaverIsLast = true, -- leaving a counted match early rates you as last place
+	Tiers = {            -- highest first; you get the first tier whose Min you reach
+		{Name = "Diamond", Min = 1500, Color = C(120, 220, 255)},
+		{Name = "Platinum", Min = 1300, Color = C(90, 230, 190)},
+		{Name = "Gold", Min = 1100, Color = C(255, 200, 60)},
+		{Name = "Silver", Min = 900, Color = C(200, 205, 215)},
+		{Name = "Bronze", Min = -math.huge, Color = C(205, 127, 60)},
+	},
+	BadgeDistance = 60,  -- the rank badge over heads shows within this many studs
+}
+function Config.Tier(rating)
+	for _, t in Config.Ranked.Tiers do if (rating or 0) >= t.Min then return t end end
+	return Config.Ranked.Tiers[#Config.Ranked.Tiers]
+end
+
+-- Abilities (fix-list item 24). One equipped at a time (menu > ABILITIES tab), used with the key below.
+-- Kept mild on purpose, so a paid spin is not pay-to-win. Off in matches that count for rating.
+Config.AbilityKey = Enum.KeyCode.F
+Config.Abilities = {
+	QuickHands = {Name = "Quick Hands", Rarity = "Common", Passive = true, ReloadMult = 0.8, -- reload takes 80% of the time
+		Desc = "Passive: reload 20% faster."},
+	SecondWind = {Name = "Second Wind", Rarity = "Common", Passive = true, Delay = 3, Rate = 4, -- after 3 s without damage, heal 4 HP a second
+		Desc = "Passive: after 3 s without taking damage, heal 4 health a second."},
+	Dash = {Name = "Dash", Rarity = "Rare", Cooldown = 8, Speed = 90, Time = 0.22, -- 90 studs/s for 0.22 s = about 20 studs
+		Desc = "Short burst forward (about 20 studs)."},
+	Adrenaline = {Name = "Adrenaline", Rarity = "Rare", Cooldown = 20, Bonus = 0.25, Time = 4, -- +25% move speed for 4 s
+		Desc = "+25% move speed for 4 seconds."},
+	Overshield = {Name = "Overshield", Rarity = "Epic", Cooldown = 30, Amount = 40, Time = 6, -- +40 extra health for 6 s
+		Desc = "+40 extra health for 6 seconds."},
+	RadarPing = {Name = "Radar Ping", Rarity = "Legendary", Cooldown = 35, Time = 2, -- enemies glow through walls (for you only)
+		Desc = "Shows enemies to you through walls for 2 seconds."},
+}
+Config.AbilityOrder = {"QuickHands", "SecondWind", "Dash", "Adrenaline", "Overshield", "RadarPing"}
+
+-- Ability spins (fix-list item 24). Odds per rarity (each must add up to 100); inside a rarity every ability is
+-- equally likely. The spin screen lists every outcome with its % before you spin (Roblox rule for paid spins).
+-- The free spin can't be bought with coins: coins can be bought with Robux, which would make it a paid random item.
+Config.Spins = {
+	FreeCooldown = 24 * 60 * 60, -- seconds between free spins (24 hours)
+	FreeOdds = {Common = 60, Rare = 30, Epic = 8, Legendary = 2},
+	LuckyOdds = {Common = 25, Rare = 45, Epic = 22, Legendary = 8},
+	LuckyRobux = 25,       -- price shown on the button; the real price is set on the developer product
+	LuckyProductId = 0,    -- PASTE the "Lucky Spin" developer product id here once the game is published
+	DuplicateCoins = {Common = 100, Rare = 200, Epic = 400, Legendary = 800}, -- a duplicate ability turns into coins
+	RarityOrder = {"Common", "Rare", "Epic", "Legendary"},
+}
+
 -- Gamepasses / Developer products: PASTE YOUR REAL IDs HERE --------------------
 Config.Gamepasses = {
 	VIP = {Id = 0, Name = "VIP", Robux = 399, Desc = "2x coins, 1.5x XP, VIP tag and the exclusive Gold Rush skin."},

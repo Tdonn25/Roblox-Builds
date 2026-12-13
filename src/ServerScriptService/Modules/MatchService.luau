@@ -6,6 +6,8 @@ local HttpService = game:GetService("HttpService")
 local Debris = game:GetService("Debris")
 local Config = require(RS.Shared.Config)
 local ModeService = require(script.Parent.ModeService) -- game modes (fix-list item 22)
+local RankedService = require(script.Parent.RankedService) -- ranked rating (fix-list item 23)
+local AbilityService = require(script.Parent.AbilityService) -- abilities (fix-list item 24)
 
 local MatchService = {}
 
@@ -122,6 +124,23 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		player:LoadCharacter()
 	end
 
+	-- rank badge over the head in the lobby (item 23): tier name in the tier's colour
+	local function setRankTag(player)
+		local head = player.Character and player.Character:FindFirstChild("Head")
+		if not head or player:GetAttribute("InMatch") then return end
+		local p = DataService.Get(player)
+		local tier = Config.Tier(p and p.Rating)
+		local tag = Instance.new("BillboardGui")
+		tag.Name = "RankTag"; tag.Size = UDim2.fromOffset(84, 20); tag.StudsOffset = Vector3.new(0, 3.4, 0)
+		tag.MaxDistance = Config.Ranked.BadgeDistance
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1); l.BackgroundColor3 = Color3.fromRGB(12, 14, 22); l.BackgroundTransparency = 0.35
+		l.Text = string.upper(tier.Name); l.TextColor3 = tier.Color; l.Font = Enum.Font.GothamBold; l.TextSize = 14
+		Instance.new("UICorner").Parent = l
+		l.Parent = tag
+		tag.Parent = head
+	end
+
 	-- AFK tag over the head (item 21), so everyone in the lobby can see who is away
 	local function setAfkTag(player)
 		local head = player.Character and player.Character:FindFirstChild("Head")
@@ -159,10 +178,13 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		hum.JumpPower = 50
 		hum.Died:Connect(function() onDied(player, char) end)
 		setAfkTag(player)
+		setRankTag(player)
+		AbilityService.Spawned(player, inMatch)
 		if inMatch then
 			local ff = Instance.new("ForceField")
 			ff.Visible = false; ff.Parent = char
 			Debris:AddItem(ff, Config.SpawnProtection)
+			RankedService.Join(player) -- late joiners and players back from AFK count from now
 			local ok, err = pcall(WeaponService.Equip, player)
 			if not ok then warn("[Match] equip failed: " .. tostring(err)) end
 		end
@@ -292,6 +314,9 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		RS:SetAttribute("MapName", mapCfg.Name)
 		matchOver = false
 		local roundTime = ModeService.Start(modeId)
+		local starters = {}
+		for _, pl in Players:GetPlayers() do if not pl:GetAttribute("AFK") then table.insert(starters, pl) end end
+		RankedService.Start(modeId, starters) -- does this match count for rating? (Config.Ranked)
 		ModeService.MatchReady(mapSpawns, mapOrigin, deathY, mapId)
 		for _, pl in Players:GetPlayers() do
 			local ls = pl:FindFirstChild("leaderstats")
@@ -326,6 +351,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		end
 		table.sort(rows, function(a, b) return a.Kills > b.Kills end)
 		local title, winners = ModeService.Results(rows)
+		RankedService.Finish(rows, winners) -- adds RatingDelta to rated rows
 		for _, r in rows do
 			local pl = Players:GetPlayerByUserId(r.UserId)
 			local p = pl and DataService.Get(pl)
@@ -344,6 +370,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		-- back to lobby
 		for _, pl in Players:GetPlayers() do WeaponService.Clear(pl) end
 		ModeService.Stop()
+		RankedService.Stop()
 		if currentMap then currentMap:Destroy() end
 		currentMap, mapSpawns, mapOrigin = nil, nil, nil
 		applyLighting(Config.LobbyLighting)
@@ -357,8 +384,10 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	-- players
 	local function onPlayerAdded(player)
 		player.DevEnableMouseLock = false -- no Shift Lock (Shift is sprint); also set in default.project.json (item 17)
-		DataService.Load(player)
+		local prof = DataService.Load(player)
+		player:SetAttribute("Rating", prof.Rating)
 		ShopService.LoadPasses(player)
+		task.spawn(AbilityService.LoadPolicy, player) -- may the lucky spin be offered? (PolicyService)
 		local ls = Instance.new("Folder")
 		ls.Name = "leaderstats"; ls.Parent = player
 		for _, n in {"Kills", "Deaths"} do

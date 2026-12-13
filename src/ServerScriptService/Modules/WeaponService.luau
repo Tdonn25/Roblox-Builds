@@ -68,8 +68,10 @@ local function startReload(player)
 	st.Reloading = true
 	st.Token += 1
 	local tok, idx = st.Token, st.Current
-	Remotes.ReloadStart:FireClient(player, idx, w.Stats.Reload)
-	task.delay(w.Stats.Reload, function()
+	local qh = player:GetAttribute("Ability") == "QuickHands" and Config.Abilities.QuickHands -- item 24
+	local time = w.Stats.Reload * (qh and qh.ReloadMult or 1)
+	Remotes.ReloadStart:FireClient(player, idx, time)
+	task.delay(time, function()
 		if states[player] ~= st or st.Token ~= tok then return end
 		local take = math.min(w.Stats.Mag - w.Mag, w.Reserve)
 		w.Mag += take; w.Reserve -= take

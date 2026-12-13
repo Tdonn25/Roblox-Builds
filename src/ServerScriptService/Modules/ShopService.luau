@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
+local AbilityService = require(script.Parent.AbilityService) -- abilities and spins (item 24)
 
 local ShopService = {}
 local Remotes, DataService
@@ -96,6 +97,26 @@ local function handle(player, action, a, b, c)
 		p.Skins[a] = b
 		return res(player, true, "")
 
+	elseif action == "EquipAbility" then -- a = ability id, or "" for none (item 24)
+		if type(a) ~= "string" or not AbilityService.Equip(player, a) then return res(player, false, "Ability locked") end
+		return res(player, true, "")
+
+	elseif action == "FreeSpin" then
+		local ok, msg = AbilityService.FreeSpin(player)
+		return res(player, ok, msg)
+
+	elseif action == "LuckySpin" then -- paid random item: server-side policy check (Roblox rule)
+		if AbilityService.LuckyBlocked(player) then return res(player, false, "Lucky spin is not available in your region") end
+		local id = Config.Spins.LuckyProductId
+		if id ~= 0 then
+			MarketplaceService:PromptProductPurchase(player, id)
+			return res(player, true, "")
+		elseif RunService:IsStudio() and Config.StudioTestPurchases then
+			AbilityService.LuckySpin(player)
+			return res(player, true, "Studio test: free lucky spin")
+		end
+		return res(player, false, "Set Config.Spins.LuckyProductId")
+
 	elseif action == "PromptPass" then
 		local def = Config.Gamepasses[a]
 		if not def then return res(player, false, "Invalid pass") end
@@ -127,6 +148,7 @@ end
 function ShopService.Init(remotes, dataService)
 	Remotes, DataService = remotes, dataService
 	Remotes.Shop.OnServerInvoke = handle
+	AbilityService.Init(remotes, dataService, push)
 
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
 		if not purchased then return end
@@ -141,6 +163,12 @@ function ShopService.Init(remotes, dataService)
 		if not p then return Enum.ProductPurchaseDecision.NotProcessedYet end
 		local rid = tostring(info.PurchaseId)
 		if p.Receipts[rid] then return Enum.ProductPurchaseDecision.PurchaseGranted end
+		if info.ProductId == Config.Spins.LuckyProductId and info.ProductId ~= 0 then -- Lucky Spin (item 24)
+			p.Receipts[rid] = true
+			AbilityService.LuckySpin(player)
+			DataService.Save(player)
+			return Enum.ProductPurchaseDecision.PurchaseGranted
+		end
 		for _, prod in Config.Products do
 			if prod.Id == info.ProductId then
 				p.Coins += prod.Coins

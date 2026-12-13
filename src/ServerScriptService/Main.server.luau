@@ -7,7 +7,7 @@ Players.CharacterAutoLoads = false -- MatchService decides where/when players sp
 
 local Remotes = Instance.new("Folder")
 Remotes.Name = "Remotes"
-for _, n in {"Fire", "Reload", "Switch", "Vote", "Equip", "Ammo", "ReloadStart", "Hit", "Tracer", "KillFeed", "Results", "Notify", "ProfileUpdate", "Pose", "Aim", "Grenade", "AFK"} do
+for _, n in {"Fire", "Reload", "Switch", "Vote", "Equip", "Ammo", "ReloadStart", "Hit", "Tracer", "KillFeed", "Results", "Notify", "ProfileUpdate", "Pose", "Aim", "Grenade", "AFK", "Ability", "SpinResult"} do
 	local e = Instance.new("RemoteEvent"); e.Name = n; e.Parent = Remotes
 end
 local shop = Instance.new("RemoteFunction"); shop.Name = "Shop"; shop.Parent = Remotes
@@ -21,12 +21,15 @@ local WeaponService = require(Modules.WeaponService)
 local MapBuilder = require(Modules.MapBuilder)
 local Lobby = require(Modules.LobbyBuilder)
 local MatchService = require(Modules.MatchService)
+local RankedService = require(Modules.RankedService)
 
 ShopService.Init(Remotes, DataService)
+RankedService.Init(DataService)
 WeaponService.Init(Remotes, DataService)
 MatchService.Init(Remotes, DataService, ShopService, WeaponService, MapBuilder, Lobby)
 
 Players.PlayerRemoving:Connect(function(player)
+	RankedService.Leave(player) -- quitting a counted match rates you as last (item 23)
 	DataService.Save(player)
 	DataService.Unload(player)
 end)
