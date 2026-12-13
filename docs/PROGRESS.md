@@ -146,6 +146,15 @@ up and was marked, Player1 respawned with his normal rifle (screenshots/modes/go
 noise only. Note: the MCP screen_capture does not draw BillboardGui labels; the real window does. Waiting for the son.
 Owner answered (2026-12-13): TDM 35 kills at any team size; Last Stand time-out left to us (most lives, then
 kills, kept); Golden Shot 25 kills OK; names Last Stand / Golden Shot / Keep Away OK. Son approved Golden Shot.
+Step 4 Keep Away built (Config.Modes KEEP, Carry table shared with Golden Shot): flag (pole + blue cloth) at the
+spawn nearest the middle; carrier gets only a pistol (normal damage), 80% speed (player attribute SpeedMul, read by
+Movement), blue outline + "FLAG" label; drops on death; first to 60 s held wins, time-out = longest hold. Two-player
+test: vote showed all 5 modes; carrier walk speed 12 (15 x 0.8), P9 Pistol only, HUD "YOUR HOLD: 9 / 60 s - FLAG:
+YOU!"; hold clock 10.2 s per 10.0 s real; killed carrier dropped it and lost the slowdown, Player2 took it and won
+at 60 s ("KEPT IT LONGEST: Player2 (60 s)"). Golden Shot rechecked on Foundry after the shared-code change: works.
+Screenshots: screenshots/modes/keep_away_*.jpg. Logs: known noise only. Waiting for the son.
+Note for the son: on Foundry the pickup spot is the casting island beside the lava (spawn nearest the middle).
+Test pitfall: teleporting a character into a floor can drop it into whatever is underneath (Foundry lava).
 Note: a newly opened Studio's Rojo plugin auto-connects to the last port (34872 = master); repoint it to 34873.
 
 ## Decisions
