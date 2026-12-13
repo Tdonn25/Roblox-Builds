@@ -169,3 +169,41 @@ atmosphere and post-processing. Keep the approved brightness, and report part co
 Players spawn as their own Roblox avatar, and blocky ones look like stacked boxes. Owner chose option A: swap blocky
 bodies for a free smooth Roblox body (Config.SmoothBodies, default ROBLOX Boy), keeping each player's head, face,
 clothes and colours. The rig stays R15 so poses, hitboxes and the held gun keep working.
+
+### Added 2026-12-13 (owner, son and friends' feedback batch; order confirmed by the owner)
+Do these in this order, before the older open items (5, 6, 7, 8, 10, 12, 13). Same rules: before/after evidence,
+moderate steps, son approves each. Details in docs/PROGRESS.md ("Feedback batch 2026-12-13").
+
+### 16. One grenade makes two explosions
+Find the duplicate (client and server both exploding, or an event firing twice?) and fix it. Grenades also "feel
+off": ask what feels wrong once the double explosion is gone.
+
+### 17. Quick wins
+- Turn off Shift Lock (probably StarterPlayer.EnableMouseLockOption = false; Shift is also the sprint key).
+- Allow hip-fire while sprinting with the pistol.
+- Map vote shows 6 of the 7 maps, with the count as a Config value.
+
+### 18. Muzzle flash
+On shots, on your own first-person gun and on other players' guns.
+
+### 19. Character poses (aiming, running with a gun)
+Aiming at someone doesn't look like aiming; running looks like the gun is stuck to the hand. Want a two-handed grip
+and a gun that follows the body. Propose options first: real animations (Studio animation generation, Animation
+Editor, an Animation Graph driven by parameters) versus better joint.Transform poses. Needs the two-player test.
+
+### 20. Lean / peek around corners
+For example Q/E, so players can shoot around cover. Keep hits server-checked.
+
+### 21. AFK mode
+Ask what it should do (sit out of matches, kick after a time, a toggle) before building.
+
+### 22. Game modes and a mode vote
+1v1, 2v2, 3v3, Capture Point, Capture the Flag, Zombie Horde. Needs teams and per-mode rules; start with the simpler
+modes and confirm each one's rules with us.
+
+### 23. Ranked — ON HOLD until the owner decides
+Needs a saved rating, which changes the saved-data shape in DataService (ground rule: owner must OK it first).
+
+### 24. Ability spins (regular and paid "lucky" spin) — ON HOLD until the owner decides
+Touches the Robux code (ground rule: owner OK first). Paid random items need PolicyService checks and visible % odds
+for every prize (Roblox policy).

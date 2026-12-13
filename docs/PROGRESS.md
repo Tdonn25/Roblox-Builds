@@ -464,8 +464,11 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
 - Screenshots: docs/screenshots/bodies (lineup_* = Man / ROBLOX Boy / ROBLOX Girl on the owner's avatar;
   before_after_foundry = left new Boy body, right old Man body; after_* = in a match).
 
-### Feedback batch 2026-12-13 (owner, son and friends, relayed from a side chat): logged, NOT yet confirmed or built
-Not in the CLAUDE.md fix list yet; the owner confirms order and details first.
+### Feedback batch 2026-12-13 (owner, son and friends, relayed from a side chat): added to the fix list as items 16-24
+Owner confirmed 2026-12-13: added to CLAUDE.md as items 16-24 in this order: grenade double explosion (16), quick wins
+(17: Shift Lock off, pistol sprint-fire, 6 of 7 maps in the vote), muzzle flash (18), poses (19), lean (20), AFK (21),
+game modes (22); Ranked (23) and ability spins (24) on hold until the owner decides. They come before the older open
+items.
 Bugs / polish:
 1. Character poses still unconvincing: aiming at someone doesn't look like aiming; running with a gun looks stuck to
    the hand instead of held (want a two-handed grip, gun follows the body). Consider real animations (Studio's
