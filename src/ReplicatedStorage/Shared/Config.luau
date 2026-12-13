@@ -400,6 +400,9 @@ Config.Modes = {
 		Teams = true, MinPlayers = 2, RoundTime = 480,
 		-- team kills to win, by players per team (1v1, 2v2, 3v3); bigger teams use the last one. Owner to confirm.
 		ScoreLimitByTeamSize = {15, 25, 35}},
+	{Id = "LMS", Name = "Last Stand", Desc = "Everyone gets 2 lives. Lose them all and you're out. Last one standing wins.",
+		Teams = false, MinPlayers = 2, RoundTime = 480,
+		Lives = 2}, -- lives per player (owner OK). If time runs out: most lives left wins, then most kills (owner to confirm)
 }
 
 return Config

@@ -68,7 +68,9 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	local spawnPlayer
 	local function onDied(player, char)
 		WeaponService.Clear(player)
+		local canRespawn = ModeService.CanPlay(player) -- out players who die in the lobby stay out
 		if player:GetAttribute("InMatch") and (state == "Match" or state == "Starting") then
+			canRespawn = ModeService.OnDeath(player) -- Last Stand: false once out of lives
 			local ls = player:FindFirstChild("leaderstats")
 			if ls then ls.Deaths.Value += 1 end
 			local p = DataService.Get(player)
@@ -76,7 +78,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		end
 		task.delay(player:GetAttribute("InMatch") and Config.RespawnTime or 3, function()
 			if not player.Parent or player.Character ~= char then return end
-			if state == "Match" or state == "Starting" then spawnPlayer(player, true)
+			if state == "Match" or state == "Starting" then spawnPlayer(player, canRespawn)
 			elseif state == "Waiting" or state == "Intermission" or state == "Voting" then spawnPlayer(player, false) end
 		end)
 	end
@@ -234,6 +236,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		local endT = os.clock() + roundTime
 		while os.clock() < endT and not matchOver do
 			task.wait(0.5)
+			if ModeService.Tick() then matchOver = true end
 			for _, pl in Players:GetPlayers() do
 				local char = pl.Character
 				local r = char and char:FindFirstChild("HumanoidRootPart")
@@ -290,7 +293,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 			local v = Instance.new("IntValue"); v.Name = n; v.Parent = ls
 		end
 		if state == "Match" or state == "Starting" then ModeService.JoinLate(player) end
-		spawnPlayer(player, (state == "Match" or state == "Starting") and mapSpawns ~= nil)
+		spawnPlayer(player, (state == "Match" or state == "Starting") and mapSpawns ~= nil and ModeService.CanPlay(player))
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, pl in Players:GetPlayers() do task.spawn(onPlayerAdded, pl) end

@@ -72,6 +72,7 @@ function ModeService.Start(id)
 		for _, pl in list do setTeam(pl, nil) end
 		scoreLimit = Config.ScoreLimit
 	end
+	for _, pl in list do pl:SetAttribute("Lives", mode.Lives) end -- nil unless the mode has lives (Last Stand)
 	RS:SetAttribute("ModeId", mode.Id)
 	RS:SetAttribute("ModeName", mode.Name)
 	RS:SetAttribute("ScoreLimit", scoreLimit)
@@ -82,13 +83,15 @@ end
 function ModeService.Stop()
 	mode = nil
 	scores = {}
-	for _, pl in Players:GetPlayers() do setTeam(pl, nil) end
+	for _, pl in Players:GetPlayers() do setTeam(pl, nil); pl:SetAttribute("Lives", nil) end
 	RS:SetAttribute("ModeId", nil)
+	RS:SetAttribute("PlayersLeft", nil)
 	RS:SetAttribute("TeamScores", nil)
 end
 
 -- someone joins mid-match: put them on the smaller team
 function ModeService.JoinLate(pl)
+	if mode and mode.Lives then pl:SetAttribute("Lives", 0) end -- Last Stand: late joiners wait for the next match
 	if not (mode and mode.Teams) or pl:GetAttribute("Team") then return end
 	local n, best = teamCounts(), nil
 	for _, name in Config.TeamNames do if not best or n[name] < n[best] then best = name end end
@@ -115,6 +118,7 @@ function ModeService.OnKill(killer, personalKills)
 		publish()
 		return scores[t] >= scoreLimit
 	end
+	if mode and mode.Lives then return false end -- Last Stand ends on lives, not kills
 	return personalKills >= scoreLimit
 end
 
@@ -138,9 +142,48 @@ function ModeService.Results(rows)
 		local title = tie and ("DRAW  " .. table.concat(parts, " - ")) or (string.upper(best) .. " TEAM WINS  " .. table.concat(parts, " - "))
 		return title, winners
 	end
+	if mode and mode.Lives then -- most lives left first, then kills; the order is also the results list
+		for _, r in rows do
+			local pl = Players:GetPlayerByUserId(r.UserId)
+			r.Lives = pl and pl:GetAttribute("Lives") or 0
+		end
+		table.sort(rows, function(a, b) if a.Lives ~= b.Lives then return a.Lives > b.Lives end return a.Kills > b.Kills end)
+		local winners = {}
+		if rows[1] and rows[1].Lives > 0 then winners[rows[1].UserId] = true end
+		return rows[1] and ("LAST ONE STANDING: " .. rows[1].Name) or "MATCH OVER", winners
+	end
 	local winners = {}
 	if rows[1] and rows[1].Kills > 0 then winners[rows[1].UserId] = true end
 	return rows[1] and ("WINNER: " .. rows[1].Name) or "MATCH OVER", winners
+end
+
+-- Lives (Last Stand) -----------------------------------------------------------
+local function alive()
+	local list = {}
+	for _, pl in Players:GetPlayers() do
+		if (pl:GetAttribute("Lives") or 0) > 0 then table.insert(list, pl) end
+	end
+	return list
+end
+
+-- may this player (re)spawn in the match? Spends a life when the mode has lives.
+function ModeService.OnDeath(pl)
+	if not (mode and mode.Lives) then return true end
+	local left = math.max(0, (pl:GetAttribute("Lives") or 0) - 1)
+	pl:SetAttribute("Lives", left)
+	return left > 0
+end
+
+function ModeService.CanPlay(pl)
+	return not (mode and mode.Lives) or (pl:GetAttribute("Lives") or 0) > 0
+end
+
+-- checked every half second by the match loop; true ends the match
+function ModeService.Tick()
+	if not (mode and mode.Lives) then return false end
+	local n = #alive()
+	RS:SetAttribute("PlayersLeft", n)
+	return n <= 1
 end
 
 return ModeService
