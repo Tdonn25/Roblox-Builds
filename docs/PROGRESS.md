@@ -155,6 +155,14 @@ at 60 s ("KEPT IT LONGEST: Player2 (60 s)"). Golden Shot rechecked on Foundry af
 Screenshots: screenshots/modes/keep_away_*.jpg. Logs: known noise only. Waiting for the son.
 Note for the son: on Foundry the pickup spot is the casting island beside the lava (spawn nearest the middle).
 Test pitfall: teleporting a character into a floor can drop it into whatever is underneath (Foundry lava).
+Son approved Keep Away (2026-12-13).
+Step 5 Capture Point built (Config.Modes CP): team mode, circle radius 14 at the spawn nearest the middle (or
+Config.ObjectiveSpots[mapId] if set; empty for now), 1 point/s while only one team is inside, contested = nobody
+scores, kills do not score, first to 100 (100 and no kill points are suggestions, owner to confirm). Two-player test on
+Dustyard: start empty 0-0 (white); Player1 alone 5 s -> Blue 5 (blue); both inside 4 s -> contested, still 5
+(orange); Blue held to 100 -> "BLUE TEAM WINS Red 0 - Blue 100". Logs: known noise only.
+Observation: the flat circle is hard to see from outside over low walls (screenshots/modes/capture_point.jpg); ask
+the son whether it needs a taller marker. Waiting for the son.
 Note: a newly opened Studio's Rojo plugin auto-connects to the last port (34872 = master); repoint it to 34873.
 
 ## Decisions
