@@ -566,6 +566,14 @@ function Config.GetStats(weaponId, attach)
 	return s
 end
 
+-- Trees (item 32). Leaves used to be walk-through but still stopped bullets: a player with their head in the leaves
+-- could see and shoot out while shots coming in hit the leaves. Solid leaves keep heads out, so they're cover both ways.
+Config.Trees = {
+	SolidLeaves = true,    -- true = you can't walk or jump into tree leaves (false = the old walk-through leaves)
+	TreehouseLeafLift = 6, -- studs the Jungle Temple tree-house leaves sit higher, so you can stand on the floor under them (old: 0)
+	TopPushSpeed = 16,     -- studs/s you slide off if you land on top of a tree's leaves (0 = you can stand on tree tops)
+}
+
 -- Maps -------------------------------------------------------------------------
 -- Lighting guide: Ambient/OutdoorAmbient light the shadows (higher = flatter, washed out), Brightness is the sun,
 -- ExposureCompensation brightens the whole picture. Every map lists every value, because a value a map leaves out
