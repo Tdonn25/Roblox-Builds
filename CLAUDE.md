@@ -185,7 +185,7 @@ off": ask what feels wrong once the double explosion is gone.
 - Allow hip-fire while sprinting with the pistol.
 - Map vote shows 6 of the 7 maps, with the count as a Config value.
 
-### 18. Muzzle flash
+### 18. Muzzle flash — built 2026-12-13, awaiting the son (test32)
 On shots, on your own first-person gun and on other players' guns.
 
 ### 19. Character poses (aiming, running with a gun)

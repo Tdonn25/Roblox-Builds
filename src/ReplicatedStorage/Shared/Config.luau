@@ -103,6 +103,21 @@ Config.RecoilRecoverySpeed = 6     -- how fast the view settles back after you s
 Config.RecoilRecoveryFiring = 0.8  -- how fast it settles while you are still shooting (low = recoil builds up)
 Config.RecoilRecoveryDelay = 0.12  -- seconds after a shot before the fast settle starts
 
+-- Muzzle flash (fix-list item 18): a quick burst of flame and light at the barrel on every shot, on your own gun
+-- and on other players' guns. Old: a tiny yellow square on your own gun only, for about 2 frames.
+Config.MuzzleFlash = {
+	Enabled = true,
+	Time = 0.05,          -- seconds it shows (0.05 = about 3 frames at 60 fps)
+	Size = 1,             -- overall size of every flash
+	ViewScale = 0.6,      -- your own first-person gun is right in front of your eye, so its flash is drawn smaller
+	Silenced = 0,         -- size with a suppressor (0 = no flash, a small number like 0.3 = a faint one)
+	Color = Color3.fromRGB(255, 190, 80),     -- the flame
+	TipColor = Color3.fromRGB(255, 240, 180), -- the star points around it
+	LightBrightness = 3,  -- glow it throws on the gun, hands and nearby walls (0 = no glow)
+	LightRange = 10,      -- how far that glow reaches, in studs
+	PerGun = {Pistol = 0.8, SMG = 0.8, AR = 1, Revolver = 1.1, Sniper = 1.3, Shotgun = 1.4}, -- size per gun
+}
+
 -- Smooth bodies (fix-list item 15). Players spawn as their own Roblox avatar; this swaps blocky body parts for a
 -- rounder free Roblox body. Each player keeps their own head, face, hair, clothes, accessories and skin colour.
 -- The skeleton stays standard R15, so poses, hitboxes and the held gun work the same.

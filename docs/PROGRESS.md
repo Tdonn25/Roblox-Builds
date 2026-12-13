@@ -383,6 +383,7 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
 - Built builds/ArenaStrike-test29.rbxlx (2026-12-13): test28 plus item 16 (grenade sound: one explosion).
 - Built builds/ArenaStrike-test30.rbxlx (2026-12-13): test29 plus item 16 grenade arc and roll.
 - Built builds/ArenaStrike-test31.rbxlx (2026-12-13): test30 plus item 17 quick wins.
+- Built builds/ArenaStrike-test32.rbxlx (2026-12-13): test31 plus item 18 muzzle flash.
 
 ### Item 14: graphics quality pass (owner request 2026-12-13): steps 1, 2 and 4 built, waiting for the son (test27)
 - After all map rebuilds (including the indoor map): raise the graphics quality of every map. Suggest options before
@@ -547,3 +548,20 @@ when item 22 starts.
   CTF, Zombie Horde and the three modes above. Not built in this session. Merge note: item 17 here already changed
   MatchService (VoteMapCount, DevEnableMouseLock on join) and the vote card layout in UI.luau (rows of three).
   Ranked (23) and ability spins (24) stay on hold, pending owner decisions.
+
+### Item 18: muzzle flash: built 2026-12-13, awaiting the son (test32)
+- Before: your own gun showed a 0.35-stud yellow square for 0.04 s (about 2 frames); other players' guns showed
+  nothing (their tracer started near their head, not the gun).
+- Now GunBuilder.MuzzleFlash (values in Config.MuzzleFlash): a neon flame, four star points turned randomly each
+  shot, and a short warm PointLight (Brightness 3, Range 10) that lights the gun and nearby walls. Shows 0.05 s
+  (measured 0.066 s = 4 frames). Own gun: drawn at ViewScale 0.6 inside the gun model so it moves with it. Other
+  players: drawn at their held gun's Muzzle attachment, and their tracer now starts at that barrel. One flash per
+  shotgun blast. Size per gun in Config.MuzzleFlash.PerGun (pistol/SMG 0.8, revolver 1.1, sniper 1.3, shotgun 1.4);
+  suppressed guns show none (Config.MuzzleFlash.Silenced = 0).
+- Checked in Studio: 2 real AR shots made 2 flashes in the viewmodel; the other-player flash appears at the held
+  gun's barrel, pointing where the player faces. No leftover flash parts. Log clean.
+- Screenshots (docs/screenshots/muzzleflash) hold the flash for the picture; in play it is a 4-frame flicker. The
+  other_* pair used a copy of my character standing in front of me (no arm pose, so it is not the item 19 look).
+- Still to check with two players: the flash on a real other player while they shoot.
+- Note: a second Studio window (the game-modes session's) can stop this window from rendering; screenshots came
+  back white until it was back in front.

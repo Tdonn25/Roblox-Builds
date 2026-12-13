@@ -164,4 +164,31 @@ function GunBuilder.AttachToCharacter(char, model)
 	wd.Parent = model.PrimaryPart
 end
 
+-- Muzzle flash (fix-list item 18, values in Config.MuzzleFlash): a flame, a four-point star and a short burst of
+-- light. cf is the muzzle, pointing the way the gun points (-Z). It removes itself after `life` seconds.
+function GunBuilder.MuzzleFlash(cf, scale, parent, life)
+	local F = Config.MuzzleFlash
+	scale = (scale or 1) * F.Size
+	if not F.Enabled or scale <= 0 then return nil end
+	local m = Instance.new("Model"); m.Name = "MuzzleFlash"
+	local base = cf * CFrame.Angles(0, 0, math.random() * math.pi * 2) -- turn the star a little each shot
+	local flame = newPart(V(0.8, 0.32, 0.32) * scale, F.Color, Enum.Material.Neon, true, "Flame", "Cyl")
+	flame.CFrame = base * CFrame.new(0, 0, -0.4 * scale) * CFrame.Angles(0, math.rad(90), 0) -- cylinders run along X
+	flame.Transparency = 0.1
+	flame.Parent = m
+	for i = 0, 3 do
+		local tip = newPart(V(0.06, 0.5, 0.06) * scale, F.TipColor, Enum.Material.Neon, true, "Tip")
+		tip.CFrame = base * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 0.22 * scale, -0.12 * scale) * CFrame.Angles(math.rad(-30), 0, 0)
+		tip.Parent = m
+	end
+	if F.LightBrightness > 0 then
+		local light = Instance.new("PointLight")
+		light.Color = F.Color; light.Brightness = F.LightBrightness; light.Range = F.LightRange * math.min(scale, 1.5)
+		light.Parent = flame
+	end
+	m.Parent = parent
+	game:GetService("Debris"):AddItem(m, life or F.Time)
+	return m
+end
+
 return GunBuilder
