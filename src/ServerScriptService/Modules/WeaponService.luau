@@ -42,7 +42,7 @@ function WeaponService.GiveSpecial(player, weaponId, skin, damage)
 	local st = states[player]
 	if not st then return false end
 	local stats = Config.GetStats(weaponId, {})
-	stats.Damage = damage
+	stats.Damage = damage or stats.Damage -- nil keeps the gun's own damage (Keep Away's pistol)
 	st.Weapons = {{Id = weaponId, Skin = skin, Attach = {}, Stats = stats, Mag = stats.Mag, Reserve = stats.Reserve, Last = 0}}
 	st.Current, st.Reloading = 1, false
 	st.Token += 1

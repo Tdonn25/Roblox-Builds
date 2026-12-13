@@ -10,6 +10,7 @@ local ModeService = {}
 local mode = nil      -- Config.Modes entry of the running match (nil between matches)
 local scores = {}     -- team name -> kills
 local scoreLimit = Config.ScoreLimit
+local lastTick = os.clock() -- for Keep Away hold time
 
 local teamObjs = {}
 for _, name in Config.TeamNames do
@@ -69,12 +70,14 @@ function ModeService.Start(id)
 		for _, name in Config.TeamNames do scores[name] = 0 end
 		local perTeam = math.max(1, math.ceil(#list / #Config.TeamNames))
 		local byTeam = mode.ScoreLimitByTeamSize
-		scoreLimit = byTeam and byTeam[math.min(perTeam, #byTeam)] or Config.ScoreLimit
+		scoreLimit = byTeam and byTeam[math.min(perTeam, #byTeam)] or mode.ScoreLimit or Config.ScoreLimit
 	else
 		for _, pl in list do setTeam(pl, nil) end
 		scoreLimit = mode.ScoreLimit or Config.ScoreLimit
 	end
 	for _, pl in list do pl:SetAttribute("Lives", mode.Lives) end -- nil unless the mode has lives (Last Stand)
+	for _, pl in list do pl:SetAttribute("HoldTime", mode.Carry and mode.Carry.HoldToWin and 0 or nil) end -- Keep Away
+	lastTick = os.clock()
 	RS:SetAttribute("ModeId", mode.Id)
 	RS:SetAttribute("ModeName", mode.Name)
 	RS:SetAttribute("ScoreLimit", scoreLimit)
@@ -85,10 +88,10 @@ end
 function ModeService.Stop()
 	mode = nil
 	scores = {}
-	for _, pl in Players:GetPlayers() do setTeam(pl, nil); pl:SetAttribute("Lives", nil) end
+	for _, pl in Players:GetPlayers() do setTeam(pl, nil); pl:SetAttribute("Lives", nil); pl:SetAttribute("HoldTime", nil) end
 	RS:SetAttribute("ModeId", nil)
 	RS:SetAttribute("PlayersLeft", nil)
-	ModeService.ClearGolden()
+	ModeService.ClearCarry()
 	RS:SetAttribute("TeamScores", nil)
 end
 
@@ -122,6 +125,7 @@ function ModeService.OnKill(killer, personalKills)
 		return scores[t] >= scoreLimit
 	end
 	if mode and mode.Lives then return false end -- Last Stand ends on lives, not kills
+	if mode and mode.Carry and mode.Carry.HoldToWin then return false end -- Keep Away ends on hold time
 	return personalKills >= scoreLimit
 end
 
@@ -144,6 +148,16 @@ function ModeService.Results(rows)
 		end
 		local title = tie and ("DRAW  " .. table.concat(parts, " - ")) or (string.upper(best) .. " TEAM WINS  " .. table.concat(parts, " - "))
 		return title, winners
+	end
+	if mode and mode.Carry and mode.Carry.HoldToWin then -- Keep Away: longest hold wins
+		for _, r in rows do
+			local pl = Players:GetPlayerByUserId(r.UserId)
+			r.Hold = math.floor(pl and pl:GetAttribute("HoldTime") or 0)
+		end
+		table.sort(rows, function(a, b) if a.Hold ~= b.Hold then return a.Hold > b.Hold end return a.Kills > b.Kills end)
+		local winners = {}
+		if rows[1] and rows[1].Hold > 0 then winners[rows[1].UserId] = true end
+		return rows[1] and ("KEPT IT LONGEST: " .. rows[1].Name .. " (" .. rows[1].Hold .. " s)") or "MATCH OVER", winners
 	end
 	if mode and mode.Lives then -- most lives left first, then kills; the order is also the results list
 		for _, r in rows do
@@ -183,15 +197,15 @@ end
 
 -- checked every half second by the match loop; true ends the match
 function ModeService.Tick()
-	ModeService.GoldenTick()
+	if ModeService.CarryTick() then return true end
 	if not (mode and mode.Lives) then return false end
 	local n = #alive()
 	RS:SetAttribute("PlayersLeft", n)
 	return n <= 1
 end
 
--- Golden Shot -------------------------------------------------------------------
--- One golden gun pickup. Touch it to swap your loadout for it (no switching); it drops where the holder dies.
+-- Carried objects: Golden Shot's gun and Keep Away's flag (Config.Modes[].Carry) -------------------
+-- One pickup. Touch it to swap your loadout for its gun (no switching); it drops where the holder dies.
 local Remotes, WeaponService
 local pickup, holder, holderMark
 local centre, killY = nil, -1e9
@@ -202,17 +216,19 @@ end
 
 local function setHolder(pl)
 	if holderMark then holderMark:Destroy(); holderMark = nil end
-	if holder and holder.Parent then holder:SetAttribute("GoldenGun", nil) end
+	if holder and holder.Parent then holder:SetAttribute("Carrying", nil); holder:SetAttribute("SpeedMul", nil) end
 	holder = pl
-	RS:SetAttribute("GoldenHolder", pl and pl.Name or nil)
+	RS:SetAttribute("CarryHolder", pl and pl.Name or nil)
 	if not pl then return end
-	pl:SetAttribute("GoldenGun", true)
+	local cfg = mode.Carry
+	pl:SetAttribute("Carrying", true)
+	pl:SetAttribute("SpeedMul", cfg.SpeedMul) -- Keep Away: carrier is slower (Movement reads this)
 	-- mark the holder so everyone can see them: gold outline through walls and a label overhead
 	local char = pl.Character
 	local mark = Instance.new("Folder")
-	mark.Name = "GoldenMark"
+	mark.Name = "CarryMark"
 	local hl = Instance.new("Highlight")
-	hl.FillColor = Color3.fromRGB(255, 200, 60); hl.OutlineColor = Color3.fromRGB(255, 235, 150)
+	hl.FillColor = cfg.Color; hl.OutlineColor = cfg.Color:Lerp(Color3.new(1, 1, 1), 0.5)
 	hl.FillTransparency = 0.6; hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	hl.Adornee = char; hl.Parent = mark
 	local head = char and char:FindFirstChild("Head")
@@ -221,8 +237,8 @@ local function setHolder(pl)
 		bb.Size = UDim2.fromOffset(160, 30); bb.StudsOffset = Vector3.new(0, 3, 0); bb.AlwaysOnTop = true
 		bb.Adornee = head; bb.Parent = mark
 		local t = Instance.new("TextLabel")
-		t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Text = "GOLDEN GUN"
-		t.Font = Enum.Font.GothamBlack; t.TextScaled = true; t.TextColor3 = Color3.fromRGB(255, 210, 70)
+		t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Text = cfg.Label
+		t.Font = Enum.Font.GothamBlack; t.TextScaled = true; t.TextColor3 = cfg.Color
 		t.TextStrokeTransparency = 0.3; t.Parent = bb
 	end
 	mark.Parent = char
@@ -231,20 +247,29 @@ end
 
 local function placePickup(pos, delay)
 	if pickup then pickup:Destroy() end
-	local g = mode and mode.Golden
+	local g = mode and mode.Carry
 	if not g then return end
 	local p = Instance.new("Part")
-	p.Name = "GoldenGunPickup"
+	p.Name = "CarryPickup"
 	p.Size = Vector3.new(2.5, 1.2, 4); p.Anchored = true; p.CanCollide = false
-	p.Material = Enum.Material.Neon; p.Color = Color3.fromRGB(255, 200, 60)
+	p.Material = Enum.Material.Neon; p.Color = g.Color
 	p.CFrame = CFrame.new(pos + Vector3.new(0, 1.5, 0))
+	if g.HoldToWin then -- Keep Away: a pole with a cloth instead of a gun-sized block
+		p.Size = Vector3.new(0.5, 7, 0.5)
+		p.Material = Enum.Material.Metal; p.Color = Color3.fromRGB(200, 200, 205)
+		p.CFrame = CFrame.new(pos + Vector3.new(0, 3.5, 0))
+		local cloth = Instance.new("Part")
+		cloth.Size = Vector3.new(0.2, 2.2, 3.2); cloth.Anchored = true; cloth.CanCollide = false; cloth.CanTouch = false
+		cloth.Material = Enum.Material.Neon; cloth.Color = g.Color
+		cloth.CFrame = p.CFrame * CFrame.new(0, 2.3, 1.7); cloth.Parent = p
+	end
 	local light = Instance.new("PointLight")
-	light.Color = p.Color; light.Brightness = 1.5; light.Range = 14; light.Parent = p
+	light.Color = g.Color; light.Brightness = 1.5; light.Range = 14; light.Parent = p
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(150, 28); bb.StudsOffset = Vector3.new(0, 2.5, 0); bb.AlwaysOnTop = true; bb.Parent = p
 	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Text = "GOLDEN GUN"
-	t.Font = Enum.Font.GothamBlack; t.TextScaled = true; t.TextColor3 = p.Color; t.TextStrokeTransparency = 0.3; t.Parent = bb
+	t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Text = g.Label
+	t.Font = Enum.Font.GothamBlack; t.TextScaled = true; t.TextColor3 = g.Color; t.TextStrokeTransparency = 0.3; t.Parent = bb
 	local readyAt = os.clock() + (delay or 0)
 	p.Touched:Connect(function(hit)
 		if pickup ~= p or holder or os.clock() < readyAt then return end
@@ -256,25 +281,25 @@ local function placePickup(pos, delay)
 		pickup = nil
 		p:Destroy()
 		setHolder(pl)
-		Remotes.Notify:FireAllClients(pl.Name .. " has the Golden Gun!", false)
+		Remotes.Notify:FireAllClients(pl.Name .. " has the " .. g.Label:lower() .. "!", false)
 	end)
 	p.Parent = workspace:FindFirstChild("ActiveMap") or workspace
 	pickup = p
-	RS:SetAttribute("GoldenHolder", nil)
+	RS:SetAttribute("CarryHolder", nil)
 end
 
 -- called by MatchService once the map is built
 function ModeService.MatchReady(spawns, mapOrigin, deathY)
-	if not (mode and mode.Golden) then return end
+	if not (mode and mode.Carry) then return end
 	-- the spawn point nearest the map's middle: always somewhere a player can reach
 	local best
 	for _, s in spawns do
 		if not best or (s - mapOrigin).Magnitude < (best - mapOrigin).Magnitude then best = s end
 	end
 	centre, killY = best - Vector3.new(0, 3, 0), deathY
-	local delay = mode.Golden.PickupDelay
+	local delay = mode.Carry.PickupDelay
 	task.delay(delay, function()
-		if mode and mode.Golden and not pickup and not holder then placePickup(centre, 0) end
+		if mode and mode.Carry and not pickup and not holder then placePickup(centre, 0) end
 	end)
 end
 
@@ -282,22 +307,32 @@ end
 local function drop(pos)
 	setHolder(nil)
 	if not pos or pos.Y < killY + 5 then pos = centre end
-	placePickup(pos, mode.Golden.DropDelay)
+	placePickup(pos, mode.Carry.DropDelay)
 end
 
 function ModeService.HolderDied(pl, char)
-	if not (mode and mode.Golden) or pl ~= holder then return end
+	if not (mode and mode.Carry) or pl ~= holder then return end
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	drop(root and (root.Position - Vector3.new(0, 2.5, 0)))
-	Remotes.Notify:FireAllClients("The Golden Gun dropped!", true)
+	Remotes.Notify:FireAllClients("The " .. mode.Carry.Label:lower() .. " dropped!", true)
 end
 
-function ModeService.GoldenTick()
-	if not (mode and mode.Golden) or not holder then return end
-	if not holder.Parent or not holder:GetAttribute("InMatch") then drop(nil) end
+-- every half second from the match loop: drop a gun whose holder left, and count Keep Away hold time.
+-- Returns true when someone has held the flag long enough to win.
+function ModeService.CarryTick()
+	local now = os.clock()
+	local dt = math.min(now - lastTick, 1)
+	lastTick = now
+	if not (mode and mode.Carry) or not holder then return false end
+	if not holder.Parent or not holder:GetAttribute("InMatch") then drop(nil) return false end
+	local need = mode.Carry.HoldToWin
+	if not need then return false end
+	local t = (holder:GetAttribute("HoldTime") or 0) + dt
+	holder:SetAttribute("HoldTime", t)
+	return t >= need
 end
 
-function ModeService.ClearGolden()
+function ModeService.ClearCarry()
 	setHolder(nil)
 	if pickup then pickup:Destroy(); pickup = nil end
 end

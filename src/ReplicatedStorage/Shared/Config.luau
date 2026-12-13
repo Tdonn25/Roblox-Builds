@@ -398,20 +398,34 @@ Config.Modes = {
 		Teams = false, MinPlayers = 1}, -- uses Config.ScoreLimit and Config.RoundTime
 	{Id = "TDM", Name = "Team Deathmatch", Desc = "Red vs Blue. Every kill scores for your team.",
 		Teams = true, MinPlayers = 2, RoundTime = 480,
-		-- team kills to win, by players per team (1v1, 2v2, 3v3); bigger teams use the last one. Owner to confirm.
-		ScoreLimitByTeamSize = {15, 25, 35}},
+		ScoreLimit = 35, -- team kills to win, any team size (owner 2026-12-13)
+		-- ScoreLimitByTeamSize = {15, 25, 35}, -- optional: a different target per players per team (1v1, 2v2, 3v3)
+		},
 	{Id = "LMS", Name = "Last Stand", Desc = "Everyone gets 2 lives. Lose them all and you're out. Last one standing wins.",
 		Teams = false, MinPlayers = 2, RoundTime = 480,
-		Lives = 2}, -- lives per player (owner OK). If time runs out: most lives left wins, then most kills (owner to confirm)
+		Lives = 2}, -- lives per player (owner OK). If time runs out: most lives left wins, then most kills (owner left it to us)
 	{Id = "GOLD", Name = "Golden Shot", Desc = "One golden pistol waits in the middle. It kills in one hit, but everyone can see who has it.",
 		Teams = false, MinPlayers = 2, RoundTime = 480,
-		ScoreLimit = 25,            -- kills to win (suggestion, owner to confirm)
-		Golden = {
+		ScoreLimit = 25,            -- kills to win (owner OK)
+		Carry = {                   -- the golden gun
+			Label = "GOLDEN GUN", Color = C(255, 200, 60), -- name over the holder and on the pickup, and its colour
 			Weapon = "Pistol",      -- base gun (handling, ammo, sound); its damage is replaced
 			Skin = "GoldRush",      -- look of the golden gun
 			Damage = 1000,          -- any hit kills
 			PickupDelay = 5,        -- seconds after the match starts before the gun appears
 			DropDelay = 1.5,        -- seconds a dropped gun waits before it can be picked up again
+		}},
+	{Id = "KEEP", Name = "Keep Away", Desc = "Grab the flag and hold on. The carrier is slower and has only a pistol. First to 60 seconds wins.",
+		Teams = false, MinPlayers = 2, RoundTime = 480,
+		Carry = {                   -- the flag
+			Label = "FLAG", Color = C(80, 200, 255),
+			Weapon = "Pistol",      -- the carrier can only use a pistol (owner OK)
+			Skin = "Default",
+			Damage = nil,           -- nil = the pistol's normal damage
+			SpeedMul = 0.8,         -- carrier moves at 80% speed (owner OK)
+			HoldToWin = 60,         -- seconds of holding to win (owner OK); if time runs out, the longest hold wins
+			PickupDelay = 5,        -- seconds after the match starts before the flag appears
+			DropDelay = 1.5,        -- seconds a dropped flag waits before it can be picked up again
 		}},
 }
 

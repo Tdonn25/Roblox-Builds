@@ -735,9 +735,16 @@ function UI.Init(ctx)
 				sub = modeName .. "  -  " .. (lives > 0 and ("LIVES: " .. lives) or "YOU'RE OUT") .. "  -  PLAYERS LEFT: " .. left
 			else
 				sub = mapName .. "  -  FIRST TO " .. limit .. "  -  YOU: " .. (ls and ls.Kills.Value or 0)
-				if RS:GetAttribute("ModeId") == "GOLD" then -- Golden Shot: who has the gun
-					local h = RS:GetAttribute("GoldenHolder")
-					sub ..= "  -  GOLDEN GUN: " .. (h == player.Name and "YOU!" or h or "up for grabs")
+				local modeCfg = modeById[RS:GetAttribute("ModeId") or ""]
+				local carry = modeCfg and modeCfg.Carry
+				if carry then -- Golden Shot / Keep Away: who has it
+					local h = RS:GetAttribute("CarryHolder")
+					local who = h == player.Name and "YOU!" or h or "up for grabs"
+					if carry.HoldToWin then
+						sub = modeName .. "  -  YOUR HOLD: " .. math.floor(player:GetAttribute("HoldTime") or 0) .. " / " .. carry.HoldToWin .. " s  -  FLAG: " .. who
+					else
+						sub ..= "  -  " .. carry.Label .. ": " .. who
+					end
 				end
 			end
 			topSub.TextColor3 = myTeam and Config.TeamColors[myTeam] or T.Dim

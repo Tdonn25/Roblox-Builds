@@ -144,7 +144,8 @@ they fall off or leave. Kills to win 25 (suggestion). Two-player test on Skyline
 gave Player1 the gun, one body shot killed Player2, Player1 died and the gun dropped 1 stud away, Player2 picked it
 up and was marked, Player1 respawned with his normal rifle (screenshots/modes/golden_shot_holder.jpg). Logs: known
 noise only. Note: the MCP screen_capture does not draw BillboardGui labels; the real window does. Waiting for the son.
-Still open with the owner: 15/25/35, the Last Stand time-out, Golden Shot 25 kills, the names.
+Owner answered (2026-12-13): TDM 35 kills at any team size; Last Stand time-out left to us (most lives, then
+kills, kept); Golden Shot 25 kills OK; names Last Stand / Golden Shot / Keep Away OK. Son approved Golden Shot.
 Note: a newly opened Studio's Rojo plugin auto-connects to the last port (34872 = master); repoint it to 34873.
 
 ## Decisions

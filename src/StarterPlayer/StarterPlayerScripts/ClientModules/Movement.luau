@@ -97,6 +97,7 @@ function Movement.Init(ctx)
 		if sprinting then speed = 23 elseif crouching then speed = 8 end
 		speed += St.SpeedMod
 		if St.ADS > 0.5 then speed *= 0.7 end
+		speed *= player:GetAttribute("SpeedMul") or 1 -- Keep Away: the flag carrier is slower (set by the server)
 		hum.WalkSpeed = sliding and 0 or speed
 
 		if sliding then
