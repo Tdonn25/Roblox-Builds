@@ -993,56 +993,163 @@ builders.Skyline = function(o, folder)
 end
 
 ---------------------------------------------------------------------------------------
+-- Foundry, 300 x 300 (was 240 with random crates). Lava river across the middle with a casting island under a gantry
+-- and a ladle; casting hall, conveyor line and ore yard to the north; storage racks, a control room on stilts and a tank
+-- farm to the south; high catwalks along the east and west walls cross the river. Darker, so the lava carries the scene.
 builders.Foundry = function(o, folder)
 	local k = kit(o, folder)
 	local steel, rust, lavaC = C(86, 90, 100), C(120, 70, 50), C(255, 100, 25)
+	local dark, yellow, brick = C(46, 46, 52), C(220, 170, 40), C(110, 62, 48)
+	local warmLight = C(255, 200, 120)
 	local rng = Random.new(44)
-	k.arena(240, 30, nil, nil, C(66, 54, 50), M.CorrodedMetal)
-	part(folder, V(240, 2, 106), CFrame.new(o.X, o.Y - 1, o.Z + 67), steel, M.DiamondPlate)
-	part(folder, V(240, 2, 106), CFrame.new(o.X, o.Y - 1, o.Z - 67), steel, M.DiamondPlate)
-	part(folder, V(240, 1, 28), CFrame.new(o.X, o.Y - 4, o.Z), C(60, 20, 10), M.Slate)
-	local lava = part(folder, V(240, 2, 28), CFrame.new(o.X, o.Y - 1.5, o.Z), lavaC, M.Neon)
+	local S = 300
+	local h = S / 2
+	k.arena(S, 30, nil, nil, C(66, 54, 50), M.CorrodedMetal)
+	-- floor either side of the lava river (the river runs along X, z -14..14)
+	local bank = h - 14
+	part(folder, V(S, 2, bank), CFrame.new(o.X, o.Y - 1, o.Z + 14 + bank / 2), steel, M.DiamondPlate)
+	part(folder, V(S, 2, bank), CFrame.new(o.X, o.Y - 1, o.Z - 14 - bank / 2), steel, M.DiamondPlate)
+	part(folder, V(S, 1, 28), CFrame.new(o.X, o.Y - 4, o.Z), C(60, 20, 10), M.Slate)
+	local lava = part(folder, V(S, 2, 28), CFrame.new(o.X, o.Y - 1.5, o.Z), lavaC, M.Neon)
 	lava.Touched:Connect(function(hit)
-		local h = hit.Parent and hit.Parent:FindFirstChildOfClass("Humanoid")
-		if h then h.Health = 0 end
+		local hum = hit.Parent and hit.Parent:FindFirstChildOfClass("Humanoid")
+		if hum then hum.Health = 0 end
 	end)
-	for x = -100, 100, 50 do k.lamp(x, 3, 0, lavaC, 55, 3) end
-	-- bridges
-	for _, x in {-70, 0, 70} do
+	for _, x in {-125, -55, 55, 125} do k.lamp(x, 3, 0, lavaC, 50, 2) end
+	-- side bridges
+	for _, x in {-90, 90} do
 		k.box(x, 0, 12, 1, 34, steel, M.DiamondPlate, 0, -0.5)
-		for _, s in {-1, 1} do k.neon(x + s * 5.8, 0.8, 0, 0.3, 0.3, 34, C(255, 190, 40)) end
+		for _, s in {-1, 1} do k.box(x + s * 5.8, 0, 0.4, 1.2, 30, yellow, M.Metal, 0, 0.5) end
 	end
-	-- catwalks
-	for _, sx in {-1, 1} do
-		for _, zc in {-70, 70} do
-			k.box(sx * 95, zc, 30, 1.5, 40, steel, M.DiamondPlate, 0, 11)
-			for _, d in {{-13, -17}, {13, -17}, {-13, 17}, {13, 17}} do k.box(sx * 95 + d[1], zc + d[2], 1.5, 11, 1.5, rust, M.Metal) end
-			k.ramp(sx * 58, zc, 8, 22, 12.5, -math.asin(sx), steel, M.DiamondPlate)
-			k.lamp(sx * 95, 16, zc, C(255, 200, 120), 40, 2)
+
+	-- casting island in the middle of the river: crucible under a gantry, a ladle pouring into it
+	k.box(0, 0, 44, 2, 36, steel, M.DiamondPlate, 0, -2)
+	for _, s in {-1, 1} do k.box(s * 21, 0, 2, 3, 28, dark, M.Metal) end
+	k.cyl(0, 0, 4, 14, dark, M.Metal)
+	local pit = k.cyl(0, 0, 0.4, 11.5, lavaC, M.Neon, 3.8)
+	local pl = Instance.new("PointLight"); pl.Color = lavaC; pl.Range = 45; pl.Brightness = 2.5; pl.Parent = pit
+	for _, x in {-18, 18} do for _, z in {-16, 16} do k.box(x, z, 2, 32, 2, yellow, M.Metal) end end
+	for _, z in {-16, 16} do k.box(0, z, 38, 2, 2, yellow, M.Metal, 0, 32) end
+	k.box(6, 0, 3, 2, 34, yellow, M.Metal, 0, 30)
+	for _, z in {-2.5, 2.5} do k.box(6, z, 0.25, 10, 0.25, dark, M.Metal, 0, 20).CanCollide = false end
+	part(folder, V(9, 9, 9), CFrame.new(o.X + 7, o.Y + 15.5, o.Z) * CFrame.Angles(0, 0, math.rad(125)), dark, M.Metal, {Shape = Enum.PartType.Cylinder})
+	k.neon(0.8, 10.3, 0, 1.6, 12.6, 1.6, C(255, 140, 40)) -- the pour, from the low side of the ladle lip into the crucible
+
+	-- north-west: two-storey casting hall with glowing moulds on the floor
+	k.house(-90, -92, 44, 30, {floors = 2, fh = 11, color = brick, mat = M.Brick, trim = rust, trimMat = M.CorrodedMetal,
+		floorColor = C(70, 66, 64), floorMat = M.Concrete, stairColor = steel, stairMat = M.DiamondPlate, doors = {S = {-10, 10}, E = {0}, N = {6}}})
+	for _, x in {-82, -72} do
+		for _, z in {-98, -86} do
+			k.box(x, z, 6, 1.5, 4, dark, M.Metal)
+			k.neon(x, 1.55, z, 5, 0.1, 3, lavaC)
 		end
 	end
-	-- pipes along the walls, chimneys
+	k.lamp(-90, 9.5, -92, lavaC, 30, 1.2)
+
+	-- north: conveyor belts carrying hot ingots, and a big press you can walk under
+	for _, c in {{-10, -48, 44}, {20, -118, 40}} do
+		k.box(c[1], c[2], c[3], 2.5, 4, dark, M.Metal)
+		k.box(c[1], c[2], c[3], 0.3, 3.4, C(30, 30, 34), M.Fabric, 0, 2.5)
+		for x = c[1] - c[3] / 2 + 4, c[1] + c[3] / 2 - 4, 8 do k.neon(x, 3.3, c[2], 3, 1, 1.6, C(255, 150, 60)) end
+	end
+	for _, dx in {-7, 7} do for _, dz in {-4, 4} do k.box(10 + dx, -82 + dz, 2, 14, 2, rust, M.Metal) end end
+	k.box(10, -82, 18, 5, 12, rust, M.CorrodedMetal, 0, 14)
+	k.box(10, -82, 1.5, 2, 1.5, dark, M.Metal, 0, 12)
+	k.box(10, -82, 8, 4, 6, dark, M.Metal, 0, 8)
+	k.box(10, -82, 10, 1, 8, dark, M.Metal)
+	for _, b in {{-36, -60}, {-34, -63}, {38, -100}, {-50, -110}} do k.barrel(b[1], b[2], yellow) end
+
+	-- north-east: ore yard, ore piles, a hopper on legs, mine rails with carts
+	for _, r in {{90, -60, 9}, {125, -115, 10}, {70, -125, 8}, {120, -70, 7}} do k.rock(r[1], r[2], r[3], rng, C(90, 70, 60)) end
+	for _, dx in {-6, 6} do for _, dz in {-6, 6} do k.box(95 + dx, -95 + dz, 1.5, 16, 1.5, rust, M.Metal) end end
+	k.box(95, -95, 14, 8, 14, rust, M.CorrodedMetal, 0, 16)
+	k.box(95, -95, 4, 4, 4, dark, M.Metal, 0, 12)
+	for _, dx in {-2, 2} do k.box(105 + dx, -80, 0.4, 0.4, 110, C(110, 104, 96), M.Metal) end
+	for _, z in {-50, -110} do
+		k.box(105, z, 4.4, 0.6, 5, dark, M.Metal, 0, 0.4)
+		k.box(105, z, 4, 3, 6, C(80, 70, 60), M.Metal, 0, 1)
+		k.box(105, z, 3.4, 1, 5, C(90, 70, 60), M.Rock, 0, 3.6)
+	end
+	k.post(70, -40, 12, warmLight)
+
+	-- south-west: storage racks (full-height cover) with crates, and a forklift
+	for _, x in {-118, -100, -82} do
+		k.box(x, 95, 3, 12, 34, dark, M.Metal)
+		for _, y in {4, 8} do k.box(x, 95, 3.6, 0.4, 34, yellow, M.Metal, 0, y) end
+		for _, z in {85, 100} do k.box(x, z, 3.2, 3, 4, C(140, 98, 62), M.Wood, 0, 4.4) end
+	end
+	k.box(-60, 75, 4, 3, 6, yellow, M.Metal); k.box(-60, 71.5, 3, 6, 0.5, dark, M.Metal)
+	for _, dx in {-1.6, 1.6} do k.box(-60 + dx, 77.5, 0.3, 3, 0.3, dark, M.Metal, 0, 3) end
+	k.box(-60, 76.5, 3.6, 0.4, 3.6, dark, M.Metal, 0, 6)
+	k.crates(-60, 140, 5, 0.2, 2); k.crates(-72, 132, 4, 0.6)
+	k.post(-70, 112, 12, warmLight)
+
+	-- south: control room on stilts overlooking the river, ramp up from the back
+	for _, dx in {-13, 13} do for _, dz in {-8, 8} do k.box(dx, 80 + dz, 1.5, 11, 1.5, rust, M.Metal) end end
+	k.box(0, 80, 30, 1, 20, steel, M.DiamondPlate, 0, 11)
+	k.ramp(0, 120, 6, 30, 12, 0, steel, M.DiamondPlate)
+	k.box(0, 70.5, 30, 2.5, 1, steel, M.Metal, 0, 12)
+	for _, s in {-1, 1} do k.box(s * 14.5, 80, 1, 2.5, 19, steel, M.Metal, 0, 12) end
+	k.wall(0, 73.5, "x", 16, 8, 1, {{-4, 5, 3, 3}, {4, 5, 3, 3}}, dark, M.Metal, 12)
+	k.wall(0, 82.5, "x", 16, 8, 1, {{-5.5, 3, 3, 3}, {0, 4, 0, 7}, {5.5, 3, 3, 3}}, dark, M.Metal, 12)
+	for _, s in {-1, 1} do k.wall(s * 7.5, 78, "z", 8, 8, 1, {{0, 4, 3, 3}}, dark, M.Metal, 12) end
+	k.box(0, 78, 17, 0.6, 11, dark, M.Metal, 0, 20)
+	k.box(0, 75.5, 10, 2, 2, C(30, 32, 40), M.Metal, 0, 12) -- console, low enough to see out over
+	k.neon(0, 14.3, 75.2, 8, 0.6, 0.2, C(40, 140, 190))
+	k.lamp(0, 19, 78, C(120, 200, 255), 20, 1)
+
+	-- south-east: tank farm with pipes and a pump house
+	k.tank(95, 60, 16, 18, C(160, 160, 150)); k.tank(125, 95, 12, 14, C(160, 160, 150)); k.tank(85, 115, 12, 14, C(150, 140, 120))
+	k.pipe(103, 60, 125, 60, 9, 1.6); k.pipe(125, 60, 125, 89, 9, 1.6); k.pipe(85, 68, 85, 109, 9, 1.6)
+	k.house(120, 40, 22, 18, {floors = 1, fh = 10, color = C(96, 100, 108), mat = M.Metal, trim = yellow, trimMat = M.Metal,
+		floorColor = C(70, 66, 64), floorMat = M.Concrete, stairColor = steel, stairMat = M.DiamondPlate, doors = {N = {0}, S = {0}, E = {0}}})
+	k.post(70, 95, 12, warmLight)
+
+	-- high catwalks along the east and west walls (top at 14), crossing the river, ramps at both ends
 	for _, s in {-1, 1} do
-		part(folder, V(224, 2.4, 2.4), CFrame.new(o.X, o.Y + 10, o.Z + s * 118), rust, M.CorrodedMetal, {Shape = Enum.PartType.Cylinder})
-		part(folder, V(224, 2.4, 2.4), CFrame.new(o.X + s * 118, o.Y + 14, o.Z) * CFrame.Angles(0, math.pi / 2, 0), rust, M.CorrodedMetal, {Shape = Enum.PartType.Cylinder})
-		for x = -100, 100, 40 do k.neon(x, 10, s * 116.6, 2.6, 2.6, 0.4, C(255, 170, 40)); end
+		local x = s * 135
+		k.box(x, 0, 6, 1, 200, steel, M.DiamondPlate, 0, 13)
+		k.box(x - s * 2.8, 0, 0.4, 2.5, 200, rust, M.Metal, 0, 14)
+		for z = -90, 90, 30 do if math.abs(z) > 16 then k.box(x, z, 1.5, 13, 1.5, rust, M.Metal) end end
+		k.ramp(x, -130, 6, 30, 14, math.pi, steel, M.DiamondPlate)
+		k.ramp(x, 130, 6, 30, 14, 0, steel, M.DiamondPlate)
+		k.lamp(s * 147, 20, 0, warmLight, 45, 1.5)
 	end
-	for _, sx in {-1, 1} do for _, sz in {-1, 1} do
-		k.cyl(sx * 108, sz * 108, 45, 9, rust, M.CorrodedMetal)
-		k.lamp(sx * 108, 46, sz * 108, lavaC, 60, 3)
-	end end
-	-- spawns + props
-	for x = -90, 90, 30 do
-		table.insert(k.Spawns, V(o.X + x, o.Y + 3, o.Z + 85)); table.insert(k.Spawns, V(o.X + x, o.Y + 3, o.Z - 85))
+
+	-- pipes along the walls, chimneys in the corners
+	for _, s in {-1, 1} do
+		part(folder, V(S - 16, 2.4, 2.4), CFrame.new(o.X, o.Y + 10, o.Z + s * (h - 2)), rust, M.CorrodedMetal, {Shape = Enum.PartType.Cylinder})
+		part(folder, V(S - 16, 2.4, 2.4), CFrame.new(o.X + s * (h - 2), o.Y + 22, o.Z) * CFrame.Angles(0, math.pi / 2, 0), rust, M.CorrodedMetal, {Shape = Enum.PartType.Cylinder})
+		for _, sx in {-1, 1} do k.cyl(sx * 120, s * 140, 50, 10, rust, M.CorrodedMetal) end
 	end
-	for _ = 1, 30 do
-		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
-		if math.abs(z) > 24 and not (math.abs(math.abs(x) - 95) < 18 and math.abs(math.abs(z) - 70) < 24) and not k.nearSpawn(x, z, 14) then
-			local s = rng:NextInteger(5, 9)
-			k.box(x, z, s, s, s, rng:NextNumber() > 0.5 and rust or steel, M.CorrodedMetal, rng:NextNumber(0, math.pi))
-			if rng:NextNumber() > 0.6 then k.barrel(x + s, z + 2, C(220, 180, 40)) end
+
+	-- low cover on both banks
+	for _, c in {{-45, -28, 0}, {45, -30, 0}, {-30, -62, 1.57}, {55, -75, 0.4}, {-40, -130, 0}, {40, -140, 0},
+		{-45, 28, 0}, {45, 30, 0}, {-35, 55, 1.57}, {40, 60, 0.5}, {-40, 130, 0}, {30, 135, 0}} do
+		k.box(c[1], c[2], 9, 3.5, 3, rust, M.CorrodedMetal, c[3])
+	end
+	-- roof trusses resting on the walls, stacked steel coils, piles of girders
+	for _, x in {-100, -50, 50, 100} do k.box(x, 0, 2, 3, S, dark, M.Metal, 0, 30) end
+	for _, g in {{-40, -95}, {50, -50}, {-10, 45}, {60, 125}} do
+		for _, c in {{0, -3.5, 3}, {0, 3.5, 3}, {0, 0, 8.6}} do
+			part(folder, V(4, 6, 6), CFrame.new(o.X + g[1] + c[1], o.Y + c[3], o.Z + g[2] + c[2]), C(140, 146, 156), M.Metal, {Shape = Enum.PartType.Cylinder})
 		end
 	end
+	for _, g in {{-80, -40}, {80, 40}, {-100, -130}} do
+		for n = 0, 2 do k.box(g[1], g[2] + (n == 1 and 0 or (n - 1) * 1.8), 16, 1.2, 1.6, rust, M.Metal, 0, n == 1 and 1.2 or 0) end
+	end
+	-- south: one-storey pattern shop
+	k.house(-40, 110, 26, 20, {floors = 1, fh = 10, color = C(120, 104, 90), mat = M.WoodPlanks, trim = rust, trimMat = M.Metal,
+		floorColor = C(90, 70, 50), floorMat = M.WoodPlanks, stairColor = steel, stairMat = M.DiamondPlate, doors = {N = {0}, E = {0}, S = {0}}})
+	for _, z in {104, 114} do k.box(-32, z, 6, 3, 3, C(140, 98, 62), M.Wood) end
+
+	-- 28 spawns: both banks, the hall (both floors), racks, the pattern shop, the control room, catwalks and the island
+	for _, p in {{-95, -92}, {-130, -40}, {-60, -40}, {-20, -30}, {10, -60}, {30, -100}, {-30, -140}, {75, -30}, {130, -40},
+		{60, -100}, {100, -135}, {-109, 95}, {-91, 95}, {-60, 40}, {0, 80}, {20, 120}, {60, 80}, {100, 95}, {122, 40},
+		{40, 40}, {-30, 35}, {-12, 8}, {-36, 110}, {-20, 85}} do
+		k.spawn(p[1], p[2])
+	end
+	k.spawn(-95, -92, 14); k.spawn(0, 80, 15); k.spawn(-135, -60, 17); k.spawn(135, 60, 17)
 	return k.Spawns
 end
 
