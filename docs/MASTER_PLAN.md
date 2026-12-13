@@ -76,12 +76,12 @@ v1 is done when:
 | 27 | Iron sights stay on centre while firing, shorter post | Done | | |
 | 28 | Gun textures (materials, detail parts; uploaded textures off until images load) | Done | | Paste the two image ids once Studio can load images |
 | 29 | Reflex red dot, 4 reticle shapes | Done | | Two-player look at red dot and 4x |
-| 30 | Damage numbers on hits, red hurt glow, no overhead health bars | Open | | Thread started 2026-12-13 |
-| 31 | End-of-match achievement awards (daily goals later, needs saved-data OK) | Open | | Thread started 2026-12-13 |
-| 32 | No hiding in or shooting out of trees | Open | | Thread started 2026-12-13 |
-| 33 | Death: body falls, death screen with menus, respawn or spectate | Open | | In the items 30-31 thread, after them |
+| 30 | Damage numbers on hits, red hurt glow, no overhead health bars | Done | | |
+| 31 | End-of-match achievement awards (daily goals later, needs saved-data OK) | Done | | Daily goals: later, needs saved-data OK |
+| 32 | No hiding in or shooting out of trees | Built, two-player checked | test39 | Son reviews; Frost Outpost pines still climbable |
+| 33 | Death: body falls, death screen with menus, respawn or spectate | Done | | |
 
-The newest build, `builds/ArenaStrike-test36-guns.rbxlx`, contains items 1-29.
+The newest build, `builds/ArenaStrike-test39.rbxlx`, contains items 1-33.
 
 ---
 
