@@ -1,0 +1,599 @@
+-- All UI is built in code: HUD, lobby menu, loadout editor, shop, passes, settings, map vote, results.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+
+local C3 = Color3.fromRGB
+local T = {Bg = C3(12, 14, 22), Panel = C3(22, 25, 37), Panel2 = C3(38, 42, 60), Accent = C3(255, 166, 0),
+	Text = C3(240, 242, 250), Dim = C3(150, 156, 175), Good = C3(80, 220, 120), Bad = C3(240, 80, 80)}
+local CENTER, LEFT, RIGHT = Enum.TextXAlignment.Center, Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+
+local function New(cls, props, kids)
+	local o = Instance.new(cls)
+	local parent = props and props.Parent
+	for k, v in props or {} do if k ~= "Parent" then o[k] = v end end
+	for _, k in kids or {} do k.Parent = o end
+	o.Parent = parent
+	return o
+end
+local function Corner(o, r) return New("UICorner", {CornerRadius = UDim.new(0, r or 8), Parent = o}) end
+local function Stroke(o, col, th) return New("UIStroke", {Color = col or T.Panel2, Thickness = th or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = o}) end
+local function Label(parent, text, size, pos, ts, props)
+	local l = New("TextLabel", {Parent = parent, BackgroundTransparency = 1, Text = text, Size = size, Position = pos or UDim2.new(),
+		TextSize = ts or 16, Font = Enum.Font.GothamBold, TextColor3 = T.Text, TextXAlignment = LEFT})
+	for k, v in props or {} do l[k] = v end
+	return l
+end
+local function Button(parent, text, size, pos, cb, col)
+	local b = New("TextButton", {Parent = parent, Text = text, Size = size, Position = pos or UDim2.new(), BackgroundColor3 = col or T.Panel2,
+		TextColor3 = T.Text, Font = Enum.Font.GothamBold, TextSize = 14, AutoButtonColor = true})
+	Corner(b, 6)
+	if cb then b.Activated:Connect(cb) end
+	return b
+end
+local function clear(f) for _, c in f:GetChildren() do c:Destroy() end end
+local function fmtNum(n)
+	local r = tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (r:gsub("^,", ""))
+end
+local function fmtTime(t) t = math.max(0, math.floor(t)); return string.format("%d:%02d", t // 60, t % 60) end
+
+local UI = {}
+
+function UI.Init(ctx)
+	local player = Players.LocalPlayer
+	local Config, Remotes, St = ctx.Config, ctx.Remotes, ctx.State
+	local GunBuilder = require(RS.Shared.GunBuilder)
+	local self = {}
+	ctx.UI = self
+
+	local mapById = {}
+	for _, m in Config.Maps do mapById[m.Id] = m end
+
+	local gui = New("ScreenGui", {Name = "ArenaUI", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 5,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui")})
+
+	----------------------------------------------------------------------------------
+	-- Toasts
+	local toasts = New("Frame", {Parent = gui, BackgroundTransparency = 1, Size = UDim2.fromOffset(380, 140), Position = UDim2.new(0.5, -190, 1, -230)})
+	New("UIListLayout", {Parent = toasts, VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center})
+	function self.Toast(msg, good)
+		local l = Label(toasts, msg, UDim2.new(1, 0, 0, 28), nil, 15, {BackgroundTransparency = 0.15, BackgroundColor3 = T.Panel,
+			TextXAlignment = CENTER, TextColor3 = good == false and T.Bad or (good and T.Good or T.Text)})
+		Corner(l, 6)
+		task.delay(2.6, function() l:Destroy() end)
+	end
+
+	-- Top status bar
+	local top = New("Frame", {Parent = gui, Size = UDim2.fromOffset(440, 64), Position = UDim2.new(0.5, -220, 0, 12), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.25})
+	Corner(top, 10); Stroke(top, T.Accent, 1)
+	local topMain = Label(top, "", UDim2.new(1, 0, 0, 34), UDim2.new(0, 0, 0, 4), 22, {TextXAlignment = CENTER})
+	local topSub = Label(top, "", UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 0, 38), 13, {TextXAlignment = CENTER, TextColor3 = T.Dim})
+
+	----------------------------------------------------------------------------------
+	-- HUD (in match)
+	local hud = New("Frame", {Parent = gui, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false})
+
+	local cross = New("Frame", {Parent = hud, Size = UDim2.fromOffset(0, 0), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1})
+	local lines = {}
+	for i, d in {{0, -1, 2, 10}, {0, 1, 2, 10}, {-1, 0, 10, 2}, {1, 0, 10, 2}} do
+		lines[i] = {d = d, f = New("Frame", {Parent = cross, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromOffset(d[3], d[4]), AnchorPoint = Vector2.new(0.5, 0.5)})}
+	end
+	New("Frame", {Parent = hud, Size = UDim2.fromOffset(3, 3), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = T.Accent, BorderSizePixel = 0})
+
+	local hm = New("Frame", {Parent = hud, Size = UDim2.fromOffset(0, 0), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Visible = false})
+	local hmLines = {}
+	for _, rot in {45, -45} do
+		table.insert(hmLines, New("Frame", {Parent = hm, Size = UDim2.fromOffset(2, 26), AnchorPoint = Vector2.new(0.5, 0.5), Rotation = rot, BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1)}))
+	end
+	local hmToken = 0
+	function self.Hitmarker(head, kill)
+		hmToken += 1
+		local tok = hmToken
+		for _, l in hmLines do l.BackgroundColor3 = kill and T.Bad or (head and T.Accent or Color3.new(1, 1, 1)) end
+		hm.Visible = true
+		task.delay(kill and 0.3 or 0.12, function() if hmToken == tok then hm.Visible = false end end)
+	end
+
+	local hpBack = New("Frame", {Parent = hud, Size = UDim2.fromOffset(280, 18), Position = UDim2.new(0, 24, 1, -44), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.3})
+	Corner(hpBack, 6)
+	local hpFill = New("Frame", {Parent = hpBack, Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Good, BorderSizePixel = 0}); Corner(hpFill, 6)
+	local hpText = Label(hud, "100", UDim2.fromOffset(280, 24), UDim2.new(0, 24, 1, -72), 20)
+
+	local ammoText = Label(hud, "", UDim2.fromOffset(260, 48), UDim2.new(1, -284, 1, -86), 40, {TextXAlignment = RIGHT})
+	local wpnText = Label(hud, "", UDim2.fromOffset(260, 22), UDim2.new(1, -284, 1, -112), 16, {TextXAlignment = RIGHT, TextColor3 = T.Accent})
+	local reloadText = Label(hud, "RELOADING", UDim2.fromOffset(300, 26), UDim2.new(0.5, -150, 0.62, 0), 20, {TextXAlignment = CENTER, TextColor3 = T.Accent, Visible = false})
+	Label(hud, "1/2 Switch   R Reload   RMB Aim   SHIFT Sprint   C Slide   V 3rd person   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
+
+	function self.SetAmmo(name, mag, reserve)
+		if not name then ammoText.Text = ""; wpnText.Text = ""; reloadText.Visible = false return end
+		ammoText.Text = string.format("%d / %d", mag, reserve)
+		ammoText.TextColor3 = mag == 0 and T.Bad or T.Text
+		wpnText.Text = name
+		reloadText.Visible = St.Reloading
+	end
+
+	-- scope overlay (sniper)
+	local scope = New("Frame", {Parent = gui, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false})
+	local ring = New("Frame", {Parent = scope, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1})
+	New("UIAspectRatioConstraint", {Parent = ring, AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height})
+	New("UICorner", {Parent = ring, CornerRadius = UDim.new(0.5, 0)})
+	New("UIStroke", {Parent = ring, Color = Color3.new(0, 0, 0), Thickness = 1600, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+	New("Frame", {Parent = scope, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0})
+	New("Frame", {Parent = scope, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0})
+	function self.SetScope(on) scope.Visible = on and hud.Visible end
+
+	-- health
+	local function bindChar(char)
+		local hum = char:WaitForChild("Humanoid")
+		local function upd()
+			local h = math.max(0, hum.Health)
+			hpFill.Size = UDim2.fromScale(h / hum.MaxHealth, 1)
+			hpFill.BackgroundColor3 = h < 30 and T.Bad or T.Good
+			hpText.Text = tostring(math.ceil(h))
+		end
+		hum.HealthChanged:Connect(upd)
+		upd()
+	end
+	if player.Character then task.spawn(bindChar, player.Character) end
+	player.CharacterAdded:Connect(bindChar)
+
+	-- kill feed
+	local lastKiller
+	local feed = New("Frame", {Parent = hud, Size = UDim2.fromOffset(360, 220), Position = UDim2.new(1, -380, 0, 20), BackgroundTransparency = 1})
+	New("UIListLayout", {Parent = feed, Padding = UDim.new(0, 3), HorizontalAlignment = Enum.HorizontalAlignment.Right})
+	Remotes.KillFeed.OnClientEvent:Connect(function(killer, victim, weapon, head)
+		local mine = killer == player.Name or victim == player.Name
+		local l = Label(feed, killer .. "  [" .. weapon .. (head and " HS" or "") .. "]  " .. victim, UDim2.new(1, 0, 0, 22), nil, 14, {
+			BackgroundColor3 = mine and T.Accent or T.Bg, BackgroundTransparency = 0.3, TextColor3 = mine and Color3.new(0, 0, 0) or T.Text, TextXAlignment = RIGHT})
+		Corner(l, 4)
+		task.delay(5, function() l:Destroy() end)
+		if victim == player.Name then lastKiller = killer end
+	end)
+
+	-- death overlay + countdown
+	local death = New("Frame", {Parent = hud, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, Visible = false})
+	local deathText = Label(death, "ELIMINATED", UDim2.fromScale(1, 0.1), UDim2.fromScale(0, 0.42), 36, {TextXAlignment = CENTER, TextColor3 = T.Bad})
+	local countdown = Label(hud, "", UDim2.fromScale(1, 0.2), UDim2.fromScale(0, 0.25), 70, {TextXAlignment = CENTER, TextColor3 = T.Accent, Visible = false})
+
+	-- scoreboard (hold TAB)
+	local board = New("Frame", {Parent = gui, Size = UDim2.fromOffset(540, 400), Position = UDim2.new(0.5, -270, 0.5, -200), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.1, Visible = false})
+	Corner(board, 10); Stroke(board, T.Accent, 2)
+	Label(board, "SCOREBOARD", UDim2.new(1, 0, 0, 36), UDim2.new(0, 16, 0, 4), 20, {TextColor3 = T.Accent})
+	local boardList = New("Frame", {Parent = board, Size = UDim2.new(1, -24, 1, -50), Position = UDim2.new(0, 12, 0, 42), BackgroundTransparency = 1})
+	New("UIListLayout", {Parent = boardList, Padding = UDim.new(0, 3)})
+	local function buildBoard()
+		clear(boardList)
+		New("UIListLayout", {Parent = boardList, Padding = UDim.new(0, 3)})
+		local rows = {}
+		for _, pl in Players:GetPlayers() do
+			local ls = pl:FindFirstChild("leaderstats")
+			table.insert(rows, {pl = pl, k = ls and ls.Kills.Value or 0, d = ls and ls.Deaths.Value or 0})
+		end
+		table.sort(rows, function(a, b) return a.k > b.k end)
+		for i, r in rows do
+			if i > 12 then break end
+			local row = New("Frame", {Parent = boardList, Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = r.pl == player and T.Panel2 or T.Panel})
+			Corner(row, 4)
+			Label(row, i .. ".  " .. (r.pl:GetAttribute("VIP") and "[VIP] " or "") .. r.pl.Name, UDim2.new(0.6, 0, 1, 0), UDim2.new(0, 8, 0, 0), 14)
+			Label(row, "K " .. r.k, UDim2.new(0.18, 0, 1, 0), UDim2.new(0.6, 0, 0, 0), 14, {TextColor3 = T.Good})
+			Label(row, "D " .. r.d, UDim2.new(0.18, 0, 1, 0), UDim2.new(0.8, 0, 0, 0), 14, {TextColor3 = T.Bad})
+		end
+	end
+	UIS.InputBegan:Connect(function(i, gp)
+		if i.KeyCode == Enum.KeyCode.Tab then buildBoard(); board.Visible = true end
+	end)
+	UIS.InputEnded:Connect(function(i) if i.KeyCode == Enum.KeyCode.Tab then board.Visible = false end end)
+
+	----------------------------------------------------------------------------------
+	-- Lobby UI
+	local lobby = New("Frame", {Parent = gui, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1})
+
+	local card = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(280, 92), Position = UDim2.fromOffset(16, 16), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.2})
+	Corner(card, 10); Stroke(card, T.Panel2, 1)
+	local nameL = Label(card, player.DisplayName, UDim2.new(1, -16, 0, 24), UDim2.new(0, 12, 0, 6), 18)
+	local levelL = Label(card, "LV 1", UDim2.new(1, -16, 0, 18), UDim2.new(0, 12, 0, 30), 14, {TextColor3 = T.Accent})
+	local coinsL = Label(card, "0 COINS", UDim2.new(1, -16, 0, 18), UDim2.new(0, 12, 0, 50), 14, {TextXAlignment = RIGHT, TextColor3 = C3(255, 220, 100)})
+	local xpBack = New("Frame", {Parent = card, Size = UDim2.new(1, -24, 0, 6), Position = UDim2.new(0, 12, 1, -14), BackgroundColor3 = T.Panel2, BorderSizePixel = 0}); Corner(xpBack, 3)
+	local xpFill = New("Frame", {Parent = xpBack, Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Accent, BorderSizePixel = 0}); Corner(xpFill, 3)
+	local statsL = Label(card, "", UDim2.new(1, -16, 0, 18), UDim2.new(0, 12, 0, 50), 12, {TextColor3 = T.Dim})
+
+	local function updateCard()
+		local p = ctx.Profile
+		if not p then return end
+		levelL.Text = "LV " .. p.Level .. (p.Passes and p.Passes.VIP and "   [VIP]" or "")
+		coinsL.Text = fmtNum(p.Coins) .. " COINS"
+		statsL.Text = string.format("K %d  D %d  W %d", p.Kills, p.Deaths, p.Wins)
+		local start, nxt = ((p.Level - 1) ^ 2) * 100, (p.Level ^ 2) * 100
+		xpFill.Size = UDim2.fromScale(math.clamp((p.XP - start) / (nxt - start), 0, 1), 1)
+	end
+
+	local nav = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(520, 52), Position = UDim2.new(0.5, -260, 1, -76), BackgroundTransparency = 1})
+	New("UIListLayout", {Parent = nav, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center})
+	Label(lobby, "SHIFT sprint   C slide   Walk around the lobby while you wait!   M menu", UDim2.new(1, 0, 0, 18), UDim2.new(0, 0, 1, -20), 12, {TextXAlignment = CENTER, TextColor3 = T.Dim})
+
+	----------------------------------------------------------------------------------
+	-- Menu window
+	local menu = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(920, 580), Position = UDim2.new(0.5, -460, 0.5, -290), BackgroundColor3 = T.Bg, Visible = false, ZIndex = 10})
+	Corner(menu, 12); Stroke(menu, T.Accent, 2)
+	local tabBar = New("Frame", {Parent = menu, BackgroundTransparency = 1, Size = UDim2.new(1, -70, 0, 40), Position = UDim2.fromOffset(12, 8)})
+	New("UIListLayout", {Parent = tabBar, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6)})
+	local content = New("Frame", {Parent = menu, BackgroundTransparency = 1, Size = UDim2.new(1, -24, 1, -64), Position = UDim2.fromOffset(12, 54)})
+
+	local currentTab, inspect, previewConn = "Loadout", "AR", nil
+	local render
+
+	local function act(...)
+		local ok, r = pcall(function(...) return Remotes.Shop:InvokeServer(...) end, ...)
+		if not ok or not r then return nil end
+		if r.profile then ctx.SetProfile(r.profile) end
+		if r.msg and r.msg ~= "" then self.Toast(r.msg, r.ok) end
+		if r.ok then ctx.Audio.Play("Click") end
+		return r
+	end
+
+	local function statBar(parent, y, label, frac)
+		Label(parent, label, UDim2.fromOffset(90, 16), UDim2.new(0, 12, 0, y), 12, {TextColor3 = T.Dim})
+		local back = New("Frame", {Parent = parent, Size = UDim2.new(1, -120, 0, 8), Position = UDim2.new(0, 104, 0, y + 4), BackgroundColor3 = T.Panel2, BorderSizePixel = 0}); Corner(back, 4)
+		New("Frame", {Parent = back, Size = UDim2.fromScale(math.clamp(frac, 0.03, 1), 1), BackgroundColor3 = T.Accent, BorderSizePixel = 0}).Name = "Fill"
+		Corner(back.Fill, 4)
+	end
+
+	local function renderLoadout()
+		local p = ctx.Profile
+		if not p then Label(content, "Loading profile...", UDim2.fromScale(1, 1), nil, 20, {TextXAlignment = CENTER}) return end
+		local lo = p.Loadouts[p.Selected]
+		local def = Config.Weapons[inspect]
+
+		-- left: slots + weapons
+		local left = New("Frame", {Parent = content, BackgroundColor3 = T.Panel, Size = UDim2.new(0, 220, 1, 0)}); Corner(left, 8)
+		Label(left, "LOADOUT SLOT", UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 6), 12, {TextColor3 = T.Dim})
+		for i = 1, p.MaxSlots do
+			Button(left, tostring(i), UDim2.fromOffset(36, 28), UDim2.fromOffset(8 + (i - 1) * 40, 26), function() act("SetSlot", i) end, i == p.Selected and T.Accent or T.Panel2).TextColor3 = i == p.Selected and Color3.new(0, 0, 0) or T.Text
+		end
+		if p.MaxSlots < Config.MaxSlotsExtra then
+			Label(left, "More slots in PASSES", UDim2.new(1, -16, 0, 14), UDim2.fromOffset(8, 56), 11, {TextColor3 = T.Dim})
+		end
+		local list = New("ScrollingFrame", {Parent = left, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 1, -80), Position = UDim2.fromOffset(4, 74), ScrollBarThickness = 3,
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0})
+		New("UIListLayout", {Parent = list, Padding = UDim.new(0, 4)})
+		for _, id in Config.WeaponOrder do
+			local w = Config.Weapons[id]
+			local owned = p.OwnedWeapons[id]
+			local equipped = lo[w.Slot] == id
+			local status = equipped and "EQUIPPED" or (owned and "OWNED" or fmtNum(w.Price) .. "c")
+			local b = Button(list, "", UDim2.new(1, -6, 0, 44), nil, function() inspect = id; render() end, id == inspect and C3(60, 66, 94) or T.Panel2)
+			Label(b, w.Name, UDim2.new(1, -12, 0, 22), UDim2.fromOffset(8, 3), 13, {TextXAlignment = LEFT})
+			Label(b, w.Slot:upper() .. "  -  " .. status, UDim2.new(1, -12, 0, 16), UDim2.fromOffset(8, 24), 11, {TextColor3 = equipped and T.Good or (owned and T.Dim or C3(255, 220, 100))})
+		end
+
+		-- middle: preview, stats, buy/equip
+		local mid = New("Frame", {Parent = content, BackgroundColor3 = T.Panel, Size = UDim2.new(0, 360, 1, 0), Position = UDim2.fromOffset(228, 0)}); Corner(mid, 8)
+		local attach = p.Attach[inspect] or {}
+		local skinId = p.Skins[inspect] or "Default"
+		if not Config.OwnsSkin(p, skinId) then skinId = "Default" end
+		local vp = New("ViewportFrame", {Parent = mid, Size = UDim2.new(1, -16, 0, 200), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = T.Bg, Ambient = C3(160, 160, 170), LightColor = C3(255, 255, 255)})
+		Corner(vp, 8)
+		local vcam = New("Camera", {Parent = vp, FieldOfView = 38, CFrame = CFrame.lookAt(Vector3.new(0, 0.9, 7.5), Vector3.zero)})
+		vp.CurrentCamera = vcam
+		local gun = GunBuilder.Build(inspect, skinId, attach, true)
+		gun.Parent = vp
+		previewConn = RunService.RenderStepped:Connect(function() gun:PivotTo(CFrame.Angles(0, os.clock() * 0.9, 0) * CFrame.Angles(0.15, 0, 0)) end)
+
+		Label(mid, def.Name, UDim2.new(1, -16, 0, 24), UDim2.fromOffset(12, 212), 18, {TextColor3 = T.Accent})
+		Label(mid, def.Desc, UDim2.new(1, -16, 0, 16), UDim2.fromOffset(12, 236), 12, {TextColor3 = T.Dim})
+		local s = Config.GetStats(inspect, attach)
+		statBar(mid, 262, "DAMAGE", s.Damage * s.Pellets / 120)
+		statBar(mid, 282, "FIRE RATE", s.RPM / 900)
+		statBar(mid, 302, "RANGE", s.Range / 800)
+		statBar(mid, 322, "MAGAZINE", s.Mag / 40)
+		statBar(mid, 342, "HANDLING", (3.6 - s.Reload) / 3 + 0.1)
+		statBar(mid, 362, "CONTROL", 1 - s.Recoil / 6.5)
+		local owned = p.OwnedWeapons[inspect]
+		local equipped = lo[def.Slot] == inspect
+		if not owned then
+			Button(mid, "BUY  -  " .. fmtNum(def.Price) .. " COINS", UDim2.new(1, -24, 0, 36), UDim2.new(0, 12, 1, -48), function() act("BuyWeapon", inspect) end, T.Accent).TextColor3 = Color3.new(0, 0, 0)
+		elseif equipped then
+			Button(mid, "EQUIPPED IN SLOT " .. p.Selected, UDim2.new(1, -24, 0, 36), UDim2.new(0, 12, 1, -48), nil, T.Panel2).TextColor3 = T.Good
+		else
+			Button(mid, "EQUIP AS " .. def.Slot:upper(), UDim2.new(1, -24, 0, 36), UDim2.new(0, 12, 1, -48), function() act("SetWeapon", inspect) end, T.Good).TextColor3 = Color3.new(0, 0, 0)
+		end
+
+		-- right: attachments + skins
+		local right = New("ScrollingFrame", {Parent = content, BackgroundColor3 = T.Panel, Size = UDim2.new(1, -596, 1, 0), Position = UDim2.fromOffset(596, 0),
+			ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0}); Corner(right, 8)
+		New("UIListLayout", {Parent = right, Padding = UDim.new(0, 4)})
+		New("UIPadding", {Parent = right, PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 6)})
+		local function row(text, sub, col, cb)
+			local b = Button(right, "", UDim2.new(1, 0, 0, 32), nil, cb, T.Panel2)
+			Label(b, text, UDim2.new(0.62, 0, 1, 0), UDim2.fromOffset(8, 0), 13, {TextColor3 = col or T.Text})
+			Label(b, sub, UDim2.new(0.38, -8, 1, 0), UDim2.new(0.62, 0, 0, 0), 12, {TextXAlignment = RIGHT, TextColor3 = T.Dim})
+		end
+		for _, cat in def.Categories do
+			Label(right, cat:upper(), UDim2.new(1, 0, 0, 20), nil, 12, {TextColor3 = T.Accent})
+			row("None", attach[cat] == nil and "EQUIPPED" or "", T.Text, function() act("SetAttach", inspect, cat, "None") end)
+			for _, aid in Config.AttachOrder do
+				local a = Config.Attachments[aid]
+				if a.Cat == cat then
+					local isOwned = p.OwnedAttach[aid]
+					local sub = attach[cat] == aid and "EQUIPPED" or (isOwned and "OWNED" or fmtNum(a.Price) .. "c")
+					row(a.Name, sub, attach[cat] == aid and T.Good or T.Text, function()
+						if not isOwned then
+							local r = act("BuyAttach", aid)
+							if not (r and r.ok) then return end
+						end
+						act("SetAttach", inspect, cat, aid)
+					end)
+				end
+			end
+		end
+		Label(right, "SKINS", UDim2.new(1, 0, 0, 20), nil, 12, {TextColor3 = T.Accent})
+		for _, sid in Config.SkinOrder do
+			local sk = Config.Skins[sid]
+			local isOwned = Config.OwnsSkin(p, sid)
+			local sub = (p.Skins[inspect] or "Default") == sid and "EQUIPPED" or (isOwned and "OWNED" or (sk.Premium and "PREMIUM" or (sk.VIP and "VIP" or fmtNum(sk.Price) .. "c")))
+			row(sk.Name, sub, Config.RarityColors[sk.Rarity], function()
+				if isOwned then act("SetSkin", inspect, sid)
+				elseif sk.Premium then act("PromptPass", "PremiumSkins")
+				elseif sk.VIP then act("PromptPass", "VIP")
+				else
+					local r = act("BuySkin", sid)
+					if r and r.ok then act("SetSkin", inspect, sid) end
+				end
+			end)
+		end
+	end
+
+	local function renderShop()
+		local p = ctx.Profile
+		if not p then return end
+		local scroll = New("ScrollingFrame", {Parent = content, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScrollBarThickness = 4, BorderSizePixel = 0,
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y})
+		New("UIGridLayout", {Parent = scroll, CellSize = UDim2.fromOffset(208, 150), CellPadding = UDim2.fromOffset(8, 8)})
+		for _, sid in Config.SkinOrder do
+			local sk = Config.Skins[sid]
+			local isOwned = Config.OwnsSkin(p, sid)
+			local f = New("Frame", {Parent = scroll, BackgroundColor3 = T.Panel}); Corner(f, 8); Stroke(f, Config.RarityColors[sk.Rarity], 1)
+			for i, col in {sk.Main, sk.Accent, sk.Dark} do
+				New("Frame", {Parent = f, Size = UDim2.new(0.333, -8, 0, 46), Position = UDim2.new((i - 1) * 0.333, 6, 0, 8), BackgroundColor3 = col, BorderSizePixel = 0}).Name = "S" .. i
+				Corner(f["S" .. i], 6)
+			end
+			Label(f, sk.Name, UDim2.new(1, -12, 0, 20), UDim2.fromOffset(8, 62), 14)
+			Label(f, sk.Rarity:upper(), UDim2.new(1, -12, 0, 14), UDim2.fromOffset(8, 82), 11, {TextColor3 = Config.RarityColors[sk.Rarity]})
+			local txt = isOwned and "OWNED" or (sk.Premium and "PREMIUM PASS" or (sk.VIP and "VIP PASS" or "BUY  " .. fmtNum(sk.Price) .. "c"))
+			local b = Button(f, txt, UDim2.new(1, -16, 0, 28), UDim2.new(0, 8, 1, -36), function()
+				if isOwned then self.Toast("Equip skins from the LOADOUT tab", nil)
+				elseif sk.Premium then act("PromptPass", "PremiumSkins")
+				elseif sk.VIP then act("PromptPass", "VIP")
+				else act("BuySkin", sid) end
+			end, isOwned and T.Panel2 or T.Accent)
+			b.TextColor3 = isOwned and T.Good or Color3.new(0, 0, 0)
+		end
+	end
+
+	local function renderPasses()
+		local p = ctx.Profile
+		if not p then return end
+		local scroll = New("ScrollingFrame", {Parent = content, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScrollBarThickness = 4, BorderSizePixel = 0,
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y})
+		New("UIListLayout", {Parent = scroll, Padding = UDim.new(0, 8)})
+		Label(scroll, "GAMEPASSES", UDim2.new(1, 0, 0, 22), nil, 16, {TextColor3 = T.Accent})
+		for _, key in Config.PassOrder do
+			local def = Config.Gamepasses[key]
+			local owned = p.Passes and p.Passes[key]
+			local f = New("Frame", {Parent = scroll, Size = UDim2.new(1, -10, 0, 70), BackgroundColor3 = T.Panel}); Corner(f, 8)
+			Label(f, def.Name, UDim2.new(1, -220, 0, 26), UDim2.fromOffset(14, 8), 18)
+			Label(f, def.Desc, UDim2.new(1, -220, 0, 30), UDim2.fromOffset(14, 34), 12, {TextColor3 = T.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+			local b = Button(f, owned and "OWNED" or ("BUY  R$ " .. def.Robux), UDim2.fromOffset(180, 40), UDim2.new(1, -196, 0.5, -20), function() if not owned then act("PromptPass", key) end end, owned and T.Panel2 or T.Accent)
+			b.TextColor3 = owned and T.Good or Color3.new(0, 0, 0)
+		end
+		Label(scroll, "COIN PACKS", UDim2.new(1, 0, 0, 22), nil, 16, {TextColor3 = T.Accent})
+		local packs = New("Frame", {Parent = scroll, Size = UDim2.new(1, -10, 0, 90), BackgroundTransparency = 1})
+		New("UIListLayout", {Parent = packs, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8)})
+		for i, prod in Config.Products do
+			local f = New("Frame", {Parent = packs, Size = UDim2.new(0.333, -6, 1, 0), BackgroundColor3 = T.Panel}); Corner(f, 8)
+			Label(f, prod.Name, UDim2.new(1, -12, 0, 24), UDim2.fromOffset(10, 8), 16, {TextColor3 = C3(255, 220, 100)})
+			Button(f, "BUY  R$ " .. prod.Robux, UDim2.new(1, -20, 0, 34), UDim2.new(0, 10, 1, -44), function() act("PromptProduct", i) end, T.Accent).TextColor3 = Color3.new(0, 0, 0)
+		end
+	end
+
+	local function renderSettings()
+		local s = ctx.Settings
+		local rows = {
+			{"Music volume", "Music", 0.1, 0, 1, function(v) ctx.Audio.SetMusic(v) end},
+			{"SFX volume", "SFX", 0.1, 0, 1, function(v) ctx.Audio.SetSFX(v) end},
+			{"Mouse sensitivity", "Sens", 0.1, 0.2, 2, function() end},
+			{"Field of view", "FOV", 5, 60, 100, function() end},
+		}
+		local y = 10
+		for _, r in rows do
+			local f = New("Frame", {Parent = content, Size = UDim2.new(1, 0, 0, 56), Position = UDim2.fromOffset(0, y), BackgroundColor3 = T.Panel}); Corner(f, 8)
+			Label(f, r[1], UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(16, 0), 16)
+			local val = Label(f, "", UDim2.fromOffset(90, 56), UDim2.new(1, -190, 0, 0), 16, {TextXAlignment = CENTER, TextColor3 = T.Accent})
+			local function show() val.Text = string.format(r[2] == "FOV" and "%d" or "%.1f", s[r[2]]) end
+			local function step(d) s[r[2]] = math.clamp(math.floor((s[r[2]] + d) / r[3] + 0.5) * r[3], r[4], r[5]); r[6](s[r[2]]); show() end
+			Button(f, "-", UDim2.fromOffset(36, 32), UDim2.new(1, -234, 0.5, -16), function() step(-r[3]) end)
+			Button(f, "+", UDim2.fromOffset(36, 32), UDim2.new(1, -52, 0.5, -16), function() step(r[3]) end)
+			show()
+			y += 64
+		end
+		Label(content, "Controls:  WASD move   SHIFT sprint   C slide / crouch   LMB fire   RMB aim   R reload   1 / 2 / Q switch   TAB scoreboard",
+			UDim2.new(1, 0, 0, 40), UDim2.fromOffset(0, y + 10), 13, {TextColor3 = T.Dim, TextWrapped = true})
+	end
+
+	local tabs = {Loadout = renderLoadout, Shop = renderShop, Passes = renderPasses, Settings = renderSettings}
+	local order = {"Loadout", "Shop", "Passes", "Settings"}
+	local tabButtons = {}
+	render = function()
+		if not menu.Visible then return end
+		if previewConn then previewConn:Disconnect(); previewConn = nil end
+		clear(content)
+		for n, b in tabButtons do
+			b.BackgroundColor3 = n == currentTab and T.Accent or T.Panel2
+			b.TextColor3 = n == currentTab and Color3.new(0, 0, 0) or T.Text
+		end
+		tabs[currentTab]()
+	end
+	for _, n in order do
+		tabButtons[n] = Button(tabBar, n:upper(), UDim2.fromOffset(130, 36), nil, function() currentTab = n; render() end)
+	end
+	function self.Open(tab) currentTab = tab or currentTab; menu.Visible = true; render() end
+	function self.Close()
+		menu.Visible = false
+		if previewConn then previewConn:Disconnect(); previewConn = nil end
+	end
+	Button(menu, "X", UDim2.fromOffset(34, 34), UDim2.new(1, -46, 0, 10), self.Close, T.Bad)
+	for _, n in order do
+		Button(nav, n:upper(), UDim2.fromOffset(120, 44), nil, function() if menu.Visible and currentTab == n then self.Close() else self.Open(n) end end, T.Panel).TextSize = 15
+	end
+	UIS.InputBegan:Connect(function(i, gp)
+		if gp or not lobby.Visible then return end
+		if i.KeyCode == Enum.KeyCode.M then if menu.Visible then self.Close() else self.Open() end end
+	end)
+
+	ctx.Events.Profile.Event:Connect(function() updateCard(); render() end)
+
+	----------------------------------------------------------------------------------
+	-- Map vote
+	local voteFrame = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(780, 262), Position = UDim2.new(0.5, -390, 0, 88), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false, ZIndex = 20})
+	Corner(voteFrame, 12); Stroke(voteFrame, T.Accent, 2)
+	Label(voteFrame, "MAP VOTE  -  click the map you want to play!", UDim2.new(1, 0, 0, 34), UDim2.fromOffset(18, 8), 22, {TextColor3 = T.Accent})
+	local voteCards, myVote, builtFor = {}, nil, nil
+	local function buildVote(optsJson)
+		for _, c in voteCards do c:Destroy() end
+		voteCards = {}
+		builtFor = optsJson
+		myVote = nil
+		local ok, opts = pcall(HttpService.JSONDecode, HttpService, optsJson)
+		if not ok then return end
+		for i, id in opts do
+			local m = mapById[id]
+			local c = Button(voteFrame, "", UDim2.fromOffset(242, 200), UDim2.fromOffset(14 + (i - 1) * 255, 52), function() myVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
+			c:SetAttribute("MapId", id)
+			Label(c, m.Name, UDim2.new(1, -16, 0, 28), UDim2.fromOffset(10, 8), 18)
+			Label(c, m.Desc, UDim2.new(1, -20, 0, 70), UDim2.fromOffset(10, 40), 13, {TextColor3 = T.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+			Label(c, "0 votes", UDim2.new(1, -16, 0, 24), UDim2.new(0, 10, 1, -30), 14, {TextColor3 = T.Accent}).Name = "Count"
+			table.insert(voteCards, c)
+		end
+	end
+
+	-- Results
+	local results = New("Frame", {Parent = gui, Size = UDim2.fromOffset(520, 380), Position = UDim2.new(0.5, -260, 0.5, -190), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false})
+	Corner(results, 12); Stroke(results, T.Accent, 2)
+	local resTitle = Label(results, "MATCH OVER", UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 8), 28, {TextXAlignment = CENTER, TextColor3 = T.Accent})
+	local resList = New("Frame", {Parent = results, Size = UDim2.new(1, -32, 1, -70), Position = UDim2.fromOffset(16, 58), BackgroundTransparency = 1})
+	New("UIListLayout", {Parent = resList, Padding = UDim.new(0, 4)})
+	Remotes.Results.OnClientEvent:Connect(function(rows)
+		clear(resList)
+		New("UIListLayout", {Parent = resList, Padding = UDim.new(0, 4)})
+		resTitle.Text = rows[1] and ("WINNER: " .. rows[1].Name) or "MATCH OVER"
+		for i, r in rows do
+			if i > 8 then break end
+			local f = New("Frame", {Parent = resList, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = r.Name == player.Name and T.Panel2 or T.Panel}); Corner(f, 6)
+			Label(f, i .. ".  " .. r.Name, UDim2.new(0.6, 0, 1, 0), UDim2.fromOffset(10, 0), 15)
+			Label(f, r.Kills .. " kills", UDim2.new(0.2, 0, 1, 0), UDim2.new(0.6, 0, 0, 0), 14, {TextColor3 = T.Good})
+			Label(f, r.Deaths .. " deaths", UDim2.new(0.2, 0, 1, 0), UDim2.new(0.8, 0, 0, 0), 14, {TextColor3 = T.Bad})
+		end
+	end)
+
+	----------------------------------------------------------------------------------
+	-- Mode switching + per-frame updates
+	function self.ApplyCamera()
+		if player:GetAttribute("InMatch") == true then
+			if St.ThirdPerson then
+				player.CameraMinZoomDistance = 9; player.CameraMaxZoomDistance = 9
+				player.CameraMode = Enum.CameraMode.Classic
+			else
+				player.CameraMinZoomDistance = 0.5; player.CameraMaxZoomDistance = 128
+				player.CameraMode = Enum.CameraMode.LockFirstPerson
+			end
+			UIS.MouseIconEnabled = false
+		else
+			player.CameraMinZoomDistance = 0.5; player.CameraMaxZoomDistance = 40
+			player.CameraMode = Enum.CameraMode.Classic
+			UIS.MouseBehavior = Enum.MouseBehavior.Default
+			UIS.MouseIconEnabled = true
+		end
+	end
+	local function applyMode()
+		local inMatch = player:GetAttribute("InMatch") == true
+		hud.Visible = inMatch
+		lobby.Visible = not inMatch
+		if inMatch then
+			self.Close()
+		else
+			scope.Visible = false
+			UIS.MouseDeltaSensitivity = 1
+			St.ThirdPerson = false
+			lastKiller = nil
+		end
+		self.ApplyCamera()
+	end
+	player:GetAttributeChangedSignal("InMatch"):Connect(applyMode)
+	applyMode()
+
+	local accum, lastState = 0, nil
+	RunService.RenderStepped:Connect(function(dt)
+		if hud.Visible then
+			local cam = workspace.CurrentCamera
+			local px = St.CrossSpread * (cam.ViewportSize.Y / cam.FieldOfView)
+			local gap = math.clamp(px, 4, 90)
+			for _, l in lines do l.f.Position = UDim2.fromOffset(l.d[1] * (gap + 5), l.d[2] * (gap + 5)) end
+			cross.Visible = St.ADS < 0.6
+			reloadText.Visible = St.Reloading
+			local char = player.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local dead = not hum or hum.Health <= 0
+			death.Visible = dead
+			if dead then deathText.Text = lastKiller and ("ELIMINATED BY " .. lastKiller) or "ELIMINATED" end
+		end
+
+		accum += dt
+		if accum < 0.1 then return end
+		accum = 0
+		local s = RS:GetAttribute("State") or "Waiting"
+		if s ~= lastState then
+			if s == "Voting" then self.Toast("Map vote started! Pick a map.", true); ctx.Audio.Play("Click") end
+			lastState = s
+		end
+		local remain = math.max(0, (RS:GetAttribute("EndTime") or 0) - workspace:GetServerTimeNow())
+		local mapName = RS:GetAttribute("MapName") or ""
+		local main, sub = "", ""
+		if s == "Waiting" then main, sub = "WAITING FOR PLAYERS", "Need " .. Config.MinPlayers .. " player(s) to start"
+		elseif s == "Intermission" then main, sub = "NEXT MATCH IN " .. fmtTime(remain), "Customize your loadout while you wait"
+		elseif s == "Voting" then main, sub = "MAP VOTE  " .. math.ceil(remain), "Click a map to vote"
+		elseif s == "Loading" then main = "LOADING MAP..."
+		elseif s == "Starting" then main, sub = "GET READY", mapName
+		elseif s == "Match" then
+			local ls = player:FindFirstChild("leaderstats")
+			main = fmtTime(remain)
+			sub = mapName .. "  -  FIRST TO " .. Config.ScoreLimit .. "  -  YOU: " .. (ls and ls.Kills.Value or 0)
+		elseif s == "Results" then main, sub = "MATCH OVER", "Returning to lobby in " .. math.ceil(remain) end
+		topMain.Text, topSub.Text = main, sub
+
+		countdown.Visible = s == "Starting" and hud.Visible
+		if countdown.Visible then countdown.Text = tostring(math.ceil(remain)) end
+		results.Visible = s == "Results"
+
+		local showVote = s == "Voting" and lobby.Visible
+		voteFrame.Visible = showVote
+		if showVote then
+			local opts = RS:GetAttribute("VoteOptions") or "[]"
+			if opts ~= builtFor then buildVote(opts) end
+			local ok, tally = pcall(HttpService.JSONDecode, HttpService, RS:GetAttribute("Votes") or "{}")
+			if not ok then tally = {} end
+			for _, c in voteCards do
+				local id = c:GetAttribute("MapId")
+				local n = tally[id] or 0
+				c.Count.Text = n .. (n == 1 and " vote" or " votes")
+				c.BackgroundColor3 = id == myVote and C3(70, 76, 110) or T.Panel2
+			end
+		end
+	end)
+
+	if ctx.Profile then updateCard() end
+end
+
+return UI

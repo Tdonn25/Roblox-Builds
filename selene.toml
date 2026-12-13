@@ -1,0 +1,7 @@
+std = "roblox"
+
+# The codebase's house style puts short `if x then y end` on one line and uses UDim2.new everywhere.
+# Silence those two style rules so real problems (unused/undefined variables, shadowing) stand out.
+[lints]
+multiple_statements = "allow"
+roblox_manual_fromscale_or_fromoffset = "allow"

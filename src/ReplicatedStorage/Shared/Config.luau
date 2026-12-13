@@ -1,0 +1,210 @@
+-- Shared configuration: EVERYTHING you'd want to tweak lives here.
+local V, C = Vector3.new, Color3.fromRGB
+local Config = {}
+
+-- Match flow ---------------------------------------------------------------
+Config.GameName = "ARENA STRIKE"
+Config.MinPlayers = 1          -- players needed to start a match (set 2+ for release)
+Config.IntermissionTime = 10
+Config.VoteTime = 20
+Config.PreMatchTime = 4
+Config.RoundTime = 300
+Config.ScoreLimit = 30         -- first to this many kills wins
+Config.RespawnTime = 3
+Config.SpawnProtection = 2.5
+Config.ResultsTime = 12
+Config.LobbyCenter = V(0, 600, 0)
+Config.MapOrigin = V(0, 0, 3000)
+
+-- Economy ------------------------------------------------------------------
+Config.StartCoins = 750
+Config.KillCoins = 20
+Config.HeadshotBonus = 10
+Config.WinBonus = 150
+Config.KillXP = 25
+Config.MaxSlotsBase = 3
+Config.MaxSlotsExtra = 5
+Config.StudioTestPurchases = true -- in Studio, Id=0 passes/products are granted for free so you can test
+function Config.Level(xp) return math.floor(math.sqrt(xp / 100)) + 1 end
+
+-- Gamepasses / Developer products: PASTE YOUR REAL IDs HERE --------------------
+Config.Gamepasses = {
+	VIP = {Id = 0, Name = "VIP", Robux = 399, Desc = "2x coins, 1.5x XP, VIP tag and the exclusive Gold Rush skin."},
+	ExtraSlots = {Id = 0, Name = "+2 Loadout Slots", Robux = 149, Desc = "Unlocks loadout slots 4 and 5."},
+	PremiumSkins = {Id = 0, Name = "Premium Skin Pack", Robux = 499, Desc = "Unlocks every Premium skin (Nebula, Inferno)."},
+}
+Config.PassOrder = {"VIP", "ExtraSlots", "PremiumSkins"}
+Config.Products = {
+	{Id = 0, Name = "1,000 Coins", Coins = 1000, Robux = 49},
+	{Id = 0, Name = "3,500 Coins", Coins = 3500, Robux = 149},
+	{Id = 0, Name = "12,000 Coins", Coins = 12000, Robux = 449},
+}
+
+-- Audio: paste "rbxassetid://123" ids (Creator Store > Audio). Empty = silent. ---
+Config.Music = {
+	Lobby = {""},          -- one id loops; several ids = playlist
+	Match = {""},
+}
+Config.Sounds = {
+	Shot = "", ShotSilenced = "", Reload = "", Hit = "", Headshot = "", Kill = "",
+	Switch = "", Empty = "", Click = "", Purchase = "", Slide = "",
+}
+
+-- Weapons ------------------------------------------------------------------
+-- Parts = {size, offset, role}; first part is the body. Guns point toward -Z.
+Config.WeaponOrder = {"AR", "SMG", "Shotgun", "Sniper", "Pistol", "Revolver"}
+Config.Weapons = {
+	AR = {
+		Name = "VX-12 Rifle", Slot = "Primary", Price = 0, Desc = "Balanced full-auto rifle.",
+		Damage = 22, Head = 1.7, RPM = 650, Mag = 30, Reserve = 150, Reload = 2.1, Spread = 1.6, ADSSpread = 0.3,
+		Recoil = 1.0, Range = 350, Pellets = 1, Auto = true, ADSFov = 55, SpeedMod = 0,
+		Rail = V(0, 0.19, -0.1), Sight = 0.3, Muzzle = V(0, 0.06, -1.98), GripPos = V(0, -0.3, -0.85), MagPos = V(0, -0.8, -0.05),
+		Categories = {"Optic", "Barrel", "Grip", "Mag"},
+		Parts = {
+			{V(0.28, 0.38, 1.7), V(0, 0, 0), "main"}, {V(0.12, 0.12, 1.1), V(0, 0.06, -1.4), "dark"},
+			{V(0.32, 0.3, 0.9), V(0, -0.04, -0.9), "accent"}, {V(0.22, 0.34, 0.9), V(0, -0.04, 1.3), "dark"},
+			{V(0.16, 0.45, 0.2), V(0, -0.4, 0.5), "dark"}, {V(0.16, 0.6, 0.28), V(0, -0.5, -0.05), "dark"},
+		},
+	},
+	SMG = {
+		Name = "Hornet SMG", Slot = "Primary", Price = 1200, Desc = "Fast fire, low recoil, fast on your feet.",
+		Damage = 16, Head = 1.5, RPM = 900, Mag = 35, Reserve = 175, Reload = 1.7, Spread = 2.4, ADSSpread = 0.7,
+		Recoil = 0.7, Range = 200, Pellets = 1, Auto = true, ADSFov = 62, SpeedMod = 2,
+		Rail = V(0, 0.17, -0.1), Sight = 0.28, Muzzle = V(0, 0.04, -1.2), GripPos = V(0, -0.25, -0.55), MagPos = V(0, -0.8, -0.1),
+		Categories = {"Optic", "Barrel", "Grip", "Mag"},
+		Parts = {
+			{V(0.26, 0.34, 1.1), V(0, 0, 0), "main"}, {V(0.1, 0.1, 0.6), V(0, 0.04, -0.85), "dark"},
+			{V(0.3, 0.28, 0.4), V(0, 0, -0.65), "accent"}, {V(0.16, 0.2, 0.6), V(0, 0.02, 0.85), "dark"},
+			{V(0.15, 0.4, 0.18), V(0, -0.35, 0.3), "dark"}, {V(0.14, 0.65, 0.2), V(0, -0.48, -0.1), "dark"},
+		},
+	},
+	Shotgun = {
+		Name = "Breacher Shotgun", Slot = "Primary", Price = 1500, Desc = "Devastating up close.",
+		Damage = 13, Head = 1.3, RPM = 70, Mag = 6, Reserve = 36, Reload = 2.8, Spread = 5.5, ADSSpread = 4,
+		Recoil = 3.5, Range = 70, Pellets = 9, Auto = false, ADSFov = 65, SpeedMod = 0,
+		Rail = V(0, 0.17, -0.2), Sight = 0.3, Muzzle = V(0, 0.1, -2.15), GripPos = V(0, -0.3, -1.0),
+		Categories = {"Optic", "Barrel", "Grip"},
+		Parts = {
+			{V(0.3, 0.34, 1.5), V(0, 0, 0), "main"}, {V(0.18, 0.18, 1.4), V(0, 0.1, -1.45), "dark"},
+			{V(0.34, 0.26, 0.7), V(0, -0.14, -0.8), "accent"}, {V(0.22, 0.4, 1.0), V(0, -0.05, 1.25), "dark"},
+		},
+	},
+	Sniper = {
+		Name = "Longshot Sniper", Slot = "Primary", Price = 2500, Desc = "One-shot headshots at any range.",
+		Damage = 95, Head = 2.0, RPM = 48, Mag = 5, Reserve = 30, Reload = 3.2, Spread = 4, ADSSpread = 0,
+		Recoil = 5, Range = 800, Pellets = 1, Auto = false, ADSFov = 18, SpeedMod = -3,
+		Rail = V(0, 0.18, -0.1), Sight = 0.36, Muzzle = V(0, 0.05, -2.95), GripPos = V(0, -0.3, -0.8), MagPos = V(0, -0.55, 0.1),
+		Categories = {"Barrel", "Grip", "Mag"},
+		Parts = {
+			{V(0.26, 0.36, 1.5), V(0, 0, 0), "main"}, {V(0.1, 0.1, 2.2), V(0, 0.05, -1.8), "dark"},
+			{V(0.24, 0.5, 1.2), V(0, -0.1, 1.35), "accent"}, {V(0.18, 0.18, 0.9), V(0, 0.36, -0.1), "dark"},
+			{V(0.14, 0.35, 0.22), V(0, -0.35, 0.1), "dark"},
+		},
+	},
+	Pistol = {
+		Name = "P9 Pistol", Slot = "Secondary", Price = 0, Desc = "Reliable sidearm.",
+		Damage = 24, Head = 1.6, RPM = 420, Mag = 12, Reserve = 60, Reload = 1.5, Spread = 1.5, ADSSpread = 0.4,
+		Recoil = 1.2, Range = 200, Pellets = 1, Auto = false, ADSFov = 65, SpeedMod = 0,
+		Rail = V(0, 0.31, -0.05), Sight = 0.34, Muzzle = V(0, 0.2, -0.5), MagPos = V(0, -0.6, 0.3),
+		Categories = {"Optic", "Barrel", "Mag"},
+		Parts = {
+			{V(0.2, 0.22, 0.8), V(0, 0, 0), "main"}, {V(0.22, 0.22, 0.95), V(0, 0.2, -0.02), "accent"},
+			{V(0.18, 0.5, 0.24), V(0, -0.33, 0.3), "dark"},
+		},
+	},
+	Revolver = {
+		Name = "Marshal Revolver", Slot = "Secondary", Price = 1000, Desc = "Slow, heavy, deadly.",
+		Damage = 58, Head = 2.0, RPM = 130, Mag = 6, Reserve = 36, Reload = 2.4, Spread = 1.2, ADSSpread = 0.2,
+		Recoil = 3.0, Range = 300, Pellets = 1, Auto = false, ADSFov = 60, SpeedMod = 0,
+		Rail = V(0, 0.15, -0.1), Sight = 0.28, Muzzle = V(0, 0.1, -1.3),
+		Categories = {"Optic", "Barrel"},
+		Parts = {
+			{V(0.24, 0.3, 0.7), V(0, 0, 0), "main"}, {V(0.12, 0.12, 0.9), V(0, 0.1, -0.8), "dark"},
+			{V(0.3, 0.3, 0.3), V(0, 0.05, -0.2), "accent"}, {V(0.18, 0.5, 0.24), V(0, -0.35, 0.4), "dark"},
+		},
+	},
+}
+
+-- Where the viewmodel hands sit on each gun (gun-local space)
+local HANDS = {
+	AR = {V(0, -0.2, 0.5), V(0, -0.12, -0.9)}, SMG = {V(0, -0.15, 0.3), V(0, -0.1, -0.65)},
+	Shotgun = {V(0, -0.12, 0.55), V(0, -0.2, -0.85)}, Sniper = {V(0, -0.2, 0.55), V(0, -0.15, -0.8)},
+	Pistol = {V(0, -0.25, 0.3), V(0.05, -0.45, 0.35)}, Revolver = {V(0, -0.25, 0.4), V(0.08, -0.45, 0.45)},
+}
+for id, h in HANDS do Config.Weapons[id].HandR = h[1]; Config.Weapons[id].HandL = h[2] end
+
+-- Attachments ---------------------------------------------------------------
+Config.AttachCategories = {"Optic", "Barrel", "Grip", "Mag"}
+Config.Attachments = {
+	RedDot = {Name = "Red Dot", Cat = "Optic", Price = 300, Mods = {ADSSpread = 0.8}},
+	Scope4x = {Name = "4x Scope", Cat = "Optic", Price = 700, Mods = {ADSFov = 0.55}},
+	Suppressor = {Name = "Suppressor", Cat = "Barrel", Price = 500, Mods = {Damage = 0.93, Recoil = 0.9}, Silent = true},
+	Compensator = {Name = "Compensator", Cat = "Barrel", Price = 400, Mods = {Recoil = 0.7}},
+	VertGrip = {Name = "Vertical Grip", Cat = "Grip", Price = 350, Mods = {Recoil = 0.85}},
+	AngledGrip = {Name = "Angled Grip", Cat = "Grip", Price = 350, Mods = {Spread = 0.8}},
+	ExtMag = {Name = "Extended Mag", Cat = "Mag", Price = 450, Mods = {Mag = 1.5}},
+	FastMag = {Name = "Fast Mags", Cat = "Mag", Price = 450, Mods = {Reload = 0.7}},
+}
+Config.AttachOrder = {"RedDot", "Scope4x", "Suppressor", "Compensator", "VertGrip", "AngledGrip", "ExtMag", "FastMag"}
+
+-- Skins ----------------------------------------------------------------------
+Config.RarityColors = {Common = C(180, 184, 196), Rare = C(70, 140, 255), Epic = C(176, 90, 255), Legendary = C(255, 170, 30)}
+Config.SkinOrder = {"Default", "Carbon", "Desert", "Arctic", "Crimson", "Toxic", "Void", "GoldRush", "Nebula", "Inferno"}
+Config.Skins = {
+	Default = {Name = "Factory", Rarity = "Common", Price = 0, Main = C(74, 78, 88), Accent = C(110, 116, 128), Dark = C(32, 34, 40), Material = "SmoothPlastic"},
+	Carbon = {Name = "Carbon Fiber", Rarity = "Common", Price = 400, Main = C(28, 28, 30), Accent = C(52, 52, 58), Dark = C(14, 14, 16), Material = "Metal"},
+	Desert = {Name = "Desert Tan", Rarity = "Common", Price = 500, Main = C(196, 170, 120), Accent = C(150, 125, 85), Dark = C(70, 58, 40), Material = "SmoothPlastic"},
+	Arctic = {Name = "Arctic", Rarity = "Rare", Price = 900, Main = C(225, 235, 245), Accent = C(120, 180, 235), Dark = C(60, 80, 110), Material = "SmoothPlastic", AccentMaterial = "Ice"},
+	Crimson = {Name = "Crimson", Rarity = "Rare", Price = 900, Main = C(170, 25, 35), Accent = C(230, 60, 60), Dark = C(30, 10, 12), Material = "Metal"},
+	Toxic = {Name = "Toxic", Rarity = "Epic", Price = 1800, Main = C(30, 34, 30), Accent = C(80, 255, 80), Dark = C(15, 20, 15), Material = "Metal", AccentMaterial = "Neon"},
+	Void = {Name = "Void", Rarity = "Epic", Price = 1800, Main = C(35, 20, 60), Accent = C(170, 90, 255), Dark = C(10, 5, 20), Material = "Metal", AccentMaterial = "Neon"},
+	GoldRush = {Name = "Gold Rush (VIP)", Rarity = "Legendary", Price = 0, VIP = true, Main = C(255, 200, 60), Accent = C(255, 235, 150), Dark = C(120, 80, 10), Material = "Metal"},
+	Nebula = {Name = "Nebula (Premium)", Rarity = "Legendary", Price = 0, Premium = true, Main = C(40, 20, 90), Accent = C(255, 90, 200), Dark = C(10, 10, 40), Material = "Foil", AccentMaterial = "Neon"},
+	Inferno = {Name = "Inferno (Premium)", Rarity = "Legendary", Price = 0, Premium = true, Main = C(30, 10, 5), Accent = C(255, 110, 20), Dark = C(10, 5, 0), Material = "CorrodedMetal", AccentMaterial = "Neon"},
+}
+
+function Config.OwnsSkin(profile, id)
+	local s = Config.Skins[id]
+	if not s then return false end
+	local passes = profile.Passes or profile._Passes or {}
+	if s.VIP then return passes.VIP == true end
+	if s.Premium then return passes.PremiumSkins == true end
+	return s.Price == 0 or profile.OwnedSkins[id] == true
+end
+
+-- Stats with attachment modifiers applied -----------------------------------------
+local STAT_KEYS = {"Damage", "Head", "RPM", "Mag", "Reserve", "Reload", "Spread", "ADSSpread", "Recoil", "Range", "Pellets", "ADSFov", "SpeedMod"}
+function Config.GetStats(weaponId, attach)
+	local w = Config.Weapons[weaponId]
+	local s = {Auto = w.Auto}
+	for _, k in STAT_KEYS do s[k] = w[k] end
+	for cat, id in attach or {} do
+		local a = Config.Attachments[id]
+		if a and a.Cat == cat and table.find(w.Categories, cat) then
+			for k, m in a.Mods do s[k] = s[k] * m end
+			if a.Silent then s.Silent = true end
+		end
+	end
+	s.Mag = math.floor(s.Mag + 0.5)
+	return s
+end
+
+-- Maps -------------------------------------------------------------------------
+local function atmo(color, decay, density) return {Color = color, Decay = decay, Density = density or 0.25, Haze = 1, Glare = 0.2, Offset = 0.2} end
+Config.Maps = {
+	{Id = "Dustyard", Name = "Dustyard", Desc = "Open desert arena. Fight for the central tower.",
+		Lighting = {ClockTime = 14, Brightness = 3, Ambient = C(140, 130, 115), OutdoorAmbient = C(170, 160, 140), FogEnd = 4000, Atmosphere = atmo(C(230, 205, 160), C(200, 160, 110))}},
+	{Id = "NeonComplex", Name = "Neon Complex", Desc = "Neon-lit arena with balconies and tight cover.",
+		Lighting = {ClockTime = 15, Brightness = 3.5, ExposureCompensation = 0.5, Ambient = C(170, 165, 215), OutdoorAmbient = C(185, 180, 230), FogEnd = 4000, Atmosphere = atmo(C(175, 165, 240), C(130, 110, 200), 0.12)}},
+	{Id = "FrostOutpost", Name = "Frost Outpost", Desc = "Snowy container yard with sniper towers.",
+		Lighting = {ClockTime = 11, Brightness = 3, Ambient = C(150, 170, 200), OutdoorAmbient = C(180, 200, 230), FogEnd = 4000, Atmosphere = atmo(C(220, 235, 250), C(180, 200, 230), 0.3)}},
+	{Id = "JungleTemple", Name = "Jungle Temple", Desc = "Overgrown ruins around a stepped temple.",
+		Lighting = {ClockTime = 15, Brightness = 3, Ambient = C(120, 150, 110), OutdoorAmbient = C(150, 180, 130), FogEnd = 4000, Atmosphere = atmo(C(180, 220, 170), C(120, 170, 110), 0.3)}},
+	{Id = "Skyline", Name = "Skyline", Desc = "Rooftop fights. Mind the gap and don't fall.",
+		Lighting = {ClockTime = 17, Brightness = 3, Ambient = C(150, 125, 120), OutdoorAmbient = C(200, 155, 125), FogEnd = 4000, Atmosphere = atmo(C(255, 190, 145), C(220, 130, 90), 0.2)}},
+	{Id = "Foundry", Name = "Foundry", Desc = "Molten lava river, bridges and catwalks.",
+		Lighting = {ClockTime = 17, Brightness = 3, ExposureCompensation = 0.3, Ambient = C(155, 125, 110), OutdoorAmbient = C(180, 140, 115), FogEnd = 4000, Atmosphere = atmo(C(220, 140, 95), C(160, 80, 50), 0.2)}},
+}
+Config.LobbyLighting = {ClockTime = 15, Brightness = 3.5, ExposureCompensation = 0.5, Ambient = C(165, 165, 210), OutdoorAmbient = C(185, 185, 230), FogEnd = 4000, Atmosphere = atmo(C(190, 185, 240), C(140, 130, 220), 0.12)}
+
+return Config

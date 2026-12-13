@@ -1,0 +1,2745 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX1"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="Lighting" referent="RBX2"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX6"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX5"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX3"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Shared configuration: EVERYTHING you'd want to tweak lives here.
+local V, C = Vector3.new, Color3.fromRGB
+local Config = {}
+
+-- Match flow ---------------------------------------------------------------
+Config.GameName = "ARENA STRIKE"
+Config.MinPlayers = 1          -- players needed to start a match (set 2+ for release)
+Config.IntermissionTime = 10
+Config.VoteTime = 20
+Config.PreMatchTime = 4
+Config.RoundTime = 300
+Config.ScoreLimit = 30         -- first to this many kills wins
+Config.RespawnTime = 3
+Config.SpawnProtection = 2.5
+Config.ResultsTime = 12
+Config.LobbyCenter = V(0, 600, 0)
+Config.MapOrigin = V(0, 0, 3000)
+
+-- Economy ------------------------------------------------------------------
+Config.StartCoins = 750
+Config.KillCoins = 20
+Config.HeadshotBonus = 10
+Config.WinBonus = 150
+Config.KillXP = 25
+Config.MaxSlotsBase = 3
+Config.MaxSlotsExtra = 5
+Config.StudioTestPurchases = true -- in Studio, Id=0 passes/products are granted for free so you can test
+function Config.Level(xp) return math.floor(math.sqrt(xp / 100)) + 1 end
+
+-- Gamepasses / Developer products: PASTE YOUR REAL IDs HERE --------------------
+Config.Gamepasses = {
+	VIP = {Id = 0, Name = "VIP", Robux = 399, Desc = "2x coins, 1.5x XP, VIP tag and the exclusive Gold Rush skin."},
+	ExtraSlots = {Id = 0, Name = "+2 Loadout Slots", Robux = 149, Desc = "Unlocks loadout slots 4 and 5."},
+	PremiumSkins = {Id = 0, Name = "Premium Skin Pack", Robux = 499, Desc = "Unlocks every Premium skin (Nebula, Inferno)."},
+}
+Config.PassOrder = {"VIP", "ExtraSlots", "PremiumSkins"}
+Config.Products = {
+	{Id = 0, Name = "1,000 Coins", Coins = 1000, Robux = 49},
+	{Id = 0, Name = "3,500 Coins", Coins = 3500, Robux = 149},
+	{Id = 0, Name = "12,000 Coins", Coins = 12000, Robux = 449},
+}
+
+-- Audio: paste "rbxassetid://123" ids (Creator Store > Audio). Empty = silent. ---
+Config.Music = {
+	Lobby = {""},          -- one id loops; several ids = playlist
+	Match = {""},
+}
+Config.Sounds = {
+	Shot = "", ShotSilenced = "", Reload = "", Hit = "", Headshot = "", Kill = "",
+	Switch = "", Empty = "", Click = "", Purchase = "", Slide = "",
+}
+
+-- Weapons ------------------------------------------------------------------
+-- Parts = {size, offset, role}; first part is the body. Guns point toward -Z.
+Config.WeaponOrder = {"AR", "SMG", "Shotgun", "Sniper", "Pistol", "Revolver"}
+Config.Weapons = {
+	AR = {
+		Name = "VX-12 Rifle", Slot = "Primary", Price = 0, Desc = "Balanced full-auto rifle.",
+		Damage = 22, Head = 1.7, RPM = 650, Mag = 30, Reserve = 150, Reload = 2.1, Spread = 1.6, ADSSpread = 0.3,
+		Recoil = 1.0, Range = 350, Pellets = 1, Auto = true, ADSFov = 55, SpeedMod = 0,
+		Rail = V(0, 0.19, -0.1), Sight = 0.3, Muzzle = V(0, 0.06, -1.98), GripPos = V(0, -0.3, -0.85), MagPos = V(0, -0.8, -0.05),
+		Categories = {"Optic", "Barrel", "Grip", "Mag"},
+		Parts = {
+			{V(0.28, 0.38, 1.7), V(0, 0, 0), "main"}, {V(0.12, 0.12, 1.1), V(0, 0.06, -1.4), "dark"},
+			{V(0.32, 0.3, 0.9), V(0, -0.04, -0.9), "accent"}, {V(0.22, 0.34, 0.9), V(0, -0.04, 1.3), "dark"},
+			{V(0.16, 0.45, 0.2), V(0, -0.4, 0.5), "dark"}, {V(0.16, 0.6, 0.28), V(0, -0.5, -0.05), "dark"},
+		},
+	},
+	SMG = {
+		Name = "Hornet SMG", Slot = "Primary", Price = 1200, Desc = "Fast fire, low recoil, fast on your feet.",
+		Damage = 16, Head = 1.5, RPM = 900, Mag = 35, Reserve = 175, Reload = 1.7, Spread = 2.4, ADSSpread = 0.7,
+		Recoil = 0.7, Range = 200, Pellets = 1, Auto = true, ADSFov = 62, SpeedMod = 2,
+		Rail = V(0, 0.17, -0.1), Sight = 0.28, Muzzle = V(0, 0.04, -1.2), GripPos = V(0, -0.25, -0.55), MagPos = V(0, -0.8, -0.1),
+		Categories = {"Optic", "Barrel", "Grip", "Mag"},
+		Parts = {
+			{V(0.26, 0.34, 1.1), V(0, 0, 0), "main"}, {V(0.1, 0.1, 0.6), V(0, 0.04, -0.85), "dark"},
+			{V(0.3, 0.28, 0.4), V(0, 0, -0.65), "accent"}, {V(0.16, 0.2, 0.6), V(0, 0.02, 0.85), "dark"},
+			{V(0.15, 0.4, 0.18), V(0, -0.35, 0.3), "dark"}, {V(0.14, 0.65, 0.2), V(0, -0.48, -0.1), "dark"},
+		},
+	},
+	Shotgun = {
+		Name = "Breacher Shotgun", Slot = "Primary", Price = 1500, Desc = "Devastating up close.",
+		Damage = 13, Head = 1.3, RPM = 70, Mag = 6, Reserve = 36, Reload = 2.8, Spread = 5.5, ADSSpread = 4,
+		Recoil = 3.5, Range = 70, Pellets = 9, Auto = false, ADSFov = 65, SpeedMod = 0,
+		Rail = V(0, 0.17, -0.2), Sight = 0.3, Muzzle = V(0, 0.1, -2.15), GripPos = V(0, -0.3, -1.0),
+		Categories = {"Optic", "Barrel", "Grip"},
+		Parts = {
+			{V(0.3, 0.34, 1.5), V(0, 0, 0), "main"}, {V(0.18, 0.18, 1.4), V(0, 0.1, -1.45), "dark"},
+			{V(0.34, 0.26, 0.7), V(0, -0.14, -0.8), "accent"}, {V(0.22, 0.4, 1.0), V(0, -0.05, 1.25), "dark"},
+		},
+	},
+	Sniper = {
+		Name = "Longshot Sniper", Slot = "Primary", Price = 2500, Desc = "One-shot headshots at any range.",
+		Damage = 95, Head = 2.0, RPM = 48, Mag = 5, Reserve = 30, Reload = 3.2, Spread = 4, ADSSpread = 0,
+		Recoil = 5, Range = 800, Pellets = 1, Auto = false, ADSFov = 18, SpeedMod = -3,
+		Rail = V(0, 0.18, -0.1), Sight = 0.36, Muzzle = V(0, 0.05, -2.95), GripPos = V(0, -0.3, -0.8), MagPos = V(0, -0.55, 0.1),
+		Categories = {"Barrel", "Grip", "Mag"},
+		Parts = {
+			{V(0.26, 0.36, 1.5), V(0, 0, 0), "main"}, {V(0.1, 0.1, 2.2), V(0, 0.05, -1.8), "dark"},
+			{V(0.24, 0.5, 1.2), V(0, -0.1, 1.35), "accent"}, {V(0.18, 0.18, 0.9), V(0, 0.36, -0.1), "dark"},
+			{V(0.14, 0.35, 0.22), V(0, -0.35, 0.1), "dark"},
+		},
+	},
+	Pistol = {
+		Name = "P9 Pistol", Slot = "Secondary", Price = 0, Desc = "Reliable sidearm.",
+		Damage = 24, Head = 1.6, RPM = 420, Mag = 12, Reserve = 60, Reload = 1.5, Spread = 1.5, ADSSpread = 0.4,
+		Recoil = 1.2, Range = 200, Pellets = 1, Auto = false, ADSFov = 65, SpeedMod = 0,
+		Rail = V(0, 0.31, -0.05), Sight = 0.34, Muzzle = V(0, 0.2, -0.5), MagPos = V(0, -0.6, 0.3),
+		Categories = {"Optic", "Barrel", "Mag"},
+		Parts = {
+			{V(0.2, 0.22, 0.8), V(0, 0, 0), "main"}, {V(0.22, 0.22, 0.95), V(0, 0.2, -0.02), "accent"},
+			{V(0.18, 0.5, 0.24), V(0, -0.33, 0.3), "dark"},
+		},
+	},
+	Revolver = {
+		Name = "Marshal Revolver", Slot = "Secondary", Price = 1000, Desc = "Slow, heavy, deadly.",
+		Damage = 58, Head = 2.0, RPM = 130, Mag = 6, Reserve = 36, Reload = 2.4, Spread = 1.2, ADSSpread = 0.2,
+		Recoil = 3.0, Range = 300, Pellets = 1, Auto = false, ADSFov = 60, SpeedMod = 0,
+		Rail = V(0, 0.15, -0.1), Sight = 0.28, Muzzle = V(0, 0.1, -1.3),
+		Categories = {"Optic", "Barrel"},
+		Parts = {
+			{V(0.24, 0.3, 0.7), V(0, 0, 0), "main"}, {V(0.12, 0.12, 0.9), V(0, 0.1, -0.8), "dark"},
+			{V(0.3, 0.3, 0.3), V(0, 0.05, -0.2), "accent"}, {V(0.18, 0.5, 0.24), V(0, -0.35, 0.4), "dark"},
+		},
+	},
+}
+
+-- Where the viewmodel hands sit on each gun (gun-local space)
+local HANDS = {
+	AR = {V(0, -0.2, 0.5), V(0, -0.12, -0.9)}, SMG = {V(0, -0.15, 0.3), V(0, -0.1, -0.65)},
+	Shotgun = {V(0, -0.12, 0.55), V(0, -0.2, -0.85)}, Sniper = {V(0, -0.2, 0.55), V(0, -0.15, -0.8)},
+	Pistol = {V(0, -0.25, 0.3), V(0.05, -0.45, 0.35)}, Revolver = {V(0, -0.25, 0.4), V(0.08, -0.45, 0.45)},
+}
+for id, h in HANDS do Config.Weapons[id].HandR = h[1]; Config.Weapons[id].HandL = h[2] end
+
+-- Attachments ---------------------------------------------------------------
+Config.AttachCategories = {"Optic", "Barrel", "Grip", "Mag"}
+Config.Attachments = {
+	RedDot = {Name = "Red Dot", Cat = "Optic", Price = 300, Mods = {ADSSpread = 0.8}},
+	Scope4x = {Name = "4x Scope", Cat = "Optic", Price = 700, Mods = {ADSFov = 0.55}},
+	Suppressor = {Name = "Suppressor", Cat = "Barrel", Price = 500, Mods = {Damage = 0.93, Recoil = 0.9}, Silent = true},
+	Compensator = {Name = "Compensator", Cat = "Barrel", Price = 400, Mods = {Recoil = 0.7}},
+	VertGrip = {Name = "Vertical Grip", Cat = "Grip", Price = 350, Mods = {Recoil = 0.85}},
+	AngledGrip = {Name = "Angled Grip", Cat = "Grip", Price = 350, Mods = {Spread = 0.8}},
+	ExtMag = {Name = "Extended Mag", Cat = "Mag", Price = 450, Mods = {Mag = 1.5}},
+	FastMag = {Name = "Fast Mags", Cat = "Mag", Price = 450, Mods = {Reload = 0.7}},
+}
+Config.AttachOrder = {"RedDot", "Scope4x", "Suppressor", "Compensator", "VertGrip", "AngledGrip", "ExtMag", "FastMag"}
+
+-- Skins ----------------------------------------------------------------------
+Config.RarityColors = {Common = C(180, 184, 196), Rare = C(70, 140, 255), Epic = C(176, 90, 255), Legendary = C(255, 170, 30)}
+Config.SkinOrder = {"Default", "Carbon", "Desert", "Arctic", "Crimson", "Toxic", "Void", "GoldRush", "Nebula", "Inferno"}
+Config.Skins = {
+	Default = {Name = "Factory", Rarity = "Common", Price = 0, Main = C(74, 78, 88), Accent = C(110, 116, 128), Dark = C(32, 34, 40), Material = "SmoothPlastic"},
+	Carbon = {Name = "Carbon Fiber", Rarity = "Common", Price = 400, Main = C(28, 28, 30), Accent = C(52, 52, 58), Dark = C(14, 14, 16), Material = "Metal"},
+	Desert = {Name = "Desert Tan", Rarity = "Common", Price = 500, Main = C(196, 170, 120), Accent = C(150, 125, 85), Dark = C(70, 58, 40), Material = "SmoothPlastic"},
+	Arctic = {Name = "Arctic", Rarity = "Rare", Price = 900, Main = C(225, 235, 245), Accent = C(120, 180, 235), Dark = C(60, 80, 110), Material = "SmoothPlastic", AccentMaterial = "Ice"},
+	Crimson = {Name = "Crimson", Rarity = "Rare", Price = 900, Main = C(170, 25, 35), Accent = C(230, 60, 60), Dark = C(30, 10, 12), Material = "Metal"},
+	Toxic = {Name = "Toxic", Rarity = "Epic", Price = 1800, Main = C(30, 34, 30), Accent = C(80, 255, 80), Dark = C(15, 20, 15), Material = "Metal", AccentMaterial = "Neon"},
+	Void = {Name = "Void", Rarity = "Epic", Price = 1800, Main = C(35, 20, 60), Accent = C(170, 90, 255), Dark = C(10, 5, 20), Material = "Metal", AccentMaterial = "Neon"},
+	GoldRush = {Name = "Gold Rush (VIP)", Rarity = "Legendary", Price = 0, VIP = true, Main = C(255, 200, 60), Accent = C(255, 235, 150), Dark = C(120, 80, 10), Material = "Metal"},
+	Nebula = {Name = "Nebula (Premium)", Rarity = "Legendary", Price = 0, Premium = true, Main = C(40, 20, 90), Accent = C(255, 90, 200), Dark = C(10, 10, 40), Material = "Foil", AccentMaterial = "Neon"},
+	Inferno = {Name = "Inferno (Premium)", Rarity = "Legendary", Price = 0, Premium = true, Main = C(30, 10, 5), Accent = C(255, 110, 20), Dark = C(10, 5, 0), Material = "CorrodedMetal", AccentMaterial = "Neon"},
+}
+
+function Config.OwnsSkin(profile, id)
+	local s = Config.Skins[id]
+	if not s then return false end
+	local passes = profile.Passes or profile._Passes or {}
+	if s.VIP then return passes.VIP == true end
+	if s.Premium then return passes.PremiumSkins == true end
+	return s.Price == 0 or profile.OwnedSkins[id] == true
+end
+
+-- Stats with attachment modifiers applied -----------------------------------------
+local STAT_KEYS = {"Damage", "Head", "RPM", "Mag", "Reserve", "Reload", "Spread", "ADSSpread", "Recoil", "Range", "Pellets", "ADSFov", "SpeedMod"}
+function Config.GetStats(weaponId, attach)
+	local w = Config.Weapons[weaponId]
+	local s = {Auto = w.Auto}
+	for _, k in STAT_KEYS do s[k] = w[k] end
+	for cat, id in attach or {} do
+		local a = Config.Attachments[id]
+		if a and a.Cat == cat and table.find(w.Categories, cat) then
+			for k, m in a.Mods do s[k] = s[k] * m end
+			if a.Silent then s.Silent = true end
+		end
+	end
+	s.Mag = math.floor(s.Mag + 0.5)
+	return s
+end
+
+-- Maps -------------------------------------------------------------------------
+local function atmo(color, decay, density) return {Color = color, Decay = decay, Density = density or 0.25, Haze = 1, Glare = 0.2, Offset = 0.2} end
+Config.Maps = {
+	{Id = "Dustyard", Name = "Dustyard", Desc = "Open desert arena. Fight for the central tower.",
+		Lighting = {ClockTime = 14, Brightness = 3, Ambient = C(140, 130, 115), OutdoorAmbient = C(170, 160, 140), FogEnd = 4000, Atmosphere = atmo(C(230, 205, 160), C(200, 160, 110))}},
+	{Id = "NeonComplex", Name = "Neon Complex", Desc = "Neon-lit arena with balconies and tight cover.",
+		Lighting = {ClockTime = 15, Brightness = 3.5, ExposureCompensation = 0.5, Ambient = C(170, 165, 215), OutdoorAmbient = C(185, 180, 230), FogEnd = 4000, Atmosphere = atmo(C(175, 165, 240), C(130, 110, 200), 0.12)}},
+	{Id = "FrostOutpost", Name = "Frost Outpost", Desc = "Snowy container yard with sniper towers.",
+		Lighting = {ClockTime = 11, Brightness = 3, Ambient = C(150, 170, 200), OutdoorAmbient = C(180, 200, 230), FogEnd = 4000, Atmosphere = atmo(C(220, 235, 250), C(180, 200, 230), 0.3)}},
+	{Id = "JungleTemple", Name = "Jungle Temple", Desc = "Overgrown ruins around a stepped temple.",
+		Lighting = {ClockTime = 15, Brightness = 3, Ambient = C(120, 150, 110), OutdoorAmbient = C(150, 180, 130), FogEnd = 4000, Atmosphere = atmo(C(180, 220, 170), C(120, 170, 110), 0.3)}},
+	{Id = "Skyline", Name = "Skyline", Desc = "Rooftop fights. Mind the gap and don't fall.",
+		Lighting = {ClockTime = 17, Brightness = 3, Ambient = C(150, 125, 120), OutdoorAmbient = C(200, 155, 125), FogEnd = 4000, Atmosphere = atmo(C(255, 190, 145), C(220, 130, 90), 0.2)}},
+	{Id = "Foundry", Name = "Foundry", Desc = "Molten lava river, bridges and catwalks.",
+		Lighting = {ClockTime = 17, Brightness = 3, ExposureCompensation = 0.3, Ambient = C(155, 125, 110), OutdoorAmbient = C(180, 140, 115), FogEnd = 4000, Atmosphere = atmo(C(220, 140, 95), C(160, 80, 50), 0.2)}},
+}
+Config.LobbyLighting = {ClockTime = 15, Brightness = 3.5, ExposureCompensation = 0.5, Ambient = C(165, 165, 210), OutdoorAmbient = C(185, 185, 230), FogEnd = 4000, Atmosphere = atmo(C(190, 185, 240), C(140, 130, 220), 0.12)}
+
+return Config
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX4"><Properties><string name="Name">GunBuilder</string><ProtectedString name="Source"><![CDATA[-- Builds a gun model procedurally from Config (no assets needed). Skins and attachments change how it looks.
+local Config = require(script.Parent.Config)
+local V = Vector3.new
+local GunBuilder = {}
+
+local function newPart(size, color, material, anchored, name)
+	local p = Instance.new("Part")
+	p.Name = name; p.Size = size; p.Color = color; p.Material = material; p.Anchored = anchored
+	p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false; p.Massless = true
+	p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
+	return p
+end
+
+function GunBuilder.Build(weaponId, skinId, attach, anchored)
+	local w = Config.Weapons[weaponId]
+	local skin = Config.Skins[skinId] or Config.Skins.Default
+	attach = attach or {}
+	local model = Instance.new("Model")
+	model.Name = "Gun"
+	local body
+
+	local function add(size, off, role, matOverride, colorOverride)
+		local color = colorOverride or (role == "accent" and skin.Accent) or (role == "dark" and skin.Dark) or skin.Main
+		local matName = matOverride or (role == "accent" and (skin.AccentMaterial or skin.Material)) or skin.Material
+		local p = newPart(size, color, Enum.Material[matName], anchored, role)
+		p.CFrame = CFrame.new(off)
+		p.Parent = model
+		if not body then
+			body = p
+			model.PrimaryPart = p
+		elseif not anchored then
+			local wd = Instance.new("Weld")
+			wd.Part0 = body; wd.Part1 = p; wd.C0 = CFrame.new(off); wd.Parent = p
+		end
+		return p
+	end
+	local function has(cat) return table.find(w.Categories, cat) ~= nil end
+
+	for _, d in w.Parts do add(d[1], d[2], d[3]) end
+
+	-- optics
+	local rail = w.Rail
+	if has("Optic") and attach.Optic == "RedDot" then
+		add(V(0.18, 0.1, 0.3), rail + V(0, 0.05, 0), "dark")
+		add(V(0.16, 0.09, 0.02), rail + V(0, 0.13, -0.12), "dark", "Glass", Color3.fromRGB(255, 60, 60))
+	elseif has("Optic") and attach.Optic == "Scope4x" then
+		add(V(0.18, 0.18, 0.8), rail + V(0, 0.14, 0), "dark", "Metal")
+		add(V(0.14, 0.14, 0.04), rail + V(0, 0.14, -0.41), "dark", "Neon", Color3.fromRGB(80, 160, 255))
+	elseif has("Optic") then
+		add(V(0.06, 0.1, 0.06), rail + V(0, 0.05, 0.55), "dark")
+		add(V(0.04, 0.12, 0.04), rail + V(0, 0.06, w.Muzzle.Z + 0.35), "dark")
+	end
+
+	-- barrel
+	local muzzle = w.Muzzle
+	if has("Barrel") and attach.Barrel == "Suppressor" then
+		add(V(0.17, 0.17, 0.75), muzzle + V(0, 0, -0.3), "dark", "Metal")
+		muzzle = muzzle + V(0, 0, -0.7)
+	elseif has("Barrel") and attach.Barrel == "Compensator" then
+		add(V(0.2, 0.2, 0.22), muzzle + V(0, 0, -0.05), "accent")
+	end
+
+	-- grip
+	if has("Grip") and w.GripPos then
+		if attach.Grip == "VertGrip" then add(V(0.14, 0.4, 0.14), w.GripPos, "dark")
+		elseif attach.Grip == "AngledGrip" then add(V(0.14, 0.14, 0.45), w.GripPos + V(0, 0.05, -0.15), "accent") end
+	end
+
+	-- magazine
+	if has("Mag") and w.MagPos then
+		if attach.Mag == "ExtMag" then add(V(0.18, 0.3, 0.3), w.MagPos + V(0, -0.1, 0), "accent")
+		elseif attach.Mag == "FastMag" then add(V(0.19, 0.1, 0.3), w.MagPos + V(0, 0.25, 0), "accent", "Neon", Color3.fromRGB(255, 140, 20)) end
+	end
+
+	local att = Instance.new("Attachment")
+	att.Name = "Muzzle"; att.Position = muzzle; att.Parent = body
+	model:SetAttribute("MuzzleZ", muzzle.Z)
+	return model
+end
+
+-- First-person arms for the viewmodel (anchored, same space as the gun, call right after Build)
+function GunBuilder.AddArms(model, weaponId, skinColor)
+	local w = Config.Weapons[weaponId]
+	local sleeve = Color3.fromRGB(46, 52, 68)
+	local function arm(hand, elbowOff)
+		local elbow = hand + elbowOff
+		local dir = (elbow - hand).Unit
+		local len = (elbow - hand).Magnitude
+		local fore = 0.8
+		local function seg(size, dist, color, mat)
+			local p = newPart(size, color, mat, true, "arm")
+			p.CFrame = CFrame.lookAt(hand + dir * dist, hand)
+			p.Parent = model
+		end
+		seg(Vector3.new(0.3, 0.3, 0.35), 0, skinColor, Enum.Material.SmoothPlastic)
+		seg(Vector3.new(0.3, 0.3, fore), fore / 2, skinColor, Enum.Material.SmoothPlastic)
+		seg(Vector3.new(0.38, 0.38, len - fore), fore + (len - fore) / 2, sleeve, Enum.Material.Fabric)
+	end
+	if w.HandR then arm(w.HandR, Vector3.new(0.55, -0.9, 1.9)) end
+	if w.HandL then arm(w.HandL, Vector3.new(-0.75, -0.8, 1.7)) end
+end
+
+-- Third-person gun: raise the right arm and weld the gun to the hand (R15).
+function GunBuilder.AttachToCharacter(char, model)
+	local hand = char:FindFirstChild("RightHand")
+	local upper = char:FindFirstChild("RightUpperArm")
+	if not hand or not model.PrimaryPart then model:Destroy() return end
+	local shoulder = upper and upper:FindFirstChild("RightShoulder")
+	if shoulder and not char:GetAttribute("ArmRaised") then
+		char:SetAttribute("ArmRaised", true)
+		shoulder.C0 = shoulder.C0 * CFrame.Angles(math.rad(85), 0, 0)
+	end
+	model.Name = "WorldGun"
+	model.Parent = char
+	local wd = Instance.new("Weld")
+	wd.Part0 = hand; wd.Part1 = model.PrimaryPart
+	wd.C0 = CFrame.new(0, -0.5, 0.1) * CFrame.Angles(math.rad(-90), 0, 0)
+	wd.Parent = model.PrimaryPart
+end
+
+return GunBuilder
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX15"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX7"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[local RS = game:GetService("ReplicatedStorage")
+local SSS = game:GetService("ServerScriptService")
+local Players = game:GetService("Players")
+
+Players.CharacterAutoLoads = false -- MatchService decides where/when players spawn
+
+local Remotes = Instance.new("Folder")
+Remotes.Name = "Remotes"
+for _, n in {"Fire", "Reload", "Switch", "Vote", "Equip", "Ammo", "ReloadStart", "Hit", "Tracer", "KillFeed", "Results", "Notify", "ProfileUpdate"} do
+	local e = Instance.new("RemoteEvent"); e.Name = n; e.Parent = Remotes
+end
+local shop = Instance.new("RemoteFunction"); shop.Name = "Shop"; shop.Parent = Remotes
+Remotes.Parent = RS
+
+local Modules = SSS:WaitForChild("Modules")
+local DataService = require(Modules.DataService)
+local ShopService = require(Modules.ShopService)
+local WeaponService = require(Modules.WeaponService)
+local MapBuilder = require(Modules.MapBuilder)
+local Lobby = require(Modules.LobbyBuilder)
+local MatchService = require(Modules.MatchService)
+
+ShopService.Init(Remotes, DataService)
+WeaponService.Init(Remotes, DataService)
+MatchService.Init(Remotes, DataService, ShopService, WeaponService, MapBuilder, Lobby)
+
+Players.PlayerRemoving:Connect(function(player)
+	DataService.Save(player)
+	DataService.Unload(player)
+end)
+
+task.spawn(function() -- autosave
+	while true do
+		task.wait(90)
+		for _, pl in Players:GetPlayers() do task.spawn(DataService.Save, pl) end
+	end
+end)
+
+game:BindToClose(function()
+	for _, pl in Players:GetPlayers() do task.spawn(DataService.Save, pl) end
+	task.wait(3)
+end)
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX14"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX8"><Properties><string name="Name">DataService</string><ProtectedString name="Source"><![CDATA[-- Player profiles (coins, owned items, loadouts, stats) with DataStore saving.
+local DataStoreService = game:GetService("DataStoreService")
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+
+local okStore, store = pcall(function() return DataStoreService:GetDataStore("ArenaStrike_v1") end)
+if not okStore then
+	warn("[Data] DataStore unavailable (publish the place + enable API access to save progress). Running without saving.")
+	store = nil
+end
+local profiles = {}
+local DataService = {}
+
+local function deepCopy(t)
+	if type(t) ~= "table" then return t end
+	local c = {}
+	for k, v in t do c[k] = deepCopy(v) end
+	return c
+end
+
+local function template()
+	local lo = {}
+	for i = 1, 5 do lo[i] = {Primary = "AR", Secondary = "Pistol"} end
+	return {
+		Coins = Config.StartCoins, XP = 0, Kills = 0, Deaths = 0, Wins = 0, Selected = 1,
+		OwnedWeapons = {AR = true, Pistol = true}, OwnedSkins = {Default = true}, OwnedAttach = {},
+		Loadouts = lo, Attach = {}, Skins = {}, Receipts = {},
+	}
+end
+
+function DataService.Load(player)
+	local data
+	local ok, res = false, "no datastore"
+	if store then ok, res = pcall(function() return store:GetAsync("P_" .. player.UserId) end) end
+	if ok then data = res else warn("[Data] load failed for " .. player.Name .. ": " .. tostring(res)) end
+	data = data or template()
+	for k, v in template() do
+		if data[k] == nil then data[k] = deepCopy(v) end
+	end
+	data._failed = not ok -- never overwrite saved data if the load failed
+	data._Passes = {}
+	profiles[player] = data
+	return data
+end
+
+function DataService.Get(player) return profiles[player] end
+function DataService.Unload(player) profiles[player] = nil end
+
+function DataService.Save(player)
+	local p = profiles[player]
+	if not store or not p or p._failed then return end
+	local out = {}
+	for k, v in p do
+		if string.sub(k, 1, 1) ~= "_" then out[k] = v end
+	end
+	local ok, err = pcall(function() store:SetAsync("P_" .. player.UserId, out) end)
+	if not ok then warn("[Data] save failed for " .. player.Name .. ": " .. tostring(err)) end
+end
+
+function DataService.MaxSlots(p)
+	return (p._Passes and p._Passes.ExtraSlots) and Config.MaxSlotsExtra or Config.MaxSlotsBase
+end
+
+-- What the client is allowed to see
+function DataService.Public(player)
+	local p = profiles[player]
+	if not p then return nil end
+	local c = {}
+	for k, v in p do
+		if string.sub(k, 1, 1) ~= "_" and k ~= "Receipts" then c[k] = deepCopy(v) end
+	end
+	c.Passes = deepCopy(p._Passes)
+	c.MaxSlots = DataService.MaxSlots(p)
+	c.Level = Config.Level(p.XP)
+	return c
+end
+
+-- Resolved loadout for the selected slot (validated against what the player owns)
+function DataService.GetLoadout(player)
+	local p = profiles[player]
+	local slot = math.clamp(p.Selected, 1, DataService.MaxSlots(p))
+	local lo = p.Loadouts[slot]
+	local out = {}
+	for i, key in {"Primary", "Secondary"} do
+		local id = lo[key]
+		local w = Config.Weapons[id]
+		if not w or w.Slot ~= key or not p.OwnedWeapons[id] then id = (key == "Primary") and "AR" or "Pistol" end
+		local skin = p.Skins[id]
+		if not skin or not Config.OwnsSkin(p, skin) then skin = "Default" end
+		local attach = {}
+		for cat, aid in p.Attach[id] or {} do
+			if p.OwnedAttach[aid] then attach[cat] = aid end
+		end
+		out[i] = {Id = id, Skin = skin, Attach = attach}
+	end
+	return out
+end
+
+return DataService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">LobbyBuilder</string><ProtectedString name="Source"><![CDATA[-- Bright, lively lobby: tiled floor, glowing podium with a holo core, orbiting cubes, light poles, benches, trees.
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local V, C, M = Vector3.new, Color3.fromRGB, Enum.Material
+
+local Lobby = {}
+
+function Lobby.Build()
+	local o = Config.LobbyCenter
+	local f = Instance.new("Folder")
+	f.Name = "Lobby"
+	local neons, spinners, orbiters = {}, {}, {}
+
+	local function part(size, pos, color, mat, props)
+		local p = Instance.new("Part")
+		p.Anchored = true; p.Size = size; p.Position = o + pos; p.Color = color; p.Material = mat or M.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
+		for k, v in props or {} do p[k] = v end
+		p.Parent = f
+		return p
+	end
+	local function disc(diam, h, pos, color, mat, props)
+		props = props or {}
+		props.Shape = Enum.PartType.Cylinder
+		props.Orientation = V(0, 0, 90)
+		return part(V(h, diam, diam), pos, color, mat, props)
+	end
+	local function neon(p, light)
+		p.Material = M.Neon; p.CanCollide = false
+		p:SetAttribute("Off", (#neons % 8) / 16)
+		table.insert(neons, p)
+		if light then
+			local l = Instance.new("PointLight")
+			l.Range = light; l.Brightness = 2.5; l.Color = C(0, 255, 255); l.Parent = p
+		end
+		return p
+	end
+	local function neonBar(size, pos, light) return neon(part(size, pos, C(0, 255, 255)), light) end
+
+	-- floor: light tiles so the lobby reads bright and clean
+	part(V(194, 2, 194), V(0, -1, 0), C(70, 76, 104), M.Concrete)
+	for ix = -5, 5 do
+		for iz = -5, 5 do
+			part(V(15.4, 0.3, 15.4), V(ix * 16, 0.15, iz * 16), (ix + iz) % 2 == 0 and C(120, 130, 175) or C(96, 106, 148), M.SmoothPlastic)
+		end
+	end
+	for _, s in {-1, 1} do
+		neonBar(V(190, 0.6, 0.8), V(0, 0.4, s * 95)); neonBar(V(0.8, 0.6, 190), V(s * 95, 0.4, 0))
+		neonBar(V(130, 0.5, 0.6), V(0, 0.45, s * 56)); neonBar(V(0.6, 0.5, 130), V(s * 56, 0.45, 0))
+	end
+
+	-- podium + holo core
+	disc(46, 2, V(0, 1, 0), C(60, 66, 94), M.Metal)
+	disc(36, 2, V(0, 3, 0), C(150, 160, 205), M.Metal)
+	neon(disc(38, 0.5, V(0, 2.1, 0), C(0, 255, 255), M.Neon), 40)
+	local core = part(V(7, 7, 7), V(0, 16, 0), C(0, 255, 255), M.Neon, {Shape = Enum.PartType.Ball, CanCollide = false, Transparency = 0.3})
+	neon(core, 70)
+	local em = Instance.new("ParticleEmitter")
+	em.Rate = 25; em.Lifetime = NumberRange.new(1.5, 2.5); em.Speed = NumberRange.new(2, 5); em.SpreadAngle = Vector2.new(180, 180)
+	em.Size = NumberSequence.new(0.5, 0); em.LightEmission = 1; em.Color = ColorSequence.new(C(120, 255, 255)); em.Parent = core
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(300, 60); bb.StudsOffset = V(0, 8, 0); bb.AlwaysOnTop = false; bb.Parent = core
+	local bt = Instance.new("TextLabel")
+	bt.Size = UDim2.fromScale(1, 1); bt.BackgroundTransparency = 1; bt.Text = "LOADOUT  -  SHOP  -  VOTE"
+	bt.TextScaled = true; bt.Font = Enum.Font.GothamBlack; bt.TextColor3 = C(255, 255, 255); bt.TextStrokeTransparency = 0.4; bt.Parent = bb
+	for i, tilt in {0, 1.05, 2.1} do
+		local r = neon(disc(15 + i * 3, 0.35, V(0, 16, 0), C(0, 255, 255), M.Neon))
+		table.insert(spinners, {part = r, tilt = tilt, speed = 0.6 + i * 0.3})
+	end
+	for i = 1, 10 do
+		local c = neon(part(V(1.4, 1.4, 1.4), V(0, 18, 0), C(255, 0, 200)))
+		table.insert(orbiters, {part = c, a = i / 10 * math.pi * 2})
+	end
+
+	-- raised stage under the billboard
+	part(V(104, 1.5, 28), V(0, 0.75, -66), C(80, 88, 124), M.Metal)
+	part(V(88, 1.5, 18), V(0, 2.25, -70), C(100, 110, 150), M.Metal)
+	neonBar(V(104, 0.4, 0.5), V(0, 1.6, -52)); neonBar(V(88, 0.4, 0.5), V(0, 3.1, -61))
+	local sign = part(V(70, 26, 2), V(0, 28, -84), C(30, 34, 54), M.Metal)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back; gui.Parent = sign
+	local t1 = Instance.new("TextLabel")
+	t1.Size = UDim2.fromScale(1, 0.65); t1.BackgroundTransparency = 1; t1.Text = Config.GameName
+	t1.TextScaled = true; t1.Font = Enum.Font.GothamBlack; t1.TextColor3 = C(255, 190, 40); t1.Parent = gui
+	local t2 = Instance.new("TextLabel")
+	t2.Size = UDim2.fromScale(1, 0.25); t2.Position = UDim2.fromScale(0, 0.68); t2.BackgroundTransparency = 1
+	t2.Text = "Build your loadout. Vote a map. Win the match."; t2.TextScaled = true
+	t2.Font = Enum.Font.GothamBold; t2.TextColor3 = C(225, 230, 250); t2.Parent = gui
+	neonBar(V(72, 0.8, 0.8), V(0, 41.4, -84), 50); neonBar(V(72, 0.8, 0.8), V(0, 14.6, -84))
+
+	-- pillars, light poles, benches, planters
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2 + 0.39
+		local x, z = math.cos(a) * 80, math.sin(a) * 80
+		disc(5, 30, V(x, 15, z), C(70, 78, 112), M.Metal)
+		neonBar(V(5.4, 1, 5.4), V(x, 30, z), 60)
+	end
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2
+		local x, z = math.cos(a) * 62, math.sin(a) * 62
+		disc(0.9, 14, V(x, 7, z), C(60, 66, 90), M.Metal)
+		local lamp = part(V(2, 2, 2), V(x, 15, z), C(255, 240, 200), M.Neon, {Shape = Enum.PartType.Ball, CanCollide = false})
+		local l = Instance.new("PointLight"); l.Range = 55; l.Brightness = 3; l.Color = C(255, 235, 200); l.Parent = lamp
+	end
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2 + 0.39
+		local x, z = math.cos(a) * 52, math.sin(a) * 52
+		local ori = V(0, -math.deg(a) + 90, 0)
+		part(V(8, 1, 2.6), V(x, 1.7, z), C(55, 62, 92), M.Metal, {Orientation = ori})
+		part(V(6, 1.2, 1.6), V(x, 0.6, z), C(40, 44, 66), M.Metal, {Orientation = ori})
+		neon(part(V(8, 0.2, 0.3), V(x, 2.3, z), C(0, 255, 255), M.Neon, {Orientation = ori}))
+	end
+	for _, p in {{-72, -44}, {72, -44}, {-72, 44}, {72, 44}} do
+		part(V(14, 1.5, 14), V(p[1], 0.75, p[2]), C(60, 66, 94), M.Metal)
+		disc(1.8, 9, V(p[1], 6, p[2]), C(110, 78, 50), M.Wood)
+		part(V(11, 11, 11), V(p[1], 15, p[2]), C(50, 200, 160), M.SmoothPlastic, {Shape = Enum.PartType.Ball})
+		part(V(7, 7, 7), V(p[1] + 4, 11, p[2] + 2), C(70, 220, 175), M.SmoothPlastic, {Shape = Enum.PartType.Ball})
+	end
+
+	-- invisible containment
+	for _, s in {-1, 1} do
+		part(V(198, 120, 2), V(0, 60, s * 98), C(0, 0, 0), M.SmoothPlastic, {Transparency = 1})
+		part(V(2, 120, 198), V(s * 98, 60, 0), C(0, 0, 0), M.SmoothPlastic, {Transparency = 1})
+	end
+	part(V(198, 2, 198), V(0, 120, 0), C(0, 0, 0), M.SmoothPlastic, {Transparency = 1})
+
+	f.Parent = workspace
+
+	task.spawn(function()
+		local t, h, n = 0, 0, 0
+		while f.Parent do
+			t += 0.05; n += 1
+			if n % 3 == 0 then
+				h = (h + 0.006) % 1
+				for _, p in neons do
+					local col = Color3.fromHSV((h + p:GetAttribute("Off")) % 1, 0.85, 1)
+					p.Color = col
+					local l = p:FindFirstChildOfClass("PointLight")
+					if l then l.Color = col end
+				end
+			end
+			for _, s in spinners do
+				s.part.CFrame = CFrame.new(o + V(0, 16, 0)) * CFrame.Angles(0, t * s.speed, 0) * CFrame.Angles(s.tilt, 0, math.rad(90))
+			end
+			for _, ob in orbiters do
+				local a = ob.a + t * 0.6
+				ob.part.CFrame = CFrame.new(o + V(math.cos(a) * 14, 18 + math.sin(t * 2 + ob.a) * 1.5, math.sin(a) * 14)) * CFrame.Angles(t, t, 0)
+			end
+			task.wait(0.05)
+		end
+	end)
+
+	local spawns = {}
+	for i = 1, 12 do
+		local a = i / 12 * math.pi * 2
+		table.insert(spawns, o + V(math.cos(a) * 40, 3.5, math.sin(a) * 40))
+	end
+	return f, spawns
+end
+
+return Lobby
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX10"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Six procedurally generated maps (no assets required).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local V, C, M = Vector3.new, Color3.fromRGB, Enum.Material
+
+local MapBuilder = {}
+
+local function part(parent, size, cf, color, mat, props)
+	local p = Instance.new("Part")
+	p.Anchored = true; p.Size = size; p.CFrame = cf; p.Color = color
+	p.Material = mat or M.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in props or {} do p[k] = v end
+	p.Parent = parent
+	return p
+end
+
+local function kit(o, folder)
+	local k = {Spawns = {}}
+	function k.box(x, z, sx, sy, sz, color, mat, yaw, y0)
+		y0 = y0 or 0
+		return part(folder, V(sx, sy, sz), CFrame.new(o.X + x, o.Y + y0 + sy / 2, o.Z + z) * CFrame.Angles(0, yaw or 0, 0), color, mat)
+	end
+	-- plank ramp starting at (x,z) [height y0] and rising toward the direction of `yaw`
+	function k.ramp(x, z, width, run, rise, yaw, color, mat, y0)
+		local len = math.sqrt(run * run + rise * rise)
+		local ang = math.atan2(rise, run)
+		local cf = CFrame.new(o.X + x, o.Y + (y0 or 0), o.Z + z) * CFrame.Angles(0, yaw, 0) * CFrame.new(0, rise / 2, -run / 2) * CFrame.Angles(ang, 0, 0)
+		return part(folder, V(width, 1, len), cf, color, mat)
+	end
+	function k.neon(x, y, z, sx, sy, sz, color)
+		return part(folder, V(sx, sy, sz), CFrame.new(o.X + x, o.Y + y, o.Z + z), color, M.Neon, {CanCollide = false})
+	end
+	function k.cyl(x, z, h, d, color, mat, y0)
+		return part(folder, V(h, d, d), CFrame.new(o.X + x, o.Y + (y0 or 0) + h / 2, o.Z + z) * CFrame.Angles(0, 0, math.rad(90)), color, mat, {Shape = Enum.PartType.Cylinder})
+	end
+	function k.ball(x, y, z, d, color, mat, collide)
+		return part(folder, V(d, d, d), CFrame.new(o.X + x, o.Y + y, o.Z + z), color, mat, {Shape = Enum.PartType.Ball, CanCollide = collide ~= false})
+	end
+	function k.lamp(x, y, z, color, range, brightness)
+		local p = part(folder, V(1.2, 1.2, 1.2), CFrame.new(o.X + x, o.Y + y, o.Z + z), color, M.Neon, {Shape = Enum.PartType.Ball, CanCollide = false})
+		local l = Instance.new("PointLight")
+		l.Color = color; l.Range = range or 30; l.Brightness = brightness or 1.5; l.Parent = p
+		return p
+	end
+	function k.post(x, z, h, color)
+		k.cyl(x, z, h, 0.8, C(50, 54, 64), M.Metal)
+		k.lamp(x, h + 0.6, z, color or C(255, 220, 150), 38, 2)
+	end
+	function k.tree(x, z, s, trunk, leaf)
+		s = s or 1
+		k.cyl(x, z, 10 * s, 2 * s, trunk or C(100, 70, 40), M.Wood)
+		k.ball(x, 14 * s, z, 12 * s, leaf or C(60, 140, 60), M.Grass, false)
+		k.ball(x + 3 * s, 11 * s, z + 1, 8 * s, leaf or C(50, 125, 55), M.Grass, false)
+		k.ball(x - 3 * s, 12 * s, z - 2, 8 * s, leaf or C(70, 150, 65), M.Grass, false)
+	end
+	function k.pine(x, z, s)
+		s = s or 1
+		k.cyl(x, z, 4 * s, 1.6 * s, C(90, 62, 40), M.Wood)
+		local g = C(40, 98, 70)
+		k.box(x, z, 10 * s, 3 * s, 10 * s, g, M.Grass, 0, 3 * s)
+		k.box(x, z, 7.5 * s, 3 * s, 7.5 * s, g, M.Grass, 0, 6 * s)
+		k.box(x, z, 5 * s, 3 * s, 5 * s, g, M.Grass, 0, 9 * s)
+		k.box(x, z, 2.6 * s, 3 * s, 2.6 * s, C(240, 245, 250), M.Snow, 0, 12 * s)
+	end
+	function k.barrel(x, z, color)
+		k.cyl(x, z, 3.4, 2.4, color or C(190, 70, 40), M.Metal)
+		k.cyl(x, z, 0.4, 2.5, C(30, 30, 34), M.Metal, 1.5)
+	end
+	function k.arena(size, wallH, floorColor, floorMat, wallColor, wallMat)
+		if floorColor then part(folder, V(size, 2, size), CFrame.new(o.X, o.Y - 1, o.Z), floorColor, floorMat) end
+		local h = size / 2
+		k.box(0, -h - 1, size + 4, wallH, 2, wallColor, wallMat)
+		k.box(0, h + 1, size + 4, wallH, 2, wallColor, wallMat)
+		k.box(-h - 1, 0, 2, wallH, size + 4, wallColor, wallMat)
+		k.box(h + 1, 0, 2, wallH, size + 4, wallColor, wallMat)
+		part(folder, V(size + 4, 2, size + 4), CFrame.new(o.X, o.Y + wallH + 25, o.Z), wallColor, M.SmoothPlastic, {Transparency = 1})
+	end
+	function k.ringSpawns(radius, count, y)
+		for i = 1, count do
+			local a = (i / count) * math.pi * 2
+			table.insert(k.Spawns, V(o.X + math.cos(a) * radius, o.Y + (y or 3), o.Z + math.sin(a) * radius))
+		end
+	end
+	function k.nearSpawn(x, z, r)
+		for _, s in k.Spawns do
+			if (V(s.X - o.X, 0, s.Z - o.Z) - V(x, 0, z)).Magnitude < r then return true end
+		end
+		return false
+	end
+	return k
+end
+
+local builders = {}
+
+---------------------------------------------------------------------------------------
+builders.Dustyard = function(o, folder)
+	local k = kit(o, folder)
+	local adobe, wood, sandbag = C(184, 134, 92), C(140, 98, 62), C(196, 176, 130)
+	local rng = Random.new(7)
+	k.arena(240, 28, C(224, 190, 130), M.Sand, adobe, M.Brick)
+	k.ringSpawns(98, 12, 3)
+	part(folder, V(14, 0.2, 236), CFrame.new(o.X, o.Y + 0.1, o.Z), C(170, 140, 96), M.Ground)
+	part(folder, V(236, 0.2, 14), CFrame.new(o.X, o.Y + 0.1, o.Z), C(170, 140, 96), M.Ground)
+	-- central tower
+	k.box(0, 0, 26, 12, 26, adobe, M.Brick)
+	k.box(-12.5, 0, 1, 3, 24, adobe, M.Brick, 0, 12)
+	k.box(12.5, 0, 1, 3, 24, adobe, M.Brick, 0, 12)
+	k.ramp(0, 35, 10, 22, 12, 0, wood, M.WoodPlanks)
+	k.ramp(0, -35, 10, 22, 12, math.pi, wood, M.WoodPlanks)
+	for _, sx in {-1, 1} do for _, sz in {-1, 1} do k.lamp(sx * 11, 15.5, sz * 11, C(255, 190, 110), 40, 2) end end
+	-- corner watch towers
+	for _, sx in {-1, 1} do
+		for _, sz in {-1, 1} do
+			local cx, cz = sx * 100, sz * 100
+			for _, d in {{-6, -6}, {6, -6}, {-6, 6}, {6, 6}} do k.box(cx + d[1], cz + d[2], 1.5, 14, 1.5, wood, M.Wood) end
+			k.box(cx, cz, 16, 1, 16, wood, M.WoodPlanks, 0, 14)
+			for _, d in {{-8, -8}, {8, -8}, {-8, 8}, {8, 8}} do k.box(cx + d[1] * 0.95, cz + d[2] * 0.95, 1, 7, 1, wood, M.Wood, 0, 15) end
+			k.box(cx, cz, 19, 0.8, 19, adobe, M.Brick, 0, 22)
+			k.ramp(sx * 62, cz, 8, 30, 15, -math.asin(sx), wood, M.WoodPlanks)
+			k.lamp(cx, 20.5, cz, C(255, 200, 120), 35, 2)
+		end
+	end
+	-- cover walls + sandbag arcs
+	for _, z in {-60, 60} do for _, x in {-70, -35, 35, 70} do k.box(x, z, 14, 6, 2, adobe, M.Brick) end end
+	for _, x in {-60, 60} do for _, z in {-45, 0, 45} do k.box(x, z, 2, 6, 14, adobe, M.Brick) end end
+	for _, c in {{-45, -45}, {45, -45}, {-45, 45}, {45, 45}} do
+		for i = 0, 5 do
+			local a = i * 0.45
+			k.box(c[1] + math.cos(a) * 8, c[2] + math.sin(a) * 8, 6, 2.4, 2.4, sandbag, M.Fabric, -a)
+		end
+	end
+	-- crates, barrels, cacti
+	for _ = 1, 38 do
+		local x, z = rng:NextInteger(-105, 105), rng:NextInteger(-105, 105)
+		if V(x, 0, z).Magnitude > 28 and math.abs(x) > 9 and math.abs(z) > 9 and not k.nearSpawn(x, z, 14) then
+			local s = rng:NextInteger(5, 9)
+			local yaw = rng:NextNumber(0, math.pi)
+			k.box(x, z, s, s, s, wood, M.Wood, yaw)
+			if rng:NextNumber() > 0.7 then k.box(x, z, s * 0.8, s * 0.8, s * 0.8, wood, M.Wood, yaw + 0.3, s) end
+		end
+	end
+	for _ = 1, 22 do
+		local x, z = rng:NextInteger(-105, 105), rng:NextInteger(-105, 105)
+		if V(x, 0, z).Magnitude > 26 and math.abs(x) > 9 and math.abs(z) > 9 and not k.nearSpawn(x, z, 12) then
+			if rng:NextNumber() > 0.4 then
+				k.barrel(x, z, rng:NextNumber() > 0.5 and C(190, 70, 40) or C(200, 170, 50))
+				k.barrel(x + 2.8, z + 1, C(190, 70, 40))
+			else
+				local g = C(70, 130, 70)
+				k.cyl(x, z, 8, 1.8, g, M.Grass)
+				k.box(x + 1.3, z, 2.6, 0.9, 0.9, g, M.Grass, 0, 3.5)
+				k.cyl(x + 2.4, z, 3.5, 1.2, g, M.Grass, 3.5)
+				k.box(x - 1.3, z, 2.6, 0.9, 0.9, g, M.Grass, 0, 4.8)
+				k.cyl(x - 2.4, z, 3, 1.2, g, M.Grass, 4.8)
+			end
+		end
+	end
+	return k.Spawns
+end
+
+---------------------------------------------------------------------------------------
+builders.NeonComplex = function(o, folder)
+	local k = kit(o, folder)
+	local dark, panel = C(66, 72, 98), C(108, 116, 150)
+	local cyan, pink = C(0, 255, 255), C(255, 0, 200)
+	local rng = Random.new(13)
+	k.arena(200, 36, dark, M.Concrete, panel, M.Metal)
+	for _, s in {-1, 1} do
+		k.neon(0, 1, s * 99, 198, 0.6, 0.4, cyan); k.neon(s * 99, 1, 0, 0.4, 0.6, 198, pink)
+		k.neon(0, 30, s * 99, 198, 0.6, 0.4, pink); k.neon(s * 99, 30, 0, 0.4, 0.6, 198, cyan)
+		k.box(0, s * 88, 196, 2, 24, panel, M.Metal, 0, 12)
+		k.neon(0, 14.2, s * 76, 196, 0.4, 0.4, cyan)
+		for x = -80, 80, 40 do k.box(x, s * 88, 3, 12, 3, dark, M.Metal) end
+		for _, x in {-60, 60} do k.ramp(x, s * 40, 12, 36, 14, s == -1 and 0 or math.pi, panel, M.Metal) end
+		for x = -80, 80, 40 do k.lamp(x, 26, s * 95, x % 80 == 0 and cyan or pink, 75, 4) end
+	end
+	-- glowing floor grid
+	for x = -80, 80, 40 do k.neon(x, 0.06, 0, 0.3, 0.05, 196, C(0, 140, 160)); k.neon(0, 0.06, x, 196, 0.05, 0.3, C(160, 0, 120)) end
+	for _, gx in {-55, 0, 55} do for _, gz in {-55, 0, 55} do k.lamp(gx, 22, gz, (gx + gz) % 110 == 0 and cyan or pink, 65, 3.5) end end
+	-- reactor
+	k.box(0, 0, 18, 2, 18, panel, M.Metal)
+	local reactor = part(folder, V(26, 12, 12), CFrame.new(o.X, o.Y + 15, o.Z) * CFrame.Angles(0, 0, math.rad(90)), cyan, M.Neon, {Shape = Enum.PartType.Cylinder})
+	local rl = Instance.new("PointLight"); rl.Color = cyan; rl.Range = 70; rl.Brightness = 3; rl.Parent = reactor
+	for _, r in {4, 15, 26} do k.neon(0, r, 0, 0.1, 0.5, 0.1, pink); part(folder, V(0.8, 14, 14), CFrame.new(o.X, o.Y + r + 1, o.Z) * CFrame.Angles(0, 0, math.rad(90)), pink, M.Neon, {Shape = Enum.PartType.Cylinder, CanCollide = false}) end
+	-- spawns
+	for z = -60, 60, 20 do
+		table.insert(k.Spawns, V(o.X - 90, o.Y + 3, o.Z + z)); table.insert(k.Spawns, V(o.X + 90, o.Y + 3, o.Z + z))
+	end
+	for x = -60, 60, 30 do
+		table.insert(k.Spawns, V(o.X + x, o.Y + 15.5, o.Z - 88)); table.insert(k.Spawns, V(o.X + x, o.Y + 15.5, o.Z + 88))
+	end
+	-- cover, glass panels
+	for _ = 1, 30 do
+		local x, z = rng:NextInteger(-85, 85), rng:NextInteger(-85, 85)
+		if V(x, 0, z).Magnitude > 24 and math.abs(z) < 70 and not k.nearSpawn(x, z, 10) then
+			local s, h = rng:NextInteger(5, 9), rng:NextInteger(4, 8)
+			local c = rng:NextNumber() > 0.5 and cyan or pink
+			k.box(x, z, s, h, s, panel, M.Metal, rng:NextNumber(0, math.pi))
+			k.neon(x, h + 0.2, z, s * 0.7, 0.3, s * 0.7, c)
+			if rng:NextNumber() > 0.7 then k.lamp(x, h + 2, z, c, 28, 2) end
+		end
+	end
+	for _ = 1, 8 do
+		local x, z = rng:NextInteger(-70, 70), rng:NextInteger(-60, 60)
+		if V(x, 0, z).Magnitude > 26 and not k.nearSpawn(x, z, 12) then
+			k.box(x, z, 16, 8, 0.6, C(120, 200, 255), M.Glass, rng:NextInteger(0, 1) * math.pi / 2).Transparency = 0.5
+		end
+	end
+	return k.Spawns
+end
+
+---------------------------------------------------------------------------------------
+builders.FrostOutpost = function(o, folder)
+	local k = kit(o, folder)
+	local steel = C(70, 86, 104)
+	local rng = Random.new(21)
+	k.arena(260, 30, C(235, 242, 250), M.Snow, C(170, 200, 225), M.Ice)
+	k.ringSpawns(115, 12, 3)
+	part(folder, V(64, 0.4, 64), CFrame.new(o.X, o.Y + 0.2, o.Z), C(150, 205, 240), M.Ice)
+	-- sniper towers + bridge
+	for _, s in {-1, 1} do
+		for _, dx in {-9, 9} do for _, dz in {-9, 9} do k.box(s * 85 + dx, dz, 2, 18, 2, steel, M.Metal) end end
+		k.box(s * 85, 0, 22, 2, 22, steel, M.Metal, 0, 18)
+		k.ramp(s * 123, 0, 10, 28, 20, s == 1 and math.pi / 2 or -math.pi / 2, steel, M.DiamondPlate)
+		k.lamp(s * 85, 22, 0, C(255, 220, 150), 45, 2.5)
+	end
+	k.box(0, 0, 140, 1.5, 6, steel, M.DiamondPlate, 0, 18.5)
+	for x = -60, 60, 20 do k.lamp(x, 22.5, 3.3, C(255, 235, 170), 22, 1.5) end
+	-- campfire
+	k.lamp(0, 1.2, -58, C(255, 130, 40), 45, 3)
+	for a = 0, 2 do k.box(-0.0, -58, 3, 0.7, 0.7, C(90, 62, 40), M.Wood, a * 1.05, 0) end
+	-- containers
+	local cols = {C(200, 90, 40), C(50, 100, 170), C(170, 50, 50), C(60, 130, 80)}
+	for _ = 1, 22 do
+		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
+		if V(x, 0, z).Magnitude > 48 and math.abs(z) > 14 and not k.nearSpawn(x, z, 18) then
+			local turned = rng:NextInteger(0, 1) == 1
+			k.box(x, z, 24, 9, 10, cols[rng:NextInteger(1, #cols)], M.CorrodedMetal, turned and math.pi / 2 or 0)
+			if rng:NextNumber() > 0.5 then
+				if turned then k.ramp(x, z - 24, 8, 12, 9, math.pi, steel, M.DiamondPlate)
+				else k.ramp(x - 24, z, 8, 12, 9, -math.pi / 2, steel, M.DiamondPlate) end
+			end
+		end
+	end
+	-- rocks, ice spikes, pines, lamp posts
+	for _ = 1, 14 do
+		local x, z = rng:NextInteger(-115, 115), rng:NextInteger(-115, 115)
+		if V(x, 0, z).Magnitude > 40 and not k.nearSpawn(x, z, 12) then
+			k.box(x, z, rng:NextInteger(4, 8), rng:NextInteger(3, 6), rng:NextInteger(4, 8), C(90, 100, 110), M.Slate, rng:NextNumber(0, math.pi))
+		end
+	end
+	for _ = 1, 10 do
+		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
+		if V(x, 0, z).Magnitude > 38 and not k.nearSpawn(x, z, 12) then
+			k.box(x, z, 2.2, rng:NextInteger(6, 10), 2.2, C(170, 220, 255), M.Ice, rng:NextNumber(0, 1)).Transparency = 0.25
+		end
+	end
+	for _ = 1, 30 do
+		local x, z = rng:NextInteger(-122, 122), rng:NextInteger(-122, 122)
+		if V(x, 0, z).Magnitude > 40 and (math.abs(x) > 100 or math.abs(z) > 100) and not k.nearSpawn(x, z, 10) then k.pine(x, z, rng:NextNumber(0.9, 1.5)) end
+	end
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2
+		k.post(math.cos(a) * 92, math.sin(a) * 92, 12)
+	end
+	return k.Spawns
+end
+
+---------------------------------------------------------------------------------------
+builders.JungleTemple = function(o, folder)
+	local k = kit(o, folder)
+	local stone, moss = C(124, 130, 116), C(86, 118, 76)
+	local rng = Random.new(33)
+	k.arena(250, 26, C(72, 132, 62), M.Grass, stone, M.Slate)
+	k.ringSpawns(105, 12, 3)
+	-- stepped temple with ramps on north + south
+	k.box(0, 0, 60, 5, 60, stone, M.Slate)
+	k.box(0, 0, 42, 5, 42, stone, M.Slate, 0, 5)
+	k.box(0, 0, 24, 5, 24, moss, M.Slate, 0, 10)
+	for _, sgn in {-1, 1} do
+		local yaw = sgn == 1 and 0 or math.pi
+		k.ramp(0, sgn * 39, 8, 9, 5, yaw, moss, M.Slate)
+		k.ramp(0, sgn * 30, 8, 9, 5, yaw, moss, M.Slate, 5)
+		k.ramp(0, sgn * 21, 8, 9, 5, yaw, moss, M.Slate, 10)
+	end
+	-- temple crown
+	for _, sx in {-1, 1} do for _, sz in {-1, 1} do
+		k.cyl(sx * 10, sz * 10, 6, 2.4, stone, M.Slate, 15)
+		k.lamp(sx * 10, 22, sz * 10, C(255, 170, 60), 35, 2.5)
+	end end
+	local crystal = k.neon(0, 18.5, 0, 3, 5, 3, C(60, 255, 140)); crystal.CFrame = crystal.CFrame * CFrame.Angles(0.5, 0.7, 0.3)
+	local cl = Instance.new("PointLight"); cl.Color = C(60, 255, 140); cl.Range = 50; cl.Brightness = 3; cl.Parent = crystal
+	-- ring of broken pillars
+	for i = 1, 14 do
+		local a = i / 14 * math.pi * 2 + 0.2
+		local h = rng:NextInteger(6, 20)
+		k.cyl(math.cos(a) * 52, math.sin(a) * 52, h, 4, stone, M.Slate)
+		if h > 14 then k.box(math.cos(a) * 52, math.sin(a) * 52, 5, 1.2, 5, moss, M.Slate, 0, h) end
+	end
+	-- ruined walls
+	for _ = 1, 18 do
+		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
+		if V(x, 0, z).Magnitude > 62 and not k.nearSpawn(x, z, 14) then
+			k.box(x, z, rng:NextInteger(10, 18), rng:NextInteger(5, 9), 2, rng:NextNumber() > 0.5 and stone or moss, M.Slate, rng:NextNumber(0, math.pi))
+		end
+	end
+	-- trees, boulders, ferns
+	for _ = 1, 30 do
+		local x, z = rng:NextInteger(-118, 118), rng:NextInteger(-118, 118)
+		if V(x, 0, z).Magnitude > 62 and not k.nearSpawn(x, z, 12) then k.tree(x, z, rng:NextNumber(0.9, 1.4)) end
+	end
+	for _ = 1, 14 do
+		local x, z = rng:NextInteger(-115, 115), rng:NextInteger(-115, 115)
+		if V(x, 0, z).Magnitude > 38 and not k.nearSpawn(x, z, 10) then k.ball(x, 1.5, z, rng:NextInteger(4, 7), C(100, 106, 98), M.Slate) end
+	end
+	for _ = 1, 24 do
+		local x, z = rng:NextInteger(-118, 118), rng:NextInteger(-118, 118)
+		if V(x, 0, z).Magnitude > 34 then k.ball(x, 1, z, 3.5, C(50, 150, 60), M.Grass, false) end
+	end
+	return k.Spawns
+end
+
+---------------------------------------------------------------------------------------
+builders.Skyline = function(o, folder)
+	local k = kit(o, folder)
+	local concrete, dark, steel = C(92, 96, 110), C(40, 44, 56), C(120, 126, 140)
+	local cyan, warm, red = C(0, 230, 255), C(255, 200, 110), C(255, 50, 60)
+	local H = 36
+	local rng = Random.new(5)
+	local slots = {{-18, 6}, {18, -6}, {6, 18}, {-6, -18}}
+	for i = -1, 1 do
+		for j = -1, 1 do
+			local x, z = i * 80, j * 80
+			k.box(x, z, 56, H, 56, concrete, M.Concrete)
+			for _, sgn in {-1, 1} do
+				for _, off in {-16.5, 16.5} do
+					k.box(x + off, z + sgn * 27.5, 23, 3, 1, dark, M.Concrete, 0, H)
+					k.box(x + sgn * 27.5, z + off, 1, 3, 23, dark, M.Concrete, 0, H)
+				end
+				for y = 6, 30, 8 do
+					k.neon(x, y, z + sgn * 28.2, 46, 1.2, 0.3, rng:NextNumber() > 0.5 and cyan or warm)
+					k.neon(x + sgn * 28.2, y, z, 0.3, 1.2, 46, rng:NextNumber() > 0.5 and cyan or warm)
+				end
+			end
+			if i ~= 0 or j ~= 0 then
+				table.insert(k.Spawns, V(o.X + x + 12, o.Y + H + 3, o.Z + z + 12)); table.insert(k.Spawns, V(o.X + x - 12, o.Y + H + 3, o.Z + z - 12))
+				local a, b = slots[rng:NextInteger(1, 4)], slots[rng:NextInteger(1, 4)]
+				k.box(x + a[1], z + a[2], 7, 3.5, 5, steel, M.Metal, 0, H)
+				k.cyl(x + b[1], z + b[2], 6, 7, C(150, 110, 80), M.Wood, H + 3)
+				k.box(x + b[1], z + b[2], 1, 3, 1, dark, M.Metal, 0, H)
+				k.box(x + b[1] + 3, z + b[2], 1, 3, 1, dark, M.Metal, 0, H)
+				k.box(x - b[1] * 0.2, z + 20, 0.6, 12, 0.6, dark, M.Metal, 0, H)
+				k.lamp(x - b[1] * 0.2, H + 12.5, z + 20, red, 30, 1.5)
+			end
+			k.lamp(x, H + 6, z, C(255, 225, 160), 50, 1.5)
+		end
+	end
+	-- center annex with ramps
+	k.box(0, 0, 20, 8, 20, dark, M.Metal, 0, H)
+	k.ramp(0, 24, 8, 14, 8, 0, steel, M.DiamondPlate, H)
+	k.ramp(0, -24, 8, 14, 8, math.pi, steel, M.DiamondPlate, H)
+	for _, p in {{15, 15}, {-15, 15}, {15, -15}, {-15, -15}} do table.insert(k.Spawns, V(o.X + p[1], o.Y + H + 3, o.Z + p[2])) end
+	-- bridges between roofs
+	for i = -1, 1 do
+		for j = -1, 1 do
+			if i < 1 then
+				k.box(i * 80 + 40, j * 80, 24, 1, 8, steel, M.DiamondPlate, 0, H - 1)
+				k.neon(i * 80 + 40, H + 0.3, j * 80 - 4, 24, 0.3, 0.3, cyan); k.neon(i * 80 + 40, H + 0.3, j * 80 + 4, 24, 0.3, 0.3, cyan)
+			end
+			if j < 1 then
+				k.box(i * 80, j * 80 + 40, 8, 1, 24, steel, M.DiamondPlate, 0, H - 1)
+				k.neon(i * 80 - 4, H + 0.3, j * 80 + 40, 0.3, 0.3, 24, cyan); k.neon(i * 80 + 4, H + 0.3, j * 80 + 40, 0.3, 0.3, 24, cyan)
+			end
+		end
+	end
+	-- backdrop skyscrapers
+	for n = 1, 22 do
+		local a = n / 22 * math.pi * 2
+		local w, h = rng:NextInteger(26, 44), rng:NextInteger(70, 150)
+		local x, z = math.cos(a) * 215, math.sin(a) * 215
+		k.box(x, z, w, h, w, concrete, M.Concrete, -a)
+		for y = 10, h - 4, 12 do k.neon(x - math.cos(a) * (w / 2 + 0.2), y, z - math.sin(a) * (w / 2 + 0.2), 1, 1.5, w * 0.8, rng:NextNumber() > 0.5 and cyan or warm).CFrame = CFrame.new(o.X + x - math.cos(a) * (w / 2 + 0.2), o.Y + y, o.Z + z - math.sin(a) * (w / 2 + 0.2)) * CFrame.Angles(0, -a, 0) end
+	end
+	return k.Spawns, o.Y + 10 -- fall below the rooftops and you're out
+end
+
+---------------------------------------------------------------------------------------
+builders.Foundry = function(o, folder)
+	local k = kit(o, folder)
+	local steel, rust, lavaC = C(86, 90, 100), C(120, 70, 50), C(255, 100, 25)
+	local rng = Random.new(44)
+	k.arena(240, 30, nil, nil, C(66, 54, 50), M.CorrodedMetal)
+	part(folder, V(240, 2, 106), CFrame.new(o.X, o.Y - 1, o.Z + 67), steel, M.DiamondPlate)
+	part(folder, V(240, 2, 106), CFrame.new(o.X, o.Y - 1, o.Z - 67), steel, M.DiamondPlate)
+	part(folder, V(240, 1, 28), CFrame.new(o.X, o.Y - 4, o.Z), C(60, 20, 10), M.Slate)
+	local lava = part(folder, V(240, 2, 28), CFrame.new(o.X, o.Y - 1.5, o.Z), lavaC, M.Neon)
+	lava.Touched:Connect(function(hit)
+		local h = hit.Parent and hit.Parent:FindFirstChildOfClass("Humanoid")
+		if h then h.Health = 0 end
+	end)
+	for x = -100, 100, 50 do k.lamp(x, 3, 0, lavaC, 55, 3) end
+	-- bridges
+	for _, x in {-70, 0, 70} do
+		k.box(x, 0, 12, 1, 34, steel, M.DiamondPlate, 0, -0.5)
+		for _, s in {-1, 1} do k.neon(x + s * 5.8, 0.8, 0, 0.3, 0.3, 34, C(255, 190, 40)) end
+	end
+	-- catwalks
+	for _, sx in {-1, 1} do
+		for _, zc in {-70, 70} do
+			k.box(sx * 95, zc, 30, 1.5, 40, steel, M.DiamondPlate, 0, 11)
+			for _, d in {{-13, -17}, {13, -17}, {-13, 17}, {13, 17}} do k.box(sx * 95 + d[1], zc + d[2], 1.5, 11, 1.5, rust, M.Metal) end
+			k.ramp(sx * 58, zc, 8, 22, 12.5, -math.asin(sx), steel, M.DiamondPlate)
+			k.lamp(sx * 95, 16, zc, C(255, 200, 120), 40, 2)
+		end
+	end
+	-- pipes along the walls, chimneys
+	for _, s in {-1, 1} do
+		part(folder, V(224, 2.4, 2.4), CFrame.new(o.X, o.Y + 10, o.Z + s * 118), rust, M.CorrodedMetal, {Shape = Enum.PartType.Cylinder})
+		part(folder, V(224, 2.4, 2.4), CFrame.new(o.X + s * 118, o.Y + 14, o.Z) * CFrame.Angles(0, math.pi / 2, 0), rust, M.CorrodedMetal, {Shape = Enum.PartType.Cylinder})
+		for x = -100, 100, 40 do k.neon(x, 10, s * 116.6, 2.6, 2.6, 0.4, C(255, 170, 40)); end
+	end
+	for _, sx in {-1, 1} do for _, sz in {-1, 1} do
+		k.cyl(sx * 108, sz * 108, 45, 9, rust, M.CorrodedMetal)
+		k.lamp(sx * 108, 46, sz * 108, lavaC, 60, 3)
+	end end
+	-- spawns + props
+	for x = -90, 90, 30 do
+		table.insert(k.Spawns, V(o.X + x, o.Y + 3, o.Z + 85)); table.insert(k.Spawns, V(o.X + x, o.Y + 3, o.Z - 85))
+	end
+	for _ = 1, 30 do
+		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
+		if math.abs(z) > 24 and not (math.abs(math.abs(x) - 95) < 18 and math.abs(math.abs(z) - 70) < 24) and not k.nearSpawn(x, z, 14) then
+			local s = rng:NextInteger(5, 9)
+			k.box(x, z, s, s, s, rng:NextNumber() > 0.5 and rust or steel, M.CorrodedMetal, rng:NextNumber(0, math.pi))
+			if rng:NextNumber() > 0.6 then k.barrel(x + s, z + 2, C(220, 180, 40)) end
+		end
+	end
+	return k.Spawns
+end
+
+function MapBuilder.Build(id)
+	local o = Config.MapOrigin
+	local folder = Instance.new("Folder")
+	folder.Name = "ActiveMap"
+	local spawns, deathY = builders[id](o, folder)
+	folder.Parent = workspace
+	return folder, spawns, o, deathY or (o.Y - 30)
+end
+
+return MapBuilder
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX11"><Properties><string name="Name">MatchService</string><ProtectedString name="Source"><![CDATA[-- Game loop: lobby -> map vote -> match (free-for-all) -> results -> lobby.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
+local Debris = game:GetService("Debris")
+local Config = require(RS.Shared.Config)
+
+local MatchService = {}
+
+function MatchService.Init(Remotes, DataService, ShopService, WeaponService, MapBuilder, Lobby)
+	local state = "Waiting"
+	local currentMap, mapOrigin, mapSpawns, deathY
+	local options, votes = {}, {}
+	local matchOver = false
+	local _, lobbySpawns = Lobby.Build()
+
+	local function setState(s, duration)
+		state = s
+		RS:SetAttribute("State", s)
+		RS:SetAttribute("EndTime", workspace:GetServerTimeNow() + (duration or 0))
+	end
+	local atmo = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+	atmo.Parent = Lighting
+	local function fx(cls, props)
+		local e = Lighting:FindFirstChildOfClass(cls) or Instance.new(cls)
+		for k, v in props do e[k] = v end
+		e.Parent = Lighting
+	end
+	fx("BloomEffect", {Intensity = 0.35, Size = 24, Threshold = 1.1})
+	fx("ColorCorrectionEffect", {Saturation = 0.18, Contrast = 0.08, Brightness = 0.02})
+	fx("SunRaysEffect", {Intensity = 0.08, Spread = 0.6})
+	local function applyLighting(cfg)
+		for k, v in cfg do
+			if k == "Atmosphere" then for ak, av in v do atmo[ak] = av end
+			else Lighting[k] = v end
+		end
+	end
+	applyLighting(Config.LobbyLighting)
+
+	local function pickSpawn(player)
+		local best, bestScore
+		for _ = 1, 6 do
+			local s = mapSpawns[math.random(#mapSpawns)]
+			local minD = 1e9
+			for _, other in Players:GetPlayers() do
+				local r = other ~= player and other:GetAttribute("InMatch") and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+				if r then minD = math.min(minD, (r.Position - s).Magnitude) end
+			end
+			if not bestScore or minD > bestScore then best, bestScore = s, minD end
+		end
+		return best
+	end
+
+	local spawnPlayer
+	local function onDied(player, char)
+		WeaponService.Clear(player)
+		if player:GetAttribute("InMatch") and (state == "Match" or state == "Starting") then
+			local ls = player:FindFirstChild("leaderstats")
+			if ls then ls.Deaths.Value += 1 end
+			local p = DataService.Get(player)
+			if p then p.Deaths += 1 end
+		end
+		task.delay(player:GetAttribute("InMatch") and Config.RespawnTime or 3, function()
+			if not player.Parent or player.Character ~= char then return end
+			if state == "Match" or state == "Starting" then spawnPlayer(player, true)
+			elseif state == "Waiting" or state == "Intermission" or state == "Voting" then spawnPlayer(player, false) end
+		end)
+	end
+
+	spawnPlayer = function(player, inMatch)
+		if not player.Parent or not DataService.Get(player) then return end
+		if inMatch and not mapSpawns then inMatch = false end
+		player:SetAttribute("InMatch", inMatch)
+		player:LoadCharacter()
+		local char = player.Character
+		if not char then return end
+		local hum = char:WaitForChild("Humanoid", 5)
+		local root = char:WaitForChild("HumanoidRootPart", 5)
+		if not hum or not root then return end
+		local pos = inMatch and pickSpawn(player) or lobbySpawns[math.random(#lobbySpawns)]
+		char:PivotTo(CFrame.new(pos) * CFrame.Angles(0, inMatch and math.rad(math.random(0, 359)) or 0, 0))
+		hum.WalkSpeed = 16
+		hum.UseJumpPower = true
+		hum.JumpPower = 50
+		hum.Died:Connect(function() onDied(player, char) end)
+		if inMatch then
+			local ff = Instance.new("ForceField")
+			ff.Visible = false; ff.Parent = char
+			Debris:AddItem(ff, Config.SpawnProtection)
+			local ok, err = pcall(WeaponService.Equip, player)
+			if not ok then warn("[Match] equip failed: " .. tostring(err)) end
+		end
+	end
+
+	WeaponService.OnKill = function(killer, victim, weaponId, head)
+		if state ~= "Match" then return end
+		local ls = killer:FindFirstChild("leaderstats")
+		if ls then ls.Kills.Value += 1 end
+		local p = DataService.Get(killer)
+		if p then
+			local vip = p._Passes and p._Passes.VIP
+			p.Coins += (Config.KillCoins + (head and Config.HeadshotBonus or 0)) * (vip and 2 or 1)
+			p.XP += math.floor(Config.KillXP * (vip and 1.5 or 1))
+			p.Kills += 1
+			ShopService.Push(killer)
+		end
+		Remotes.KillFeed:FireAllClients(killer.Name, victim.Name, Config.Weapons[weaponId].Name, head)
+		if ls and ls.Kills.Value >= Config.ScoreLimit then matchOver = true end
+	end
+
+	Remotes.Vote.OnServerEvent:Connect(function(player, id)
+		if state == "Voting" and table.find(options, id) then votes[player] = id end
+	end)
+
+	local function runRound()
+		-- map vote
+		local pool = {}
+		for _, m in Config.Maps do table.insert(pool, m.Id) end
+		for i = #pool, 2, -1 do local j = math.random(i); pool[i], pool[j] = pool[j], pool[i] end
+		options = {table.unpack(pool, 1, math.min(3, #pool))}
+		votes = {}
+		RS:SetAttribute("VoteOptions", HttpService:JSONEncode(options))
+		RS:SetAttribute("Votes", "{}")
+		setState("Voting", Config.VoteTime)
+		for _ = 1, Config.VoteTime * 4 do
+			task.wait(0.25)
+			local tally = {}
+			for _, id in votes do tally[id] = (tally[id] or 0) + 1 end
+			RS:SetAttribute("Votes", HttpService:JSONEncode(tally))
+		end
+		local counts = {}
+		for _, id in votes do counts[id] = (counts[id] or 0) + 1 end
+		local best, bestN = {}, 0
+		for _, id in options do
+			local n = counts[id] or 0
+			if n > bestN then best, bestN = {id}, n elseif n == bestN then table.insert(best, id) end
+		end
+		local mapId = best[math.random(#best)]
+		local mapCfg
+		for _, m in Config.Maps do if m.Id == mapId then mapCfg = m end end
+
+		-- load + spawn
+		setState("Loading", 2)
+		currentMap, mapSpawns, mapOrigin, deathY = MapBuilder.Build(mapId)
+		applyLighting(mapCfg.Lighting)
+		RS:SetAttribute("MapName", mapCfg.Name)
+		matchOver = false
+		for _, pl in Players:GetPlayers() do
+			local ls = pl:FindFirstChild("leaderstats")
+			if ls then ls.Kills.Value = 0; ls.Deaths.Value = 0 end
+			task.spawn(spawnPlayer, pl, true)
+		end
+		setState("Starting", Config.PreMatchTime)
+		task.wait(Config.PreMatchTime)
+
+		-- match
+		setState("Match", Config.RoundTime)
+		WeaponService.Enabled = true
+		local endT = os.clock() + Config.RoundTime
+		while os.clock() < endT and not matchOver do
+			task.wait(0.5)
+			for _, pl in Players:GetPlayers() do
+				local char = pl.Character
+				local r = char and char:FindFirstChild("HumanoidRootPart")
+				local h = char and char:FindFirstChildOfClass("Humanoid")
+				if r and h and pl:GetAttribute("InMatch") and r.Position.Y < deathY then h.Health = 0 end
+			end
+		end
+		WeaponService.Enabled = false
+
+		-- results
+		local rows = {}
+		for _, pl in Players:GetPlayers() do
+			local ls = pl:FindFirstChild("leaderstats")
+			if ls then table.insert(rows, {Name = pl.Name, UserId = pl.UserId, Kills = ls.Kills.Value, Deaths = ls.Deaths.Value}) end
+		end
+		table.sort(rows, function(a, b) return a.Kills > b.Kills end)
+		for i, r in rows do
+			local pl = Players:GetPlayerByUserId(r.UserId)
+			local p = pl and DataService.Get(pl)
+			if p then
+				local vip = p._Passes and p._Passes.VIP
+				p.Coins += (50 + (i == 1 and r.Kills > 0 and Config.WinBonus or 0)) * (vip and 2 or 1)
+				if i == 1 and r.Kills > 0 then p.Wins += 1 end
+				ShopService.Push(pl)
+			end
+		end
+		setState("Results", Config.ResultsTime)
+		Remotes.Results:FireAllClients(rows)
+		task.wait(Config.ResultsTime)
+
+		-- back to lobby
+		for _, pl in Players:GetPlayers() do WeaponService.Clear(pl) end
+		if currentMap then currentMap:Destroy() end
+		currentMap, mapSpawns, mapOrigin = nil, nil, nil
+		applyLighting(Config.LobbyLighting)
+		for _, pl in Players:GetPlayers() do
+			task.spawn(spawnPlayer, pl, false)
+			task.spawn(DataService.Save, pl)
+		end
+	end
+
+	-- players
+	local function onPlayerAdded(player)
+		DataService.Load(player)
+		ShopService.LoadPasses(player)
+		local ls = Instance.new("Folder")
+		ls.Name = "leaderstats"; ls.Parent = player
+		for _, n in {"Kills", "Deaths"} do
+			local v = Instance.new("IntValue"); v.Name = n; v.Parent = ls
+		end
+		spawnPlayer(player, (state == "Match" or state == "Starting") and mapSpawns ~= nil)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, pl in Players:GetPlayers() do task.spawn(onPlayerAdded, pl) end
+	Players.PlayerRemoving:Connect(function(pl) votes[pl] = nil end)
+
+	task.spawn(function()
+		while true do
+			setState("Waiting")
+			while #Players:GetPlayers() < Config.MinPlayers do task.wait(1) end
+			setState("Intermission", Config.IntermissionTime)
+			local t = Config.IntermissionTime
+			while t > 0 do
+				task.wait(1)
+				if #Players:GetPlayers() < Config.MinPlayers then break end
+				t -= 1
+			end
+			if t <= 0 then runRound() end
+		end
+	end)
+end
+
+return MatchService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX12"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- Purchases, equipping, gamepasses and developer products.
+local MarketplaceService = game:GetService("MarketplaceService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+
+local ShopService = {}
+local Remotes, DataService
+
+local function res(player, ok, msg)
+	return {ok = ok, msg = msg, profile = DataService.Public(player)}
+end
+
+local function push(player)
+	local pub = DataService.Public(player)
+	if pub then Remotes.ProfileUpdate:FireClient(player, pub) end
+end
+
+local function grantPass(player, key)
+	local p = DataService.Get(player)
+	if not p then return end
+	p._Passes[key] = true
+	if key == "VIP" then player:SetAttribute("VIP", true) end
+	push(player)
+end
+
+function ShopService.LoadPasses(player)
+	for key, def in Config.Gamepasses do
+		if def.Id ~= 0 then
+			local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, def.Id)
+			if ok and owns then grantPass(player, key) end
+		end
+	end
+end
+
+local function handle(player, action, a, b, c)
+	local p = DataService.Get(player)
+	if not p then return {ok = false, msg = "Loading profile..."} end
+
+	if action == "Profile" then
+		return res(player, true, "")
+
+	elseif action == "BuyWeapon" then
+		local w = Config.Weapons[a]
+		if not w then return res(player, false, "Invalid weapon") end
+		if p.OwnedWeapons[a] then return res(player, false, "Already owned") end
+		if p.Coins < w.Price then return res(player, false, "Not enough coins") end
+		p.Coins -= w.Price; p.OwnedWeapons[a] = true
+		return res(player, true, "Purchased " .. w.Name)
+
+	elseif action == "BuyAttach" then
+		local at = Config.Attachments[a]
+		if not at then return res(player, false, "Invalid attachment") end
+		if p.OwnedAttach[a] then return res(player, false, "Already owned") end
+		if p.Coins < at.Price then return res(player, false, "Not enough coins") end
+		p.Coins -= at.Price; p.OwnedAttach[a] = true
+		return res(player, true, "Purchased " .. at.Name)
+
+	elseif action == "BuySkin" then
+		local s = Config.Skins[a]
+		if not s or s.Premium or s.VIP then return res(player, false, "Not purchasable with coins") end
+		if Config.OwnsSkin(p, a) then return res(player, false, "Already owned") end
+		if p.Coins < s.Price then return res(player, false, "Not enough coins") end
+		p.Coins -= s.Price; p.OwnedSkins[a] = true
+		return res(player, true, "Purchased " .. s.Name)
+
+	elseif action == "SetSlot" then
+		if type(a) ~= "number" then return res(player, false, "Invalid") end
+		a = math.floor(a)
+		if a < 1 or a > DataService.MaxSlots(p) then return res(player, false, "Slot locked") end
+		p.Selected = a
+		return res(player, true, "")
+
+	elseif action == "SetWeapon" then
+		local w = Config.Weapons[a]
+		if not w or not p.OwnedWeapons[a] then return res(player, false, "You don't own that weapon") end
+		p.Loadouts[p.Selected][w.Slot] = a
+		return res(player, true, w.Name .. " equipped")
+
+	elseif action == "SetAttach" then -- a = weaponId, b = category, c = attachmentId or "None"
+		local w = Config.Weapons[a]
+		if not w or not table.find(w.Categories, b) then return res(player, false, "Invalid") end
+		p.Attach[a] = p.Attach[a] or {}
+		if c == "None" then
+			p.Attach[a][b] = nil
+		else
+			local at = Config.Attachments[c]
+			if not at or at.Cat ~= b or not p.OwnedAttach[c] then return res(player, false, "Not owned") end
+			p.Attach[a][b] = c
+		end
+		return res(player, true, "")
+
+	elseif action == "SetSkin" then
+		if not Config.Weapons[a] or not Config.OwnsSkin(p, b) then return res(player, false, "Skin locked") end
+		p.Skins[a] = b
+		return res(player, true, "")
+
+	elseif action == "PromptPass" then
+		local def = Config.Gamepasses[a]
+		if not def then return res(player, false, "Invalid pass") end
+		if p._Passes[a] then return res(player, false, "Already owned") end
+		if def.Id ~= 0 then
+			MarketplaceService:PromptGamePassPurchase(player, def.Id)
+			return res(player, true, "")
+		elseif RunService:IsStudio() and Config.StudioTestPurchases then
+			grantPass(player, a)
+			return res(player, true, "Studio test: " .. def.Name .. " granted")
+		end
+		return res(player, false, "Set this gamepass Id in Config.lua")
+
+	elseif action == "PromptProduct" then
+		local prod = Config.Products[a]
+		if not prod then return res(player, false, "Invalid product") end
+		if prod.Id ~= 0 then
+			MarketplaceService:PromptProductPurchase(player, prod.Id)
+			return res(player, true, "")
+		elseif RunService:IsStudio() and Config.StudioTestPurchases then
+			p.Coins += prod.Coins
+			return res(player, true, "Studio test: +" .. prod.Coins .. " coins")
+		end
+		return res(player, false, "Set this product Id in Config.lua")
+	end
+	return {ok = false, msg = "Unknown action"}
+end
+
+function ShopService.Init(remotes, dataService)
+	Remotes, DataService = remotes, dataService
+	Remotes.Shop.OnServerInvoke = handle
+
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
+		if not purchased then return end
+		for key, def in Config.Gamepasses do
+			if def.Id == passId then grantPass(player, key) end
+		end
+	end)
+
+	MarketplaceService.ProcessReceipt = function(info)
+		local player = Players:GetPlayerByUserId(info.PlayerId)
+		local p = player and DataService.Get(player)
+		if not p then return Enum.ProductPurchaseDecision.NotProcessedYet end
+		local rid = tostring(info.PurchaseId)
+		if p.Receipts[rid] then return Enum.ProductPurchaseDecision.PurchaseGranted end
+		for _, prod in Config.Products do
+			if prod.Id == info.ProductId then
+				p.Coins += prod.Coins
+				p.Receipts[rid] = true
+				push(player)
+				DataService.Save(player)
+				return Enum.ProductPurchaseDecision.PurchaseGranted
+			end
+		end
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+end
+
+ShopService.Push = push
+return ShopService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX13"><Properties><string name="Name">WeaponService</string><ProtectedString name="Source"><![CDATA[-- Server-authoritative shooting: fire-rate, ammo, reloads, raycasts, damage.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local GunBuilder = require(RS.Shared.GunBuilder)
+
+local WeaponService = {Enabled = false}
+local states = {}
+local rng = Random.new()
+local Remotes, DataService
+
+local function attachWorld(player)
+	local st, char = states[player], player.Character
+	if not st or not char then return end
+	local old = char:FindFirstChild("WorldGun")
+	if old then old:Destroy() end
+	local w = st.Weapons[st.Current]
+	GunBuilder.AttachToCharacter(char, GunBuilder.Build(w.Id, w.Skin, w.Attach, false))
+end
+
+function WeaponService.Equip(player)
+	local lo = DataService.GetLoadout(player)
+	local st = {Weapons = {}, Current = 1, Reloading = false, Token = 0, BlockUntil = os.clock() + 0.3}
+	local payload = {}
+	for i, d in lo do
+		local stats = Config.GetStats(d.Id, d.Attach)
+		st.Weapons[i] = {Id = d.Id, Skin = d.Skin, Attach = d.Attach, Stats = stats, Mag = stats.Mag, Reserve = stats.Reserve, Last = 0}
+		payload[i] = {Id = d.Id, Skin = d.Skin, Attach = d.Attach, Mag = stats.Mag, Reserve = stats.Reserve}
+	end
+	states[player] = st
+	Remotes.Equip:FireClient(player, payload)
+	local ok, err = pcall(attachWorld, player)
+	if not ok then warn("[Weapon] world gun failed: " .. tostring(err)) end
+end
+
+function WeaponService.Clear(player)
+	if states[player] then
+		states[player] = nil
+		Remotes.Equip:FireClient(player, nil)
+	end
+end
+
+local function startReload(player)
+	local st = states[player]
+	if not st or st.Reloading then return end
+	local w = st.Weapons[st.Current]
+	if w.Mag >= w.Stats.Mag or w.Reserve <= 0 then return end
+	st.Reloading = true
+	st.Token += 1
+	local tok, idx = st.Token, st.Current
+	Remotes.ReloadStart:FireClient(player, idx, w.Stats.Reload)
+	task.delay(w.Stats.Reload, function()
+		if states[player] ~= st or st.Token ~= tok then return end
+		local take = math.min(w.Stats.Mag - w.Mag, w.Reserve)
+		w.Mag += take; w.Reserve -= take
+		st.Reloading = false
+		Remotes.Ammo:FireClient(player, idx, w.Mag, w.Reserve)
+	end)
+end
+
+function WeaponService.Init(remotes, dataService)
+	Remotes, DataService = remotes, dataService
+
+	Remotes.Reload.OnServerEvent:Connect(startReload)
+
+	Remotes.Switch.OnServerEvent:Connect(function(player, idx)
+		local st = states[player]
+		if not st or (idx ~= 1 and idx ~= 2) or idx == st.Current then return end
+		st.Current = idx
+		st.Reloading = false
+		st.Token += 1
+		st.BlockUntil = os.clock() + 0.35
+		pcall(attachWorld, player)
+		local w = st.Weapons[idx]
+		Remotes.Ammo:FireClient(player, idx, w.Mag, w.Reserve)
+	end)
+
+	Remotes.Fire.OnServerEvent:Connect(function(player, origin, dir, ads)
+		local st = states[player]
+		if not st or not WeaponService.Enabled then return end
+		if typeof(origin) ~= "Vector3" or typeof(dir) ~= "Vector3" or dir.Magnitude < 0.5 then return end
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local myHead = char and char:FindFirstChild("Head")
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if not hum or hum.Health <= 0 or not myHead or not root then return end
+		if (origin - myHead.Position).Magnitude > 10 then origin = myHead.Position end
+		dir = dir.Unit
+
+		local w = st.Weapons[st.Current]
+		local now = os.clock()
+		if st.Reloading or now < st.BlockUntil or w.Mag <= 0 then return end
+		if now - w.Last < (60 / w.Stats.RPM) * 0.8 then return end
+		w.Last = now
+		w.Mag -= 1
+
+		local stats = w.Stats
+		local spread = (ads == true) and stats.ADSSpread or stats.Spread
+		spread += (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude * 0.04
+
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = {char}
+		local base = CFrame.lookAt(Vector3.zero, dir)
+		local hits, tracers = {}, 0
+
+		for _ = 1, stats.Pellets do
+			local d = dir
+			if spread > 0 then
+				local r = math.tan(math.rad(spread)) * math.sqrt(rng:NextNumber())
+				local th = rng:NextNumber(0, math.pi * 2)
+				d = (base.LookVector + base.RightVector * math.cos(th) * r + base.UpVector * math.sin(th) * r).Unit
+			end
+			local result = workspace:Raycast(origin, d * stats.Range, params)
+			local endPos = result and result.Position or origin + d * stats.Range
+			if tracers < 3 then
+				tracers += 1
+				Remotes.Tracer:FireAllClients(player, origin + d * 2.5, endPos, stats.Silent == true)
+			end
+			if result then
+				local model = result.Instance:FindFirstAncestorOfClass("Model")
+				local vh = model and model:FindFirstChildOfClass("Humanoid")
+				local victim = model and Players:GetPlayerFromCharacter(model)
+				if vh and victim and victim ~= player and vh.Health > 0 and victim:GetAttribute("InMatch") then
+					local dmg = stats.Damage * (1 - 0.35 * math.clamp((endPos - origin).Magnitude / stats.Range, 0, 1))
+					local isHead = result.Instance.Name == "Head"
+					if isHead then dmg *= stats.Head end
+					local h = hits[victim] or {hum = vh, dmg = 0, head = false}
+					h.dmg += dmg
+					h.head = h.head or isHead
+					hits[victim] = h
+				end
+			end
+		end
+
+		for victim, h in hits do
+			if not (victim.Character and victim.Character:FindFirstChildOfClass("ForceField")) then
+				h.hum:TakeDamage(h.dmg)
+				local killed = h.hum.Health <= 0
+				Remotes.Hit:FireClient(player, h.head, killed)
+				if killed and not h.hum:GetAttribute("Counted") then
+					h.hum:SetAttribute("Counted", true)
+					w.Reserve = math.min(w.Reserve + math.floor(stats.Mag * 0.5), stats.Reserve)
+					if WeaponService.OnKill then WeaponService.OnKill(player, victim, w.Id, h.head) end
+				end
+			end
+		end
+		Remotes.Ammo:FireClient(player, st.Current, w.Mag, w.Reserve)
+	end)
+
+	Players.PlayerRemoving:Connect(function(player) states[player] = nil end)
+end
+
+return WeaponService
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX23"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX22"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX16"><Properties><string name="Name">ClientMain</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+
+local Remotes = RS:WaitForChild("Remotes")
+local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
+local Mods = script.Parent:WaitForChild("ClientModules")
+
+for _, t in {Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health, Enum.CoreGuiType.PlayerList} do
+	pcall(StarterGui.SetCoreGuiEnabled, StarterGui, t, false)
+end
+
+local ctx = {
+	Remotes = Remotes, Config = Config, Profile = nil,
+	Settings = {Music = 0.5, SFX = 0.8, Sens = 1, FOV = 80},
+	State = {ADS = 0, Sprinting = false, Sliding = false, Crouching = false, Firing = false, ThirdPerson = false, Reloading = false, CrossSpread = 2, SpeedMod = 0},
+	Events = {Profile = Instance.new("BindableEvent")},
+}
+function ctx.SetProfile(p)
+	ctx.Profile = p
+	ctx.Events.Profile:Fire(p)
+end
+Remotes.ProfileUpdate.OnClientEvent:Connect(ctx.SetProfile)
+
+require(Mods.Audio).Init(ctx)
+require(Mods.UI).Init(ctx)
+require(Mods.Movement).Init(ctx)
+require(Mods.Weapons).Init(ctx)
+
+task.spawn(function() -- profile loads server-side after join; retry until it's ready
+	while not ctx.Profile do
+		local ok, r = pcall(function() return Remotes.Shop:InvokeServer("Profile") end)
+		if ok and r and r.ok and r.profile then ctx.SetProfile(r.profile) break end
+		task.wait(1)
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX21"><Properties><string name="Name">ClientModules</string></Properties><Item class="ModuleScript" referent="RBX17"><Properties><string name="Name">Audio</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+
+local Audio = {}
+
+function Audio.Init(ctx)
+	ctx.Audio = Audio
+	local player = Players.LocalPlayer
+	local Config = ctx.Config
+	local music = Instance.new("SoundGroup"); music.Name = "Music"; music.Volume = ctx.Settings.Music; music.Parent = SoundService
+	local sfx = Instance.new("SoundGroup"); sfx.Name = "SFX"; sfx.Volume = ctx.Settings.SFX; sfx.Parent = SoundService
+	local current
+
+	local function playMusic(list)
+		if current then current:Destroy(); current = nil end
+		local id = list and list[math.random(#list)]
+		if not id or id == "" then return end
+		local s = Instance.new("Sound")
+		s.SoundId = id; s.Looped = #list == 1; s.SoundGroup = music; s.Volume = 1; s.Parent = SoundService
+		s:Play()
+		current = s
+		if #list > 1 then s.Ended:Connect(function() if current == s then playMusic(list) end end) end
+	end
+
+	local function refresh() playMusic(player:GetAttribute("InMatch") and Config.Music.Match or Config.Music.Lobby) end
+	player:GetAttributeChangedSignal("InMatch"):Connect(refresh)
+	refresh()
+
+	function Audio.SetMusic(v) ctx.Settings.Music = v; music.Volume = v end
+	function Audio.SetSFX(v) ctx.Settings.SFX = v; sfx.Volume = v end
+
+	function Audio.Play(name, pos)
+		local id = Config.Sounds[name]
+		if not id or id == "" then return end
+		local s = Instance.new("Sound")
+		s.SoundId = id; s.SoundGroup = sfx
+		if typeof(pos) == "Vector3" then
+			local a = Instance.new("Part")
+			a.Anchored = true; a.CanCollide = false; a.CanQuery = false; a.Transparency = 1; a.Size = Vector3.one; a.Position = pos
+			a.Parent = workspace
+			s.RollOffMaxDistance = 250; s.Parent = a
+			Debris:AddItem(a, 4)
+		else
+			s.Parent = SoundService
+			Debris:AddItem(s, 4)
+		end
+		s:Play()
+	end
+end
+
+return Audio
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX18"><Properties><string name="Name">Movement</string><ProtectedString name="Source"><![CDATA[-- Sprint (Shift), crouch (C / Ctrl), slide (C / Ctrl while sprinting), slide-jump.
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local Movement = {}
+
+function Movement.Init(ctx)
+	local player = Players.LocalPlayer
+	local St = ctx.State
+	local char, hum, root, att, lv
+	local sprintHeld, crouchHeld = false, false
+	local sliding, slideStart, slideDir, slideSpeed, slideCd, airTime = false, 0, Vector3.zero, 0, 0, 0
+	local SLIDE_TIME = 0.9
+	local camY = 0
+
+	local function stopSlide()
+		if not sliding then return end
+		sliding = false
+		St.Sliding = false
+		if lv then lv:Destroy(); lv = nil end
+		slideCd = os.clock() + 0.7
+	end
+
+	local function startSlide()
+		if sliding or os.clock() < slideCd or not hum or hum.Health <= 0 then return end
+		if hum.FloorMaterial == Enum.Material.Air then return end
+		local v = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+		if v.Magnitude < 14 then return end
+		sliding = true
+		St.Sliding = true
+		slideStart = os.clock()
+		slideDir = v.Unit
+		slideSpeed = math.max(v.Magnitude * 1.35, 36)
+		airTime = 0
+		lv = Instance.new("LinearVelocity")
+		lv.Attachment0 = att
+		lv.RelativeTo = Enum.ActuatorRelativeTo.World
+		lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+		lv.PrimaryTangentAxis = Vector3.xAxis
+		lv.SecondaryTangentAxis = Vector3.zAxis
+		lv.PlaneVelocity = Vector2.new(slideDir.X * slideSpeed, slideDir.Z * slideSpeed)
+		lv.MaxForce = 1e6
+		lv.Parent = root
+		ctx.Audio.Play("Slide")
+	end
+
+	local function setup(c)
+		char = c
+		hum = c:WaitForChild("Humanoid")
+		root = c:WaitForChild("HumanoidRootPart")
+		att = root:WaitForChild("RootAttachment")
+		lv, sliding = nil, false
+		St.Sliding = false
+		hum.Died:Connect(stopSlide)
+	end
+	if player.Character then task.spawn(setup, player.Character) end
+	player.CharacterAdded:Connect(setup)
+
+	local function isCrouchKey(i) return i.KeyCode == Enum.KeyCode.C or i.KeyCode == Enum.KeyCode.LeftControl end
+
+	UIS.InputBegan:Connect(function(i, gp)
+		if gp then return end
+		if i.KeyCode == Enum.KeyCode.LeftShift then sprintHeld = true
+		elseif isCrouchKey(i) then
+			crouchHeld = true
+			if St.Sprinting then startSlide() end
+		end
+	end)
+	UIS.InputEnded:Connect(function(i)
+		if i.KeyCode == Enum.KeyCode.LeftShift then sprintHeld = false
+		elseif isCrouchKey(i) then crouchHeld = false end
+	end)
+
+	UIS.JumpRequest:Connect(function() -- slide-jump keeps your momentum
+		if sliding and root then
+			local s = slideSpeed * 0.75
+			stopSlide()
+			root.AssemblyLinearVelocity = Vector3.new(slideDir.X * s, root.AssemblyLinearVelocity.Y, slideDir.Z * s)
+		end
+	end)
+
+	RunService.RenderStepped:Connect(function(dt)
+		if not hum or hum.Parent == nil or hum.Health <= 0 then return end
+		local cam = workspace.CurrentCamera
+		local look = cam.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		local move = hum.MoveDirection
+		local forward = move.Magnitude > 0.1 and flat.Magnitude > 0.01 and move:Dot(flat.Unit) > 0.3
+
+		local crouching = crouchHeld and not sliding
+		St.Crouching = crouching
+		local sprinting = sprintHeld and forward and not sliding and not crouching and St.ADS < 0.3 and not St.Firing
+		St.Sprinting = sprinting
+
+		local speed = 15
+		if sprinting then speed = 23 elseif crouching then speed = 8 end
+		speed += St.SpeedMod
+		if St.ADS > 0.5 then speed *= 0.7 end
+		hum.WalkSpeed = sliding and 0 or speed
+
+		if sliding then
+			local t = (os.clock() - slideStart) / SLIDE_TIME
+			airTime = (hum.FloorMaterial == Enum.Material.Air) and airTime + dt or 0
+			if t >= 1 or airTime > 0.3 then
+				stopSlide()
+			elseif lv then
+				local s = slideSpeed * (1 - t) ^ 1.2 + 9 * t
+				lv.PlaneVelocity = Vector2.new(slideDir.X * s, slideDir.Z * s)
+			end
+		end
+
+		local target = sliding and -2.2 or (crouching and -1.2 or 0)
+		camY += (target - camY) * math.min(dt * 12, 1)
+		hum.CameraOffset = Vector3.new(0, camY, 0)
+	end)
+end
+
+return Movement
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX19"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- All UI is built in code: HUD, lobby menu, loadout editor, shop, passes, settings, map vote, results.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+
+local C3 = Color3.fromRGB
+local T = {Bg = C3(12, 14, 22), Panel = C3(22, 25, 37), Panel2 = C3(38, 42, 60), Accent = C3(255, 166, 0),
+	Text = C3(240, 242, 250), Dim = C3(150, 156, 175), Good = C3(80, 220, 120), Bad = C3(240, 80, 80)}
+local CENTER, LEFT, RIGHT = Enum.TextXAlignment.Center, Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+
+local function New(cls, props, kids)
+	local o = Instance.new(cls)
+	local parent = props and props.Parent
+	for k, v in props or {} do if k ~= "Parent" then o[k] = v end end
+	for _, k in kids or {} do k.Parent = o end
+	o.Parent = parent
+	return o
+end
+local function Corner(o, r) return New("UICorner", {CornerRadius = UDim.new(0, r or 8), Parent = o}) end
+local function Stroke(o, col, th) return New("UIStroke", {Color = col or T.Panel2, Thickness = th or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = o}) end
+local function Label(parent, text, size, pos, ts, props)
+	local l = New("TextLabel", {Parent = parent, BackgroundTransparency = 1, Text = text, Size = size, Position = pos or UDim2.new(),
+		TextSize = ts or 16, Font = Enum.Font.GothamBold, TextColor3 = T.Text, TextXAlignment = LEFT})
+	for k, v in props or {} do l[k] = v end
+	return l
+end
+local function Button(parent, text, size, pos, cb, col)
+	local b = New("TextButton", {Parent = parent, Text = text, Size = size, Position = pos or UDim2.new(), BackgroundColor3 = col or T.Panel2,
+		TextColor3 = T.Text, Font = Enum.Font.GothamBold, TextSize = 14, AutoButtonColor = true})
+	Corner(b, 6)
+	if cb then b.Activated:Connect(cb) end
+	return b
+end
+local function clear(f) for _, c in f:GetChildren() do c:Destroy() end end
+local function fmtNum(n)
+	local r = tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (r:gsub("^,", ""))
+end
+local function fmtTime(t) t = math.max(0, math.floor(t)); return string.format("%d:%02d", t // 60, t % 60) end
+
+local UI = {}
+
+function UI.Init(ctx)
+	local player = Players.LocalPlayer
+	local Config, Remotes, St = ctx.Config, ctx.Remotes, ctx.State
+	local GunBuilder = require(RS.Shared.GunBuilder)
+	local self = {}
+	ctx.UI = self
+
+	local mapById = {}
+	for _, m in Config.Maps do mapById[m.Id] = m end
+
+	local gui = New("ScreenGui", {Name = "ArenaUI", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 5,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui")})
+
+	----------------------------------------------------------------------------------
+	-- Toasts
+	local toasts = New("Frame", {Parent = gui, BackgroundTransparency = 1, Size = UDim2.fromOffset(380, 140), Position = UDim2.new(0.5, -190, 1, -230)})
+	New("UIListLayout", {Parent = toasts, VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center})
+	function self.Toast(msg, good)
+		local l = Label(toasts, msg, UDim2.new(1, 0, 0, 28), nil, 15, {BackgroundTransparency = 0.15, BackgroundColor3 = T.Panel,
+			TextXAlignment = CENTER, TextColor3 = good == false and T.Bad or (good and T.Good or T.Text)})
+		Corner(l, 6)
+		task.delay(2.6, function() l:Destroy() end)
+	end
+
+	-- Top status bar
+	local top = New("Frame", {Parent = gui, Size = UDim2.fromOffset(440, 64), Position = UDim2.new(0.5, -220, 0, 12), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.25})
+	Corner(top, 10); Stroke(top, T.Accent, 1)
+	local topMain = Label(top, "", UDim2.new(1, 0, 0, 34), UDim2.new(0, 0, 0, 4), 22, {TextXAlignment = CENTER})
+	local topSub = Label(top, "", UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 0, 38), 13, {TextXAlignment = CENTER, TextColor3 = T.Dim})
+
+	----------------------------------------------------------------------------------
+	-- HUD (in match)
+	local hud = New("Frame", {Parent = gui, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false})
+
+	local cross = New("Frame", {Parent = hud, Size = UDim2.fromOffset(0, 0), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1})
+	local lines = {}
+	for i, d in {{0, -1, 2, 10}, {0, 1, 2, 10}, {-1, 0, 10, 2}, {1, 0, 10, 2}} do
+		lines[i] = {d = d, f = New("Frame", {Parent = cross, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromOffset(d[3], d[4]), AnchorPoint = Vector2.new(0.5, 0.5)})}
+	end
+	New("Frame", {Parent = hud, Size = UDim2.fromOffset(3, 3), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = T.Accent, BorderSizePixel = 0})
+
+	local hm = New("Frame", {Parent = hud, Size = UDim2.fromOffset(0, 0), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Visible = false})
+	local hmLines = {}
+	for _, rot in {45, -45} do
+		table.insert(hmLines, New("Frame", {Parent = hm, Size = UDim2.fromOffset(2, 26), AnchorPoint = Vector2.new(0.5, 0.5), Rotation = rot, BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1)}))
+	end
+	local hmToken = 0
+	function self.Hitmarker(head, kill)
+		hmToken += 1
+		local tok = hmToken
+		for _, l in hmLines do l.BackgroundColor3 = kill and T.Bad or (head and T.Accent or Color3.new(1, 1, 1)) end
+		hm.Visible = true
+		task.delay(kill and 0.3 or 0.12, function() if hmToken == tok then hm.Visible = false end end)
+	end
+
+	local hpBack = New("Frame", {Parent = hud, Size = UDim2.fromOffset(280, 18), Position = UDim2.new(0, 24, 1, -44), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.3})
+	Corner(hpBack, 6)
+	local hpFill = New("Frame", {Parent = hpBack, Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Good, BorderSizePixel = 0}); Corner(hpFill, 6)
+	local hpText = Label(hud, "100", UDim2.fromOffset(280, 24), UDim2.new(0, 24, 1, -72), 20)
+
+	local ammoText = Label(hud, "", UDim2.fromOffset(260, 48), UDim2.new(1, -284, 1, -86), 40, {TextXAlignment = RIGHT})
+	local wpnText = Label(hud, "", UDim2.fromOffset(260, 22), UDim2.new(1, -284, 1, -112), 16, {TextXAlignment = RIGHT, TextColor3 = T.Accent})
+	local reloadText = Label(hud, "RELOADING", UDim2.fromOffset(300, 26), UDim2.new(0.5, -150, 0.62, 0), 20, {TextXAlignment = CENTER, TextColor3 = T.Accent, Visible = false})
+	Label(hud, "1/2 Switch   R Reload   RMB Aim   SHIFT Sprint   C Slide   V 3rd person   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
+
+	function self.SetAmmo(name, mag, reserve)
+		if not name then ammoText.Text = ""; wpnText.Text = ""; reloadText.Visible = false return end
+		ammoText.Text = string.format("%d / %d", mag, reserve)
+		ammoText.TextColor3 = mag == 0 and T.Bad or T.Text
+		wpnText.Text = name
+		reloadText.Visible = St.Reloading
+	end
+
+	-- scope overlay (sniper)
+	local scope = New("Frame", {Parent = gui, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false})
+	local ring = New("Frame", {Parent = scope, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1})
+	New("UIAspectRatioConstraint", {Parent = ring, AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height})
+	New("UICorner", {Parent = ring, CornerRadius = UDim.new(0.5, 0)})
+	New("UIStroke", {Parent = ring, Color = Color3.new(0, 0, 0), Thickness = 1600, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+	New("Frame", {Parent = scope, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0})
+	New("Frame", {Parent = scope, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0})
+	function self.SetScope(on) scope.Visible = on and hud.Visible end
+
+	-- health
+	local function bindChar(char)
+		local hum = char:WaitForChild("Humanoid")
+		local function upd()
+			local h = math.max(0, hum.Health)
+			hpFill.Size = UDim2.fromScale(h / hum.MaxHealth, 1)
+			hpFill.BackgroundColor3 = h < 30 and T.Bad or T.Good
+			hpText.Text = tostring(math.ceil(h))
+		end
+		hum.HealthChanged:Connect(upd)
+		upd()
+	end
+	if player.Character then task.spawn(bindChar, player.Character) end
+	player.CharacterAdded:Connect(bindChar)
+
+	-- kill feed
+	local lastKiller
+	local feed = New("Frame", {Parent = hud, Size = UDim2.fromOffset(360, 220), Position = UDim2.new(1, -380, 0, 20), BackgroundTransparency = 1})
+	New("UIListLayout", {Parent = feed, Padding = UDim.new(0, 3), HorizontalAlignment = Enum.HorizontalAlignment.Right})
+	Remotes.KillFeed.OnClientEvent:Connect(function(killer, victim, weapon, head)
+		local mine = killer == player.Name or victim == player.Name
+		local l = Label(feed, killer .. "  [" .. weapon .. (head and " HS" or "") .. "]  " .. victim, UDim2.new(1, 0, 0, 22), nil, 14, {
+			BackgroundColor3 = mine and T.Accent or T.Bg, BackgroundTransparency = 0.3, TextColor3 = mine and Color3.new(0, 0, 0) or T.Text, TextXAlignment = RIGHT})
+		Corner(l, 4)
+		task.delay(5, function() l:Destroy() end)
+		if victim == player.Name then lastKiller = killer end
+	end)
+
+	-- death overlay + countdown
+	local death = New("Frame", {Parent = hud, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, Visible = false})
+	local deathText = Label(death, "ELIMINATED", UDim2.fromScale(1, 0.1), UDim2.fromScale(0, 0.42), 36, {TextXAlignment = CENTER, TextColor3 = T.Bad})
+	local countdown = Label(hud, "", UDim2.fromScale(1, 0.2), UDim2.fromScale(0, 0.25), 70, {TextXAlignment = CENTER, TextColor3 = T.Accent, Visible = false})
+
+	-- scoreboard (hold TAB)
+	local board = New("Frame", {Parent = gui, Size = UDim2.fromOffset(540, 400), Position = UDim2.new(0.5, -270, 0.5, -200), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.1, Visible = false})
+	Corner(board, 10); Stroke(board, T.Accent, 2)
+	Label(board, "SCOREBOARD", UDim2.new(1, 0, 0, 36), UDim2.new(0, 16, 0, 4), 20, {TextColor3 = T.Accent})
+	local boardList = New("Frame", {Parent = board, Size = UDim2.new(1, -24, 1, -50), Position = UDim2.new(0, 12, 0, 42), BackgroundTransparency = 1})
+	New("UIListLayout", {Parent = boardList, Padding = UDim.new(0, 3)})
+	local function buildBoard()
+		clear(boardList)
+		New("UIListLayout", {Parent = boardList, Padding = UDim.new(0, 3)})
+		local rows = {}
+		for _, pl in Players:GetPlayers() do
+			local ls = pl:FindFirstChild("leaderstats")
+			table.insert(rows, {pl = pl, k = ls and ls.Kills.Value or 0, d = ls and ls.Deaths.Value or 0})
+		end
+		table.sort(rows, function(a, b) return a.k > b.k end)
+		for i, r in rows do
+			if i > 12 then break end
+			local row = New("Frame", {Parent = boardList, Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = r.pl == player and T.Panel2 or T.Panel})
+			Corner(row, 4)
+			Label(row, i .. ".  " .. (r.pl:GetAttribute("VIP") and "[VIP] " or "") .. r.pl.Name, UDim2.new(0.6, 0, 1, 0), UDim2.new(0, 8, 0, 0), 14)
+			Label(row, "K " .. r.k, UDim2.new(0.18, 0, 1, 0), UDim2.new(0.6, 0, 0, 0), 14, {TextColor3 = T.Good})
+			Label(row, "D " .. r.d, UDim2.new(0.18, 0, 1, 0), UDim2.new(0.8, 0, 0, 0), 14, {TextColor3 = T.Bad})
+		end
+	end
+	UIS.InputBegan:Connect(function(i, gp)
+		if i.KeyCode == Enum.KeyCode.Tab then buildBoard(); board.Visible = true end
+	end)
+	UIS.InputEnded:Connect(function(i) if i.KeyCode == Enum.KeyCode.Tab then board.Visible = false end end)
+
+	----------------------------------------------------------------------------------
+	-- Lobby UI
+	local lobby = New("Frame", {Parent = gui, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1})
+
+	local card = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(280, 92), Position = UDim2.fromOffset(16, 16), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.2})
+	Corner(card, 10); Stroke(card, T.Panel2, 1)
+	local nameL = Label(card, player.DisplayName, UDim2.new(1, -16, 0, 24), UDim2.new(0, 12, 0, 6), 18)
+	local levelL = Label(card, "LV 1", UDim2.new(1, -16, 0, 18), UDim2.new(0, 12, 0, 30), 14, {TextColor3 = T.Accent})
+	local coinsL = Label(card, "0 COINS", UDim2.new(1, -16, 0, 18), UDim2.new(0, 12, 0, 50), 14, {TextXAlignment = RIGHT, TextColor3 = C3(255, 220, 100)})
+	local xpBack = New("Frame", {Parent = card, Size = UDim2.new(1, -24, 0, 6), Position = UDim2.new(0, 12, 1, -14), BackgroundColor3 = T.Panel2, BorderSizePixel = 0}); Corner(xpBack, 3)
+	local xpFill = New("Frame", {Parent = xpBack, Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Accent, BorderSizePixel = 0}); Corner(xpFill, 3)
+	local statsL = Label(card, "", UDim2.new(1, -16, 0, 18), UDim2.new(0, 12, 0, 50), 12, {TextColor3 = T.Dim})
+
+	local function updateCard()
+		local p = ctx.Profile
+		if not p then return end
+		levelL.Text = "LV " .. p.Level .. (p.Passes and p.Passes.VIP and "   [VIP]" or "")
+		coinsL.Text = fmtNum(p.Coins) .. " COINS"
+		statsL.Text = string.format("K %d  D %d  W %d", p.Kills, p.Deaths, p.Wins)
+		local start, nxt = ((p.Level - 1) ^ 2) * 100, (p.Level ^ 2) * 100
+		xpFill.Size = UDim2.fromScale(math.clamp((p.XP - start) / (nxt - start), 0, 1), 1)
+	end
+
+	local nav = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(520, 52), Position = UDim2.new(0.5, -260, 1, -76), BackgroundTransparency = 1})
+	New("UIListLayout", {Parent = nav, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center})
+	Label(lobby, "SHIFT sprint   C slide   Walk around the lobby while you wait!   M menu", UDim2.new(1, 0, 0, 18), UDim2.new(0, 0, 1, -20), 12, {TextXAlignment = CENTER, TextColor3 = T.Dim})
+
+	----------------------------------------------------------------------------------
+	-- Menu window
+	local menu = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(920, 580), Position = UDim2.new(0.5, -460, 0.5, -290), BackgroundColor3 = T.Bg, Visible = false, ZIndex = 10})
+	Corner(menu, 12); Stroke(menu, T.Accent, 2)
+	local tabBar = New("Frame", {Parent = menu, BackgroundTransparency = 1, Size = UDim2.new(1, -70, 0, 40), Position = UDim2.fromOffset(12, 8)})
+	New("UIListLayout", {Parent = tabBar, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6)})
+	local content = New("Frame", {Parent = menu, BackgroundTransparency = 1, Size = UDim2.new(1, -24, 1, -64), Position = UDim2.fromOffset(12, 54)})
+
+	local currentTab, inspect, previewConn = "Loadout", "AR", nil
+	local render
+
+	local function act(...)
+		local ok, r = pcall(function(...) return Remotes.Shop:InvokeServer(...) end, ...)
+		if not ok or not r then return nil end
+		if r.profile then ctx.SetProfile(r.profile) end
+		if r.msg and r.msg ~= "" then self.Toast(r.msg, r.ok) end
+		if r.ok then ctx.Audio.Play("Click") end
+		return r
+	end
+
+	local function statBar(parent, y, label, frac)
+		Label(parent, label, UDim2.fromOffset(90, 16), UDim2.new(0, 12, 0, y), 12, {TextColor3 = T.Dim})
+		local back = New("Frame", {Parent = parent, Size = UDim2.new(1, -120, 0, 8), Position = UDim2.new(0, 104, 0, y + 4), BackgroundColor3 = T.Panel2, BorderSizePixel = 0}); Corner(back, 4)
+		New("Frame", {Parent = back, Size = UDim2.fromScale(math.clamp(frac, 0.03, 1), 1), BackgroundColor3 = T.Accent, BorderSizePixel = 0}).Name = "Fill"
+		Corner(back.Fill, 4)
+	end
+
+	local function renderLoadout()
+		local p = ctx.Profile
+		if not p then Label(content, "Loading profile...", UDim2.fromScale(1, 1), nil, 20, {TextXAlignment = CENTER}) return end
+		local lo = p.Loadouts[p.Selected]
+		local def = Config.Weapons[inspect]
+
+		-- left: slots + weapons
+		local left = New("Frame", {Parent = content, BackgroundColor3 = T.Panel, Size = UDim2.new(0, 220, 1, 0)}); Corner(left, 8)
+		Label(left, "LOADOUT SLOT", UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 6), 12, {TextColor3 = T.Dim})
+		for i = 1, p.MaxSlots do
+			Button(left, tostring(i), UDim2.fromOffset(36, 28), UDim2.fromOffset(8 + (i - 1) * 40, 26), function() act("SetSlot", i) end, i == p.Selected and T.Accent or T.Panel2).TextColor3 = i == p.Selected and Color3.new(0, 0, 0) or T.Text
+		end
+		if p.MaxSlots < Config.MaxSlotsExtra then
+			Label(left, "More slots in PASSES", UDim2.new(1, -16, 0, 14), UDim2.fromOffset(8, 56), 11, {TextColor3 = T.Dim})
+		end
+		local list = New("ScrollingFrame", {Parent = left, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 1, -80), Position = UDim2.fromOffset(4, 74), ScrollBarThickness = 3,
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0})
+		New("UIListLayout", {Parent = list, Padding = UDim.new(0, 4)})
+		for _, id in Config.WeaponOrder do
+			local w = Config.Weapons[id]
+			local owned = p.OwnedWeapons[id]
+			local equipped = lo[w.Slot] == id
+			local status = equipped and "EQUIPPED" or (owned and "OWNED" or fmtNum(w.Price) .. "c")
+			local b = Button(list, "", UDim2.new(1, -6, 0, 44), nil, function() inspect = id; render() end, id == inspect and C3(60, 66, 94) or T.Panel2)
+			Label(b, w.Name, UDim2.new(1, -12, 0, 22), UDim2.fromOffset(8, 3), 13, {TextXAlignment = LEFT})
+			Label(b, w.Slot:upper() .. "  -  " .. status, UDim2.new(1, -12, 0, 16), UDim2.fromOffset(8, 24), 11, {TextColor3 = equipped and T.Good or (owned and T.Dim or C3(255, 220, 100))})
+		end
+
+		-- middle: preview, stats, buy/equip
+		local mid = New("Frame", {Parent = content, BackgroundColor3 = T.Panel, Size = UDim2.new(0, 360, 1, 0), Position = UDim2.fromOffset(228, 0)}); Corner(mid, 8)
+		local attach = p.Attach[inspect] or {}
+		local skinId = p.Skins[inspect] or "Default"
+		if not Config.OwnsSkin(p, skinId) then skinId = "Default" end
+		local vp = New("ViewportFrame", {Parent = mid, Size = UDim2.new(1, -16, 0, 200), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = T.Bg, Ambient = C3(160, 160, 170), LightColor = C3(255, 255, 255)})
+		Corner(vp, 8)
+		local vcam = New("Camera", {Parent = vp, FieldOfView = 38, CFrame = CFrame.lookAt(Vector3.new(0, 0.9, 7.5), Vector3.zero)})
+		vp.CurrentCamera = vcam
+		local gun = GunBuilder.Build(inspect, skinId, attach, true)
+		gun.Parent = vp
+		previewConn = RunService.RenderStepped:Connect(function() gun:PivotTo(CFrame.Angles(0, os.clock() * 0.9, 0) * CFrame.Angles(0.15, 0, 0)) end)
+
+		Label(mid, def.Name, UDim2.new(1, -16, 0, 24), UDim2.fromOffset(12, 212), 18, {TextColor3 = T.Accent})
+		Label(mid, def.Desc, UDim2.new(1, -16, 0, 16), UDim2.fromOffset(12, 236), 12, {TextColor3 = T.Dim})
+		local s = Config.GetStats(inspect, attach)
+		statBar(mid, 262, "DAMAGE", s.Damage * s.Pellets / 120)
+		statBar(mid, 282, "FIRE RATE", s.RPM / 900)
+		statBar(mid, 302, "RANGE", s.Range / 800)
+		statBar(mid, 322, "MAGAZINE", s.Mag / 40)
+		statBar(mid, 342, "HANDLING", (3.6 - s.Reload) / 3 + 0.1)
+		statBar(mid, 362, "CONTROL", 1 - s.Recoil / 6.5)
+		local owned = p.OwnedWeapons[inspect]
+		local equipped = lo[def.Slot] == inspect
+		if not owned then
+			Button(mid, "BUY  -  " .. fmtNum(def.Price) .. " COINS", UDim2.new(1, -24, 0, 36), UDim2.new(0, 12, 1, -48), function() act("BuyWeapon", inspect) end, T.Accent).TextColor3 = Color3.new(0, 0, 0)
+		elseif equipped then
+			Button(mid, "EQUIPPED IN SLOT " .. p.Selected, UDim2.new(1, -24, 0, 36), UDim2.new(0, 12, 1, -48), nil, T.Panel2).TextColor3 = T.Good
+		else
+			Button(mid, "EQUIP AS " .. def.Slot:upper(), UDim2.new(1, -24, 0, 36), UDim2.new(0, 12, 1, -48), function() act("SetWeapon", inspect) end, T.Good).TextColor3 = Color3.new(0, 0, 0)
+		end
+
+		-- right: attachments + skins
+		local right = New("ScrollingFrame", {Parent = content, BackgroundColor3 = T.Panel, Size = UDim2.new(1, -596, 1, 0), Position = UDim2.fromOffset(596, 0),
+			ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0}); Corner(right, 8)
+		New("UIListLayout", {Parent = right, Padding = UDim.new(0, 4)})
+		New("UIPadding", {Parent = right, PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 6)})
+		local function row(text, sub, col, cb)
+			local b = Button(right, "", UDim2.new(1, 0, 0, 32), nil, cb, T.Panel2)
+			Label(b, text, UDim2.new(0.62, 0, 1, 0), UDim2.fromOffset(8, 0), 13, {TextColor3 = col or T.Text})
+			Label(b, sub, UDim2.new(0.38, -8, 1, 0), UDim2.new(0.62, 0, 0, 0), 12, {TextXAlignment = RIGHT, TextColor3 = T.Dim})
+		end
+		for _, cat in def.Categories do
+			Label(right, cat:upper(), UDim2.new(1, 0, 0, 20), nil, 12, {TextColor3 = T.Accent})
+			row("None", attach[cat] == nil and "EQUIPPED" or "", T.Text, function() act("SetAttach", inspect, cat, "None") end)
+			for _, aid in Config.AttachOrder do
+				local a = Config.Attachments[aid]
+				if a.Cat == cat then
+					local isOwned = p.OwnedAttach[aid]
+					local sub = attach[cat] == aid and "EQUIPPED" or (isOwned and "OWNED" or fmtNum(a.Price) .. "c")
+					row(a.Name, sub, attach[cat] == aid and T.Good or T.Text, function()
+						if not isOwned then
+							local r = act("BuyAttach", aid)
+							if not (r and r.ok) then return end
+						end
+						act("SetAttach", inspect, cat, aid)
+					end)
+				end
+			end
+		end
+		Label(right, "SKINS", UDim2.new(1, 0, 0, 20), nil, 12, {TextColor3 = T.Accent})
+		for _, sid in Config.SkinOrder do
+			local sk = Config.Skins[sid]
+			local isOwned = Config.OwnsSkin(p, sid)
+			local sub = (p.Skins[inspect] or "Default") == sid and "EQUIPPED" or (isOwned and "OWNED" or (sk.Premium and "PREMIUM" or (sk.VIP and "VIP" or fmtNum(sk.Price) .. "c")))
+			row(sk.Name, sub, Config.RarityColors[sk.Rarity], function()
+				if isOwned then act("SetSkin", inspect, sid)
+				elseif sk.Premium then act("PromptPass", "PremiumSkins")
+				elseif sk.VIP then act("PromptPass", "VIP")
+				else
+					local r = act("BuySkin", sid)
+					if r and r.ok then act("SetSkin", inspect, sid) end
+				end
+			end)
+		end
+	end
+
+	local function renderShop()
+		local p = ctx.Profile
+		if not p then return end
+		local scroll = New("ScrollingFrame", {Parent = content, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScrollBarThickness = 4, BorderSizePixel = 0,
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y})
+		New("UIGridLayout", {Parent = scroll, CellSize = UDim2.fromOffset(208, 150), CellPadding = UDim2.fromOffset(8, 8)})
+		for _, sid in Config.SkinOrder do
+			local sk = Config.Skins[sid]
+			local isOwned = Config.OwnsSkin(p, sid)
+			local f = New("Frame", {Parent = scroll, BackgroundColor3 = T.Panel}); Corner(f, 8); Stroke(f, Config.RarityColors[sk.Rarity], 1)
+			for i, col in {sk.Main, sk.Accent, sk.Dark} do
+				New("Frame", {Parent = f, Size = UDim2.new(0.333, -8, 0, 46), Position = UDim2.new((i - 1) * 0.333, 6, 0, 8), BackgroundColor3 = col, BorderSizePixel = 0}).Name = "S" .. i
+				Corner(f["S" .. i], 6)
+			end
+			Label(f, sk.Name, UDim2.new(1, -12, 0, 20), UDim2.fromOffset(8, 62), 14)
+			Label(f, sk.Rarity:upper(), UDim2.new(1, -12, 0, 14), UDim2.fromOffset(8, 82), 11, {TextColor3 = Config.RarityColors[sk.Rarity]})
+			local txt = isOwned and "OWNED" or (sk.Premium and "PREMIUM PASS" or (sk.VIP and "VIP PASS" or "BUY  " .. fmtNum(sk.Price) .. "c"))
+			local b = Button(f, txt, UDim2.new(1, -16, 0, 28), UDim2.new(0, 8, 1, -36), function()
+				if isOwned then self.Toast("Equip skins from the LOADOUT tab", nil)
+				elseif sk.Premium then act("PromptPass", "PremiumSkins")
+				elseif sk.VIP then act("PromptPass", "VIP")
+				else act("BuySkin", sid) end
+			end, isOwned and T.Panel2 or T.Accent)
+			b.TextColor3 = isOwned and T.Good or Color3.new(0, 0, 0)
+		end
+	end
+
+	local function renderPasses()
+		local p = ctx.Profile
+		if not p then return end
+		local scroll = New("ScrollingFrame", {Parent = content, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScrollBarThickness = 4, BorderSizePixel = 0,
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y})
+		New("UIListLayout", {Parent = scroll, Padding = UDim.new(0, 8)})
+		Label(scroll, "GAMEPASSES", UDim2.new(1, 0, 0, 22), nil, 16, {TextColor3 = T.Accent})
+		for _, key in Config.PassOrder do
+			local def = Config.Gamepasses[key]
+			local owned = p.Passes and p.Passes[key]
+			local f = New("Frame", {Parent = scroll, Size = UDim2.new(1, -10, 0, 70), BackgroundColor3 = T.Panel}); Corner(f, 8)
+			Label(f, def.Name, UDim2.new(1, -220, 0, 26), UDim2.fromOffset(14, 8), 18)
+			Label(f, def.Desc, UDim2.new(1, -220, 0, 30), UDim2.fromOffset(14, 34), 12, {TextColor3 = T.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+			local b = Button(f, owned and "OWNED" or ("BUY  R$ " .. def.Robux), UDim2.fromOffset(180, 40), UDim2.new(1, -196, 0.5, -20), function() if not owned then act("PromptPass", key) end end, owned and T.Panel2 or T.Accent)
+			b.TextColor3 = owned and T.Good or Color3.new(0, 0, 0)
+		end
+		Label(scroll, "COIN PACKS", UDim2.new(1, 0, 0, 22), nil, 16, {TextColor3 = T.Accent})
+		local packs = New("Frame", {Parent = scroll, Size = UDim2.new(1, -10, 0, 90), BackgroundTransparency = 1})
+		New("UIListLayout", {Parent = packs, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8)})
+		for i, prod in Config.Products do
+			local f = New("Frame", {Parent = packs, Size = UDim2.new(0.333, -6, 1, 0), BackgroundColor3 = T.Panel}); Corner(f, 8)
+			Label(f, prod.Name, UDim2.new(1, -12, 0, 24), UDim2.fromOffset(10, 8), 16, {TextColor3 = C3(255, 220, 100)})
+			Button(f, "BUY  R$ " .. prod.Robux, UDim2.new(1, -20, 0, 34), UDim2.new(0, 10, 1, -44), function() act("PromptProduct", i) end, T.Accent).TextColor3 = Color3.new(0, 0, 0)
+		end
+	end
+
+	local function renderSettings()
+		local s = ctx.Settings
+		local rows = {
+			{"Music volume", "Music", 0.1, 0, 1, function(v) ctx.Audio.SetMusic(v) end},
+			{"SFX volume", "SFX", 0.1, 0, 1, function(v) ctx.Audio.SetSFX(v) end},
+			{"Mouse sensitivity", "Sens", 0.1, 0.2, 2, function() end},
+			{"Field of view", "FOV", 5, 60, 100, function() end},
+		}
+		local y = 10
+		for _, r in rows do
+			local f = New("Frame", {Parent = content, Size = UDim2.new(1, 0, 0, 56), Position = UDim2.fromOffset(0, y), BackgroundColor3 = T.Panel}); Corner(f, 8)
+			Label(f, r[1], UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(16, 0), 16)
+			local val = Label(f, "", UDim2.fromOffset(90, 56), UDim2.new(1, -190, 0, 0), 16, {TextXAlignment = CENTER, TextColor3 = T.Accent})
+			local function show() val.Text = string.format(r[2] == "FOV" and "%d" or "%.1f", s[r[2]]) end
+			local function step(d) s[r[2]] = math.clamp(math.floor((s[r[2]] + d) / r[3] + 0.5) * r[3], r[4], r[5]); r[6](s[r[2]]); show() end
+			Button(f, "-", UDim2.fromOffset(36, 32), UDim2.new(1, -234, 0.5, -16), function() step(-r[3]) end)
+			Button(f, "+", UDim2.fromOffset(36, 32), UDim2.new(1, -52, 0.5, -16), function() step(r[3]) end)
+			show()
+			y += 64
+		end
+		Label(content, "Controls:  WASD move   SHIFT sprint   C slide / crouch   LMB fire   RMB aim   R reload   1 / 2 / Q switch   TAB scoreboard",
+			UDim2.new(1, 0, 0, 40), UDim2.fromOffset(0, y + 10), 13, {TextColor3 = T.Dim, TextWrapped = true})
+	end
+
+	local tabs = {Loadout = renderLoadout, Shop = renderShop, Passes = renderPasses, Settings = renderSettings}
+	local order = {"Loadout", "Shop", "Passes", "Settings"}
+	local tabButtons = {}
+	render = function()
+		if not menu.Visible then return end
+		if previewConn then previewConn:Disconnect(); previewConn = nil end
+		clear(content)
+		for n, b in tabButtons do
+			b.BackgroundColor3 = n == currentTab and T.Accent or T.Panel2
+			b.TextColor3 = n == currentTab and Color3.new(0, 0, 0) or T.Text
+		end
+		tabs[currentTab]()
+	end
+	for _, n in order do
+		tabButtons[n] = Button(tabBar, n:upper(), UDim2.fromOffset(130, 36), nil, function() currentTab = n; render() end)
+	end
+	function self.Open(tab) currentTab = tab or currentTab; menu.Visible = true; render() end
+	function self.Close()
+		menu.Visible = false
+		if previewConn then previewConn:Disconnect(); previewConn = nil end
+	end
+	Button(menu, "X", UDim2.fromOffset(34, 34), UDim2.new(1, -46, 0, 10), self.Close, T.Bad)
+	for _, n in order do
+		Button(nav, n:upper(), UDim2.fromOffset(120, 44), nil, function() if menu.Visible and currentTab == n then self.Close() else self.Open(n) end end, T.Panel).TextSize = 15
+	end
+	UIS.InputBegan:Connect(function(i, gp)
+		if gp or not lobby.Visible then return end
+		if i.KeyCode == Enum.KeyCode.M then if menu.Visible then self.Close() else self.Open() end end
+	end)
+
+	ctx.Events.Profile.Event:Connect(function() updateCard(); render() end)
+
+	----------------------------------------------------------------------------------
+	-- Map vote
+	local voteFrame = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(780, 262), Position = UDim2.new(0.5, -390, 0, 88), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false, ZIndex = 20})
+	Corner(voteFrame, 12); Stroke(voteFrame, T.Accent, 2)
+	Label(voteFrame, "MAP VOTE  -  click the map you want to play!", UDim2.new(1, 0, 0, 34), UDim2.fromOffset(18, 8), 22, {TextColor3 = T.Accent})
+	local voteCards, myVote, builtFor = {}, nil, nil
+	local function buildVote(optsJson)
+		for _, c in voteCards do c:Destroy() end
+		voteCards = {}
+		builtFor = optsJson
+		myVote = nil
+		local ok, opts = pcall(HttpService.JSONDecode, HttpService, optsJson)
+		if not ok then return end
+		for i, id in opts do
+			local m = mapById[id]
+			local c = Button(voteFrame, "", UDim2.fromOffset(242, 200), UDim2.fromOffset(14 + (i - 1) * 255, 52), function() myVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
+			c:SetAttribute("MapId", id)
+			Label(c, m.Name, UDim2.new(1, -16, 0, 28), UDim2.fromOffset(10, 8), 18)
+			Label(c, m.Desc, UDim2.new(1, -20, 0, 70), UDim2.fromOffset(10, 40), 13, {TextColor3 = T.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+			Label(c, "0 votes", UDim2.new(1, -16, 0, 24), UDim2.new(0, 10, 1, -30), 14, {TextColor3 = T.Accent}).Name = "Count"
+			table.insert(voteCards, c)
+		end
+	end
+
+	-- Results
+	local results = New("Frame", {Parent = gui, Size = UDim2.fromOffset(520, 380), Position = UDim2.new(0.5, -260, 0.5, -190), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false})
+	Corner(results, 12); Stroke(results, T.Accent, 2)
+	local resTitle = Label(results, "MATCH OVER", UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 8), 28, {TextXAlignment = CENTER, TextColor3 = T.Accent})
+	local resList = New("Frame", {Parent = results, Size = UDim2.new(1, -32, 1, -70), Position = UDim2.fromOffset(16, 58), BackgroundTransparency = 1})
+	New("UIListLayout", {Parent = resList, Padding = UDim.new(0, 4)})
+	Remotes.Results.OnClientEvent:Connect(function(rows)
+		clear(resList)
+		New("UIListLayout", {Parent = resList, Padding = UDim.new(0, 4)})
+		resTitle.Text = rows[1] and ("WINNER: " .. rows[1].Name) or "MATCH OVER"
+		for i, r in rows do
+			if i > 8 then break end
+			local f = New("Frame", {Parent = resList, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = r.Name == player.Name and T.Panel2 or T.Panel}); Corner(f, 6)
+			Label(f, i .. ".  " .. r.Name, UDim2.new(0.6, 0, 1, 0), UDim2.fromOffset(10, 0), 15)
+			Label(f, r.Kills .. " kills", UDim2.new(0.2, 0, 1, 0), UDim2.new(0.6, 0, 0, 0), 14, {TextColor3 = T.Good})
+			Label(f, r.Deaths .. " deaths", UDim2.new(0.2, 0, 1, 0), UDim2.new(0.8, 0, 0, 0), 14, {TextColor3 = T.Bad})
+		end
+	end)
+
+	----------------------------------------------------------------------------------
+	-- Mode switching + per-frame updates
+	function self.ApplyCamera()
+		if player:GetAttribute("InMatch") == true then
+			if St.ThirdPerson then
+				player.CameraMinZoomDistance = 9; player.CameraMaxZoomDistance = 9
+				player.CameraMode = Enum.CameraMode.Classic
+			else
+				player.CameraMinZoomDistance = 0.5; player.CameraMaxZoomDistance = 128
+				player.CameraMode = Enum.CameraMode.LockFirstPerson
+			end
+			UIS.MouseIconEnabled = false
+		else
+			player.CameraMinZoomDistance = 0.5; player.CameraMaxZoomDistance = 40
+			player.CameraMode = Enum.CameraMode.Classic
+			UIS.MouseBehavior = Enum.MouseBehavior.Default
+			UIS.MouseIconEnabled = true
+		end
+	end
+	local function applyMode()
+		local inMatch = player:GetAttribute("InMatch") == true
+		hud.Visible = inMatch
+		lobby.Visible = not inMatch
+		if inMatch then
+			self.Close()
+		else
+			scope.Visible = false
+			UIS.MouseDeltaSensitivity = 1
+			St.ThirdPerson = false
+			lastKiller = nil
+		end
+		self.ApplyCamera()
+	end
+	player:GetAttributeChangedSignal("InMatch"):Connect(applyMode)
+	applyMode()
+
+	local accum, lastState = 0, nil
+	RunService.RenderStepped:Connect(function(dt)
+		if hud.Visible then
+			local cam = workspace.CurrentCamera
+			local px = St.CrossSpread * (cam.ViewportSize.Y / cam.FieldOfView)
+			local gap = math.clamp(px, 4, 90)
+			for _, l in lines do l.f.Position = UDim2.fromOffset(l.d[1] * (gap + 5), l.d[2] * (gap + 5)) end
+			cross.Visible = St.ADS < 0.6
+			reloadText.Visible = St.Reloading
+			local char = player.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local dead = not hum or hum.Health <= 0
+			death.Visible = dead
+			if dead then deathText.Text = lastKiller and ("ELIMINATED BY " .. lastKiller) or "ELIMINATED" end
+		end
+
+		accum += dt
+		if accum < 0.1 then return end
+		accum = 0
+		local s = RS:GetAttribute("State") or "Waiting"
+		if s ~= lastState then
+			if s == "Voting" then self.Toast("Map vote started! Pick a map.", true); ctx.Audio.Play("Click") end
+			lastState = s
+		end
+		local remain = math.max(0, (RS:GetAttribute("EndTime") or 0) - workspace:GetServerTimeNow())
+		local mapName = RS:GetAttribute("MapName") or ""
+		local main, sub = "", ""
+		if s == "Waiting" then main, sub = "WAITING FOR PLAYERS", "Need " .. Config.MinPlayers .. " player(s) to start"
+		elseif s == "Intermission" then main, sub = "NEXT MATCH IN " .. fmtTime(remain), "Customize your loadout while you wait"
+		elseif s == "Voting" then main, sub = "MAP VOTE  " .. math.ceil(remain), "Click a map to vote"
+		elseif s == "Loading" then main = "LOADING MAP..."
+		elseif s == "Starting" then main, sub = "GET READY", mapName
+		elseif s == "Match" then
+			local ls = player:FindFirstChild("leaderstats")
+			main = fmtTime(remain)
+			sub = mapName .. "  -  FIRST TO " .. Config.ScoreLimit .. "  -  YOU: " .. (ls and ls.Kills.Value or 0)
+		elseif s == "Results" then main, sub = "MATCH OVER", "Returning to lobby in " .. math.ceil(remain) end
+		topMain.Text, topSub.Text = main, sub
+
+		countdown.Visible = s == "Starting" and hud.Visible
+		if countdown.Visible then countdown.Text = tostring(math.ceil(remain)) end
+		results.Visible = s == "Results"
+
+		local showVote = s == "Voting" and lobby.Visible
+		voteFrame.Visible = showVote
+		if showVote then
+			local opts = RS:GetAttribute("VoteOptions") or "[]"
+			if opts ~= builtFor then buildVote(opts) end
+			local ok, tally = pcall(HttpService.JSONDecode, HttpService, RS:GetAttribute("Votes") or "{}")
+			if not ok then tally = {} end
+			for _, c in voteCards do
+				local id = c:GetAttribute("MapId")
+				local n = tally[id] or 0
+				c.Count.Text = n .. (n == 1 and " vote" or " votes")
+				c.BackgroundColor3 = id == myVote and C3(70, 76, 110) or T.Panel2
+			end
+		end
+	end)
+
+	if ctx.Profile then updateCard() end
+end
+
+return UI
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX20"><Properties><string name="Name">Weapons</string><ProtectedString name="Source"><![CDATA[-- Client weapon controller: viewmodel (gun + arms), input, ADS, recoil, tracers, optional third person (V).
+-- The server validates every shot; this only handles feel and visuals.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
+
+local Weapons = {}
+local HIDE = {"RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand"}
+
+function Weapons.Init(ctx)
+	local player = Players.LocalPlayer
+	local Remotes, Config, St = ctx.Remotes, ctx.Config, ctx.State
+	local GunBuilder = require(RS.Shared.GunBuilder)
+	local fx = Instance.new("Folder"); fx.Name = "FX"; fx.Parent = workspace
+	local function getCam() return workspace.CurrentCamera end
+
+	local loadout, cur = nil, 1
+	local firing, adsHeld, reloading = false, false, false
+	local nextFire, reloadStart, reloadTime, emptyClick = 0, 0, 1, 0
+	local recoilP, recoilY, kick, adsA, sprintA, switchA = 0, 0, 0, 0, 0, 0
+	local swayX, swayY, bobT = 0, 0, 0
+	local scoped = false
+	local hipCF = CFrame.new(0.95, -0.85, -1.6)
+	local sprintCF = CFrame.new(0.55, -1.0, -1.3) * CFrame.Angles(math.rad(-12), math.rad(40), math.rad(-8))
+
+	local function handColor()
+		local char = player.Character
+		local h = char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
+		return h and h.Color or Color3.fromRGB(234, 184, 146)
+	end
+
+	local function clearVM()
+		if loadout then for _, w in loadout do w.Model:Destroy() end end
+	end
+
+	local function pushAmmo()
+		local w = loadout and loadout[cur]
+		if w then ctx.UI.SetAmmo(w.Name, w.Mag, w.Reserve) else ctx.UI.SetAmmo(nil) end
+	end
+
+	local function showCurrent()
+		for i, w in loadout do if i ~= cur then w.Model.Parent = nil end end
+		St.SpeedMod = loadout[cur].Stats.SpeedMod
+		switchA = 1
+		scoped = false
+		ctx.UI.SetScope(false)
+		pushAmmo()
+	end
+
+	local function tracer(from, to)
+		local dist = (to - from).Magnitude
+		if dist < 1 then return end
+		local p = Instance.new("Part")
+		p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CastShadow = false
+		p.Material = Enum.Material.Neon; p.Color = Color3.fromRGB(255, 220, 120)
+		p.Size = Vector3.new(0.06, 0.06, dist)
+		p.CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -dist / 2)
+		p.Parent = fx
+		Debris:AddItem(p, 0.07)
+		local s = Instance.new("Part")
+		s.Anchored = true; s.CanCollide = false; s.CanQuery = false; s.CastShadow = false
+		s.Shape = Enum.PartType.Ball; s.Material = Enum.Material.Neon; s.Color = Color3.fromRGB(255, 200, 90)
+		s.Size = Vector3.one * 0.5; s.Position = to; s.Parent = fx
+		Debris:AddItem(s, 0.1)
+	end
+
+	local function flash(pos)
+		local p = Instance.new("Part")
+		p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CastShadow = false
+		p.Material = Enum.Material.Neon; p.Color = Color3.fromRGB(255, 210, 100)
+		p.Size = Vector3.new(0.35, 0.35, 0.12); p.CFrame = CFrame.new(pos) * getCam().CFrame.Rotation
+		p.Parent = fx
+		Debris:AddItem(p, 0.04)
+	end
+
+	local function tryReload()
+		local w = loadout and loadout[cur]
+		if w and not reloading and w.Mag < w.Stats.Mag and w.Reserve > 0 then Remotes.Reload:FireServer() end
+	end
+
+	local function switchTo(idx)
+		if not loadout or idx == cur or not loadout[idx] then return end
+		loadout[cur].Model.Parent = nil
+		cur = idx
+		reloading = false; St.Reloading = false
+		firing = false
+		nextFire = os.clock() + 0.3
+		Remotes.Switch:FireServer(idx)
+		showCurrent()
+		ctx.Audio.Play("Switch")
+	end
+
+	local function doFire(w)
+		local cam = getCam()
+		nextFire = os.clock() + 60 / w.Stats.RPM
+		w.Mag -= 1
+		local origin, dir = cam.CFrame.Position, cam.CFrame.LookVector
+		Remotes.Fire:FireServer(origin, dir, adsA > 0.5)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = {player.Character, fx, cam}
+		local r = workspace:Raycast(origin, dir * math.min(w.Stats.Range, 400), params)
+		local to = r and r.Position or origin + dir * math.min(w.Stats.Range, 300)
+		local from
+		if St.ThirdPerson then
+			local head = player.Character and player.Character:FindFirstChild("Head")
+			from = head and (head.Position + dir * 2.5 + Vector3.new(0, -0.4, 0)) or origin + dir * 3
+		else
+			from = (w.Model:GetPivot() * CFrame.new(w.MuzzleOffset)).Position
+		end
+		tracer(from, to)
+		if not w.Stats.Silent then flash(from) end
+		ctx.Audio.Play(w.Stats.Silent and "ShotSilenced" or "Shot")
+		recoilP += w.Stats.Recoil * 1.4 * (1 - adsA * 0.4) * (0.8 + math.random() * 0.4)
+		recoilY += (math.random() - 0.5) * w.Stats.Recoil * 0.9
+		kick = 1
+		if not w.Stats.Auto then firing = false end
+		pushAmmo()
+	end
+
+	-- server events ------------------------------------------------------------
+	Remotes.Equip.OnClientEvent:Connect(function(payload)
+		clearVM()
+		loadout = nil
+		firing, adsHeld, reloading, St.Reloading, St.Firing = false, false, false, false, false
+		St.SpeedMod = 0
+		getCam().FieldOfView = 70
+		ctx.UI.SetScope(false)
+		if not payload then pushAmmo() return end
+		loadout = {}
+		local skin = handColor()
+		for i, d in payload do
+			local def = Config.Weapons[d.Id]
+			local mz = def.Muzzle + (d.Attach.Barrel == "Suppressor" and Vector3.new(0, 0, -0.7) or Vector3.zero)
+			local model = GunBuilder.Build(d.Id, d.Skin, d.Attach, true)
+			GunBuilder.AddArms(model, d.Id, skin)
+			loadout[i] = {
+				Id = d.Id, Name = def.Name, Stats = Config.GetStats(d.Id, d.Attach), Mag = d.Mag, Reserve = d.Reserve,
+				Model = model, Optic = d.Attach.Optic, MuzzleOffset = mz,
+			}
+		end
+		cur = 1
+		showCurrent()
+	end)
+
+	Remotes.Ammo.OnClientEvent:Connect(function(idx, mag, reserve)
+		local w = loadout and loadout[idx]
+		if not w then return end
+		w.Mag, w.Reserve = mag, reserve
+		if idx == cur then
+			reloading = false; St.Reloading = false
+			pushAmmo()
+		end
+	end)
+
+	Remotes.ReloadStart.OnClientEvent:Connect(function(idx, t)
+		if idx ~= cur then return end
+		reloading = true; St.Reloading = true
+		reloadStart, reloadTime = os.clock(), t
+		pushAmmo()
+		ctx.Audio.Play("Reload")
+	end)
+
+	Remotes.Hit.OnClientEvent:Connect(function(head, killed)
+		ctx.UI.Hitmarker(head, killed)
+		ctx.Audio.Play(killed and "Kill" or (head and "Headshot" or "Hit"))
+	end)
+
+	Remotes.Tracer.OnClientEvent:Connect(function(shooter, from, to, silent)
+		if shooter == player then return end
+		tracer(from, to)
+		ctx.Audio.Play(silent and "ShotSilenced" or "Shot", from)
+	end)
+
+	-- input (mouse buttons always count in a match; there is nothing clickable on the HUD) -----------
+	UIS.InputBegan:Connect(function(i, gp)
+		if not loadout then return end
+		local isMouse = i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.MouseButton2
+		if gp and not (isMouse and player:GetAttribute("InMatch")) then return end
+		if i.UserInputType == Enum.UserInputType.MouseButton1 then firing = true
+		elseif i.UserInputType == Enum.UserInputType.MouseButton2 then adsHeld = true
+		elseif i.KeyCode == Enum.KeyCode.R then tryReload()
+		elseif i.KeyCode == Enum.KeyCode.One then switchTo(1)
+		elseif i.KeyCode == Enum.KeyCode.Two then switchTo(2)
+		elseif i.KeyCode == Enum.KeyCode.Q then switchTo(cur == 1 and 2 or 1)
+		elseif i.KeyCode == Enum.KeyCode.V then
+			St.ThirdPerson = not St.ThirdPerson
+			ctx.UI.ApplyCamera()
+		end
+	end)
+	UIS.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 then firing = false
+		elseif i.UserInputType == Enum.UserInputType.MouseButton2 then adsHeld = false end
+	end)
+	UIS.InputChanged:Connect(function(i, gp)
+		if not gp and loadout and i.UserInputType == Enum.UserInputType.MouseWheel then switchTo(cur == 1 and 2 or 1) end
+	end)
+
+	-- per-frame ----------------------------------------------------------------
+	local function step(dt)
+		local cam = getCam()
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local w = loadout and hum and hum.Health > 0 and loadout[cur] or nil
+		local third = St.ThirdPerson
+
+		if char and loadout then -- first person: hide own arms + world gun (viewmodel replaces them)
+			local mod = third and 0 or 1
+			for _, n in HIDE do
+				local p = char:FindFirstChild(n)
+				if p then p.LocalTransparencyModifier = mod end
+			end
+			local wg = char:FindFirstChild("WorldGun")
+			if wg then
+				for _, d in wg:GetDescendants() do
+					if d:IsA("BasePart") then d.LocalTransparencyModifier = mod end
+				end
+			end
+		end
+
+		if not w then
+			adsA = 0; St.ADS = 0; St.Firing = false
+			if scoped then scoped = false; ctx.UI.SetScope(false) end
+			if hum then hum.AutoRotate = true end
+			UIS.MouseDeltaSensitivity = ctx.Settings.Sens
+			return
+		end
+
+		if third then -- third person: lock the cursor and face the camera direction
+			UIS.MouseBehavior = Enum.MouseBehavior.LockCenter
+			hum.AutoRotate = false
+			if root and not St.Sliding then
+				local lv = cam.CFrame.LookVector
+				root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, math.atan2(-lv.X, -lv.Z), 0)
+			end
+		else
+			hum.AutoRotate = true
+		end
+
+		local speed = root and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude or 0
+		local now = os.clock()
+
+		-- recoil is a visual camera offset; shots use the recoiled camera direction
+		recoilP *= math.exp(-dt * 5); recoilY *= math.exp(-dt * 5)
+		cam.CFrame = cam.CFrame * CFrame.Angles(math.rad(recoilP), math.rad(recoilY), 0)
+
+		local wantADS = adsHeld and not St.Sprinting and not reloading
+		adsA += ((wantADS and 1 or 0) - adsA) * math.min(dt * 12, 1)
+		sprintA += ((St.Sprinting and 1 or 0) - sprintA) * math.min(dt * 10, 1)
+		switchA = math.max(0, switchA - dt * 4)
+		kick *= math.exp(-dt * 18)
+		St.ADS = adsA
+		St.Firing = firing
+
+		if firing and not reloading and switchA < 0.5 and now >= nextFire then
+			if w.Mag > 0 then
+				doFire(w)
+			else
+				if now > emptyClick then emptyClick = now + 0.4; ctx.Audio.Play("Empty"); tryReload() end
+				if not w.Stats.Auto then firing = false end
+			end
+		end
+
+		cam.FieldOfView = ctx.Settings.FOV + (w.Stats.ADSFov - ctx.Settings.FOV) * adsA
+		UIS.MouseDeltaSensitivity = ctx.Settings.Sens * (1 - adsA * (1 - w.Stats.ADSFov / ctx.Settings.FOV))
+		St.CrossSpread = ((adsA > 0.5) and w.Stats.ADSSpread or w.Stats.Spread) + speed * 0.04 + recoilP * 0.4
+
+		local wantScope = w.Id == "Sniper" and adsA > 0.92 and not third
+		if wantScope ~= scoped then scoped = wantScope; ctx.UI.SetScope(scoped) end
+		local wantParent = (scoped or third) and nil or cam
+		if w.Model.Parent ~= wantParent then w.Model.Parent = wantParent end
+
+		-- viewmodel
+		local md = UIS:GetMouseDelta()
+		swayX += (-md.X * 0.0025 - swayX) * math.min(dt * 10, 1)
+		swayY += (-md.Y * 0.0025 - swayY) * math.min(dt * 10, 1)
+		bobT += dt * math.clamp(speed, 0, 24) * 0.55
+		local def = Config.Weapons[w.Id]
+		local adsCF = CFrame.new(0, -(def.Sight + (w.Optic and 0.03 or 0)), -1.35)
+		local cf = hipCF:Lerp(adsCF, adsA):Lerp(sprintCF, sprintA * (1 - adsA))
+		local bobAmt = (1 - adsA * 0.85) * math.min(speed / 16, 1.3)
+		cf = cf * CFrame.new(math.sin(bobT) * 0.03 * bobAmt, math.abs(math.cos(bobT)) * 0.025 * bobAmt, 0)
+		cf = cf * CFrame.Angles(swayY, swayX, 0)
+		cf = cf * CFrame.new(0, 0.02 * kick, 0.14 * kick) * CFrame.Angles(math.rad(2.5 * kick), 0, 0)
+		if reloading then
+			local dip = math.sin(math.clamp((now - reloadStart) / reloadTime, 0, 1) * math.pi)
+			cf = cf * CFrame.new(0, -0.5 * dip, 0.1 * dip) * CFrame.Angles(math.rad(-25 * dip), 0, math.rad(18 * dip))
+		end
+		if switchA > 0 then cf = cf * CFrame.new(0, -switchA, 0.3 * switchA) * CFrame.Angles(math.rad(-40 * switchA), 0, 0) end
+		w.Model:PivotTo(cam.CFrame * cf)
+	end
+
+	local lastErr
+	RunService:BindToRenderStep("ArenaWeapons", Enum.RenderPriority.Camera.Value + 1, function(dt)
+		local ok, err = pcall(step, dt)
+		if not ok and err ~= lastErr then
+			lastErr = err
+			warn("[Weapons] " .. tostring(err))
+			ctx.UI.Toast("Weapon script error - check the Output window", false)
+		end
+	end)
+end
+
+return Weapons
+]]></ProtectedString></Properties></Item></Item></Item></Item></roblox>

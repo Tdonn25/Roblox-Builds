@@ -1,0 +1,451 @@
+-- Six procedurally generated maps (no assets required).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local V, C, M = Vector3.new, Color3.fromRGB, Enum.Material
+
+local MapBuilder = {}
+
+local function part(parent, size, cf, color, mat, props)
+	local p = Instance.new("Part")
+	p.Anchored = true; p.Size = size; p.CFrame = cf; p.Color = color
+	p.Material = mat or M.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in props or {} do p[k] = v end
+	p.Parent = parent
+	return p
+end
+
+local function kit(o, folder)
+	local k = {Spawns = {}}
+	function k.box(x, z, sx, sy, sz, color, mat, yaw, y0)
+		y0 = y0 or 0
+		return part(folder, V(sx, sy, sz), CFrame.new(o.X + x, o.Y + y0 + sy / 2, o.Z + z) * CFrame.Angles(0, yaw or 0, 0), color, mat)
+	end
+	-- plank ramp starting at (x,z) [height y0] and rising toward the direction of `yaw`
+	function k.ramp(x, z, width, run, rise, yaw, color, mat, y0)
+		local len = math.sqrt(run * run + rise * rise)
+		local ang = math.atan2(rise, run)
+		local cf = CFrame.new(o.X + x, o.Y + (y0 or 0), o.Z + z) * CFrame.Angles(0, yaw, 0) * CFrame.new(0, rise / 2, -run / 2) * CFrame.Angles(ang, 0, 0)
+		return part(folder, V(width, 1, len), cf, color, mat)
+	end
+	function k.neon(x, y, z, sx, sy, sz, color)
+		return part(folder, V(sx, sy, sz), CFrame.new(o.X + x, o.Y + y, o.Z + z), color, M.Neon, {CanCollide = false})
+	end
+	function k.cyl(x, z, h, d, color, mat, y0)
+		return part(folder, V(h, d, d), CFrame.new(o.X + x, o.Y + (y0 or 0) + h / 2, o.Z + z) * CFrame.Angles(0, 0, math.rad(90)), color, mat, {Shape = Enum.PartType.Cylinder})
+	end
+	function k.ball(x, y, z, d, color, mat, collide)
+		return part(folder, V(d, d, d), CFrame.new(o.X + x, o.Y + y, o.Z + z), color, mat, {Shape = Enum.PartType.Ball, CanCollide = collide ~= false})
+	end
+	function k.lamp(x, y, z, color, range, brightness)
+		local p = part(folder, V(1.2, 1.2, 1.2), CFrame.new(o.X + x, o.Y + y, o.Z + z), color, M.Neon, {Shape = Enum.PartType.Ball, CanCollide = false})
+		local l = Instance.new("PointLight")
+		l.Color = color; l.Range = range or 30; l.Brightness = brightness or 1.5; l.Parent = p
+		return p
+	end
+	function k.post(x, z, h, color)
+		k.cyl(x, z, h, 0.8, C(50, 54, 64), M.Metal)
+		k.lamp(x, h + 0.6, z, color or C(255, 220, 150), 38, 2)
+	end
+	function k.tree(x, z, s, trunk, leaf)
+		s = s or 1
+		k.cyl(x, z, 10 * s, 2 * s, trunk or C(100, 70, 40), M.Wood)
+		k.ball(x, 14 * s, z, 12 * s, leaf or C(60, 140, 60), M.Grass, false)
+		k.ball(x + 3 * s, 11 * s, z + 1, 8 * s, leaf or C(50, 125, 55), M.Grass, false)
+		k.ball(x - 3 * s, 12 * s, z - 2, 8 * s, leaf or C(70, 150, 65), M.Grass, false)
+	end
+	function k.pine(x, z, s)
+		s = s or 1
+		k.cyl(x, z, 4 * s, 1.6 * s, C(90, 62, 40), M.Wood)
+		local g = C(40, 98, 70)
+		k.box(x, z, 10 * s, 3 * s, 10 * s, g, M.Grass, 0, 3 * s)
+		k.box(x, z, 7.5 * s, 3 * s, 7.5 * s, g, M.Grass, 0, 6 * s)
+		k.box(x, z, 5 * s, 3 * s, 5 * s, g, M.Grass, 0, 9 * s)
+		k.box(x, z, 2.6 * s, 3 * s, 2.6 * s, C(240, 245, 250), M.Snow, 0, 12 * s)
+	end
+	function k.barrel(x, z, color)
+		k.cyl(x, z, 3.4, 2.4, color or C(190, 70, 40), M.Metal)
+		k.cyl(x, z, 0.4, 2.5, C(30, 30, 34), M.Metal, 1.5)
+	end
+	function k.arena(size, wallH, floorColor, floorMat, wallColor, wallMat)
+		if floorColor then part(folder, V(size, 2, size), CFrame.new(o.X, o.Y - 1, o.Z), floorColor, floorMat) end
+		local h = size / 2
+		k.box(0, -h - 1, size + 4, wallH, 2, wallColor, wallMat)
+		k.box(0, h + 1, size + 4, wallH, 2, wallColor, wallMat)
+		k.box(-h - 1, 0, 2, wallH, size + 4, wallColor, wallMat)
+		k.box(h + 1, 0, 2, wallH, size + 4, wallColor, wallMat)
+		part(folder, V(size + 4, 2, size + 4), CFrame.new(o.X, o.Y + wallH + 25, o.Z), wallColor, M.SmoothPlastic, {Transparency = 1})
+	end
+	function k.ringSpawns(radius, count, y)
+		for i = 1, count do
+			local a = (i / count) * math.pi * 2
+			table.insert(k.Spawns, V(o.X + math.cos(a) * radius, o.Y + (y or 3), o.Z + math.sin(a) * radius))
+		end
+	end
+	function k.nearSpawn(x, z, r)
+		for _, s in k.Spawns do
+			if (V(s.X - o.X, 0, s.Z - o.Z) - V(x, 0, z)).Magnitude < r then return true end
+		end
+		return false
+	end
+	return k
+end
+
+local builders = {}
+
+---------------------------------------------------------------------------------------
+builders.Dustyard = function(o, folder)
+	local k = kit(o, folder)
+	local adobe, wood, sandbag = C(184, 134, 92), C(140, 98, 62), C(196, 176, 130)
+	local rng = Random.new(7)
+	k.arena(240, 28, C(224, 190, 130), M.Sand, adobe, M.Brick)
+	k.ringSpawns(98, 12, 3)
+	part(folder, V(14, 0.2, 236), CFrame.new(o.X, o.Y + 0.1, o.Z), C(170, 140, 96), M.Ground)
+	part(folder, V(236, 0.2, 14), CFrame.new(o.X, o.Y + 0.1, o.Z), C(170, 140, 96), M.Ground)
+	-- central tower
+	k.box(0, 0, 26, 12, 26, adobe, M.Brick)
+	k.box(-12.5, 0, 1, 3, 24, adobe, M.Brick, 0, 12)
+	k.box(12.5, 0, 1, 3, 24, adobe, M.Brick, 0, 12)
+	k.ramp(0, 35, 10, 22, 12, 0, wood, M.WoodPlanks)
+	k.ramp(0, -35, 10, 22, 12, math.pi, wood, M.WoodPlanks)
+	for _, sx in {-1, 1} do for _, sz in {-1, 1} do k.lamp(sx * 11, 15.5, sz * 11, C(255, 190, 110), 40, 2) end end
+	-- corner watch towers
+	for _, sx in {-1, 1} do
+		for _, sz in {-1, 1} do
+			local cx, cz = sx * 100, sz * 100
+			for _, d in {{-6, -6}, {6, -6}, {-6, 6}, {6, 6}} do k.box(cx + d[1], cz + d[2], 1.5, 14, 1.5, wood, M.Wood) end
+			k.box(cx, cz, 16, 1, 16, wood, M.WoodPlanks, 0, 14)
+			for _, d in {{-8, -8}, {8, -8}, {-8, 8}, {8, 8}} do k.box(cx + d[1] * 0.95, cz + d[2] * 0.95, 1, 7, 1, wood, M.Wood, 0, 15) end
+			k.box(cx, cz, 19, 0.8, 19, adobe, M.Brick, 0, 22)
+			k.ramp(sx * 62, cz, 8, 30, 15, -math.asin(sx), wood, M.WoodPlanks)
+			k.lamp(cx, 20.5, cz, C(255, 200, 120), 35, 2)
+		end
+	end
+	-- cover walls + sandbag arcs
+	for _, z in {-60, 60} do for _, x in {-70, -35, 35, 70} do k.box(x, z, 14, 6, 2, adobe, M.Brick) end end
+	for _, x in {-60, 60} do for _, z in {-45, 0, 45} do k.box(x, z, 2, 6, 14, adobe, M.Brick) end end
+	for _, c in {{-45, -45}, {45, -45}, {-45, 45}, {45, 45}} do
+		for i = 0, 5 do
+			local a = i * 0.45
+			k.box(c[1] + math.cos(a) * 8, c[2] + math.sin(a) * 8, 6, 2.4, 2.4, sandbag, M.Fabric, -a)
+		end
+	end
+	-- crates, barrels, cacti
+	for _ = 1, 38 do
+		local x, z = rng:NextInteger(-105, 105), rng:NextInteger(-105, 105)
+		if V(x, 0, z).Magnitude > 28 and math.abs(x) > 9 and math.abs(z) > 9 and not k.nearSpawn(x, z, 14) then
+			local s = rng:NextInteger(5, 9)
+			local yaw = rng:NextNumber(0, math.pi)
+			k.box(x, z, s, s, s, wood, M.Wood, yaw)
+			if rng:NextNumber() > 0.7 then k.box(x, z, s * 0.8, s * 0.8, s * 0.8, wood, M.Wood, yaw + 0.3, s) end
+		end
+	end
+	for _ = 1, 22 do
+		local x, z = rng:NextInteger(-105, 105), rng:NextInteger(-105, 105)
+		if V(x, 0, z).Magnitude > 26 and math.abs(x) > 9 and math.abs(z) > 9 and not k.nearSpawn(x, z, 12) then
+			if rng:NextNumber() > 0.4 then
+				k.barrel(x, z, rng:NextNumber() > 0.5 and C(190, 70, 40) or C(200, 170, 50))
+				k.barrel(x + 2.8, z + 1, C(190, 70, 40))
+			else
+				local g = C(70, 130, 70)
+				k.cyl(x, z, 8, 1.8, g, M.Grass)
+				k.box(x + 1.3, z, 2.6, 0.9, 0.9, g, M.Grass, 0, 3.5)
+				k.cyl(x + 2.4, z, 3.5, 1.2, g, M.Grass, 3.5)
+				k.box(x - 1.3, z, 2.6, 0.9, 0.9, g, M.Grass, 0, 4.8)
+				k.cyl(x - 2.4, z, 3, 1.2, g, M.Grass, 4.8)
+			end
+		end
+	end
+	return k.Spawns
+end
+
+---------------------------------------------------------------------------------------
+builders.NeonComplex = function(o, folder)
+	local k = kit(o, folder)
+	local dark, panel = C(66, 72, 98), C(108, 116, 150)
+	local cyan, pink = C(0, 255, 255), C(255, 0, 200)
+	local rng = Random.new(13)
+	k.arena(200, 36, dark, M.Concrete, panel, M.Metal)
+	for _, s in {-1, 1} do
+		k.neon(0, 1, s * 99, 198, 0.6, 0.4, cyan); k.neon(s * 99, 1, 0, 0.4, 0.6, 198, pink)
+		k.neon(0, 30, s * 99, 198, 0.6, 0.4, pink); k.neon(s * 99, 30, 0, 0.4, 0.6, 198, cyan)
+		k.box(0, s * 88, 196, 2, 24, panel, M.Metal, 0, 12)
+		k.neon(0, 14.2, s * 76, 196, 0.4, 0.4, cyan)
+		for x = -80, 80, 40 do k.box(x, s * 88, 3, 12, 3, dark, M.Metal) end
+		for _, x in {-60, 60} do k.ramp(x, s * 40, 12, 36, 14, s == -1 and 0 or math.pi, panel, M.Metal) end
+		for x = -80, 80, 40 do k.lamp(x, 26, s * 95, x % 80 == 0 and cyan or pink, 75, 4) end
+	end
+	-- glowing floor grid
+	for x = -80, 80, 40 do k.neon(x, 0.06, 0, 0.3, 0.05, 196, C(0, 140, 160)); k.neon(0, 0.06, x, 196, 0.05, 0.3, C(160, 0, 120)) end
+	for _, gx in {-55, 0, 55} do for _, gz in {-55, 0, 55} do k.lamp(gx, 22, gz, (gx + gz) % 110 == 0 and cyan or pink, 65, 3.5) end end
+	-- reactor
+	k.box(0, 0, 18, 2, 18, panel, M.Metal)
+	local reactor = part(folder, V(26, 12, 12), CFrame.new(o.X, o.Y + 15, o.Z) * CFrame.Angles(0, 0, math.rad(90)), cyan, M.Neon, {Shape = Enum.PartType.Cylinder})
+	local rl = Instance.new("PointLight"); rl.Color = cyan; rl.Range = 70; rl.Brightness = 3; rl.Parent = reactor
+	for _, r in {4, 15, 26} do k.neon(0, r, 0, 0.1, 0.5, 0.1, pink); part(folder, V(0.8, 14, 14), CFrame.new(o.X, o.Y + r + 1, o.Z) * CFrame.Angles(0, 0, math.rad(90)), pink, M.Neon, {Shape = Enum.PartType.Cylinder, CanCollide = false}) end
+	-- spawns
+	for z = -60, 60, 20 do
+		table.insert(k.Spawns, V(o.X - 90, o.Y + 3, o.Z + z)); table.insert(k.Spawns, V(o.X + 90, o.Y + 3, o.Z + z))
+	end
+	for x = -60, 60, 30 do
+		table.insert(k.Spawns, V(o.X + x, o.Y + 15.5, o.Z - 88)); table.insert(k.Spawns, V(o.X + x, o.Y + 15.5, o.Z + 88))
+	end
+	-- cover, glass panels
+	for _ = 1, 30 do
+		local x, z = rng:NextInteger(-85, 85), rng:NextInteger(-85, 85)
+		if V(x, 0, z).Magnitude > 24 and math.abs(z) < 70 and not k.nearSpawn(x, z, 10) then
+			local s, h = rng:NextInteger(5, 9), rng:NextInteger(4, 8)
+			local c = rng:NextNumber() > 0.5 and cyan or pink
+			k.box(x, z, s, h, s, panel, M.Metal, rng:NextNumber(0, math.pi))
+			k.neon(x, h + 0.2, z, s * 0.7, 0.3, s * 0.7, c)
+			if rng:NextNumber() > 0.7 then k.lamp(x, h + 2, z, c, 28, 2) end
+		end
+	end
+	for _ = 1, 8 do
+		local x, z = rng:NextInteger(-70, 70), rng:NextInteger(-60, 60)
+		if V(x, 0, z).Magnitude > 26 and not k.nearSpawn(x, z, 12) then
+			k.box(x, z, 16, 8, 0.6, C(120, 200, 255), M.Glass, rng:NextInteger(0, 1) * math.pi / 2).Transparency = 0.5
+		end
+	end
+	return k.Spawns
+end
+
+---------------------------------------------------------------------------------------
+builders.FrostOutpost = function(o, folder)
+	local k = kit(o, folder)
+	local steel = C(70, 86, 104)
+	local rng = Random.new(21)
+	k.arena(260, 30, C(235, 242, 250), M.Snow, C(170, 200, 225), M.Ice)
+	k.ringSpawns(115, 12, 3)
+	part(folder, V(64, 0.4, 64), CFrame.new(o.X, o.Y + 0.2, o.Z), C(150, 205, 240), M.Ice)
+	-- sniper towers + bridge
+	for _, s in {-1, 1} do
+		for _, dx in {-9, 9} do for _, dz in {-9, 9} do k.box(s * 85 + dx, dz, 2, 18, 2, steel, M.Metal) end end
+		k.box(s * 85, 0, 22, 2, 22, steel, M.Metal, 0, 18)
+		k.ramp(s * 123, 0, 10, 28, 20, s == 1 and math.pi / 2 or -math.pi / 2, steel, M.DiamondPlate)
+		k.lamp(s * 85, 22, 0, C(255, 220, 150), 45, 2.5)
+	end
+	k.box(0, 0, 140, 1.5, 6, steel, M.DiamondPlate, 0, 18.5)
+	for x = -60, 60, 20 do k.lamp(x, 22.5, 3.3, C(255, 235, 170), 22, 1.5) end
+	-- campfire
+	k.lamp(0, 1.2, -58, C(255, 130, 40), 45, 3)
+	for a = 0, 2 do k.box(-0.0, -58, 3, 0.7, 0.7, C(90, 62, 40), M.Wood, a * 1.05, 0) end
+	-- containers
+	local cols = {C(200, 90, 40), C(50, 100, 170), C(170, 50, 50), C(60, 130, 80)}
+	for _ = 1, 22 do
+		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
+		if V(x, 0, z).Magnitude > 48 and math.abs(z) > 14 and not k.nearSpawn(x, z, 18) then
+			local turned = rng:NextInteger(0, 1) == 1
+			k.box(x, z, 24, 9, 10, cols[rng:NextInteger(1, #cols)], M.CorrodedMetal, turned and math.pi / 2 or 0)
+			if rng:NextNumber() > 0.5 then
+				if turned then k.ramp(x, z - 24, 8, 12, 9, math.pi, steel, M.DiamondPlate)
+				else k.ramp(x - 24, z, 8, 12, 9, -math.pi / 2, steel, M.DiamondPlate) end
+			end
+		end
+	end
+	-- rocks, ice spikes, pines, lamp posts
+	for _ = 1, 14 do
+		local x, z = rng:NextInteger(-115, 115), rng:NextInteger(-115, 115)
+		if V(x, 0, z).Magnitude > 40 and not k.nearSpawn(x, z, 12) then
+			k.box(x, z, rng:NextInteger(4, 8), rng:NextInteger(3, 6), rng:NextInteger(4, 8), C(90, 100, 110), M.Slate, rng:NextNumber(0, math.pi))
+		end
+	end
+	for _ = 1, 10 do
+		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
+		if V(x, 0, z).Magnitude > 38 and not k.nearSpawn(x, z, 12) then
+			k.box(x, z, 2.2, rng:NextInteger(6, 10), 2.2, C(170, 220, 255), M.Ice, rng:NextNumber(0, 1)).Transparency = 0.25
+		end
+	end
+	for _ = 1, 30 do
+		local x, z = rng:NextInteger(-122, 122), rng:NextInteger(-122, 122)
+		if V(x, 0, z).Magnitude > 40 and (math.abs(x) > 100 or math.abs(z) > 100) and not k.nearSpawn(x, z, 10) then k.pine(x, z, rng:NextNumber(0.9, 1.5)) end
+	end
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2
+		k.post(math.cos(a) * 92, math.sin(a) * 92, 12)
+	end
+	return k.Spawns
+end
+
+---------------------------------------------------------------------------------------
+builders.JungleTemple = function(o, folder)
+	local k = kit(o, folder)
+	local stone, moss = C(124, 130, 116), C(86, 118, 76)
+	local rng = Random.new(33)
+	k.arena(250, 26, C(72, 132, 62), M.Grass, stone, M.Slate)
+	k.ringSpawns(105, 12, 3)
+	-- stepped temple with ramps on north + south
+	k.box(0, 0, 60, 5, 60, stone, M.Slate)
+	k.box(0, 0, 42, 5, 42, stone, M.Slate, 0, 5)
+	k.box(0, 0, 24, 5, 24, moss, M.Slate, 0, 10)
+	for _, sgn in {-1, 1} do
+		local yaw = sgn == 1 and 0 or math.pi
+		k.ramp(0, sgn * 39, 8, 9, 5, yaw, moss, M.Slate)
+		k.ramp(0, sgn * 30, 8, 9, 5, yaw, moss, M.Slate, 5)
+		k.ramp(0, sgn * 21, 8, 9, 5, yaw, moss, M.Slate, 10)
+	end
+	-- temple crown
+	for _, sx in {-1, 1} do for _, sz in {-1, 1} do
+		k.cyl(sx * 10, sz * 10, 6, 2.4, stone, M.Slate, 15)
+		k.lamp(sx * 10, 22, sz * 10, C(255, 170, 60), 35, 2.5)
+	end end
+	local crystal = k.neon(0, 18.5, 0, 3, 5, 3, C(60, 255, 140)); crystal.CFrame = crystal.CFrame * CFrame.Angles(0.5, 0.7, 0.3)
+	local cl = Instance.new("PointLight"); cl.Color = C(60, 255, 140); cl.Range = 50; cl.Brightness = 3; cl.Parent = crystal
+	-- ring of broken pillars
+	for i = 1, 14 do
+		local a = i / 14 * math.pi * 2 + 0.2
+		local h = rng:NextInteger(6, 20)
+		k.cyl(math.cos(a) * 52, math.sin(a) * 52, h, 4, stone, M.Slate)
+		if h > 14 then k.box(math.cos(a) * 52, math.sin(a) * 52, 5, 1.2, 5, moss, M.Slate, 0, h) end
+	end
+	-- ruined walls
+	for _ = 1, 18 do
+		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
+		if V(x, 0, z).Magnitude > 62 and not k.nearSpawn(x, z, 14) then
+			k.box(x, z, rng:NextInteger(10, 18), rng:NextInteger(5, 9), 2, rng:NextNumber() > 0.5 and stone or moss, M.Slate, rng:NextNumber(0, math.pi))
+		end
+	end
+	-- trees, boulders, ferns
+	for _ = 1, 30 do
+		local x, z = rng:NextInteger(-118, 118), rng:NextInteger(-118, 118)
+		if V(x, 0, z).Magnitude > 62 and not k.nearSpawn(x, z, 12) then k.tree(x, z, rng:NextNumber(0.9, 1.4)) end
+	end
+	for _ = 1, 14 do
+		local x, z = rng:NextInteger(-115, 115), rng:NextInteger(-115, 115)
+		if V(x, 0, z).Magnitude > 38 and not k.nearSpawn(x, z, 10) then k.ball(x, 1.5, z, rng:NextInteger(4, 7), C(100, 106, 98), M.Slate) end
+	end
+	for _ = 1, 24 do
+		local x, z = rng:NextInteger(-118, 118), rng:NextInteger(-118, 118)
+		if V(x, 0, z).Magnitude > 34 then k.ball(x, 1, z, 3.5, C(50, 150, 60), M.Grass, false) end
+	end
+	return k.Spawns
+end
+
+---------------------------------------------------------------------------------------
+builders.Skyline = function(o, folder)
+	local k = kit(o, folder)
+	local concrete, dark, steel = C(92, 96, 110), C(40, 44, 56), C(120, 126, 140)
+	local cyan, warm, red = C(0, 230, 255), C(255, 200, 110), C(255, 50, 60)
+	local H = 36
+	local rng = Random.new(5)
+	local slots = {{-18, 6}, {18, -6}, {6, 18}, {-6, -18}}
+	for i = -1, 1 do
+		for j = -1, 1 do
+			local x, z = i * 80, j * 80
+			k.box(x, z, 56, H, 56, concrete, M.Concrete)
+			for _, sgn in {-1, 1} do
+				for _, off in {-16.5, 16.5} do
+					k.box(x + off, z + sgn * 27.5, 23, 3, 1, dark, M.Concrete, 0, H)
+					k.box(x + sgn * 27.5, z + off, 1, 3, 23, dark, M.Concrete, 0, H)
+				end
+				for y = 6, 30, 8 do
+					k.neon(x, y, z + sgn * 28.2, 46, 1.2, 0.3, rng:NextNumber() > 0.5 and cyan or warm)
+					k.neon(x + sgn * 28.2, y, z, 0.3, 1.2, 46, rng:NextNumber() > 0.5 and cyan or warm)
+				end
+			end
+			if i ~= 0 or j ~= 0 then
+				table.insert(k.Spawns, V(o.X + x + 12, o.Y + H + 3, o.Z + z + 12)); table.insert(k.Spawns, V(o.X + x - 12, o.Y + H + 3, o.Z + z - 12))
+				local a, b = slots[rng:NextInteger(1, 4)], slots[rng:NextInteger(1, 4)]
+				k.box(x + a[1], z + a[2], 7, 3.5, 5, steel, M.Metal, 0, H)
+				k.cyl(x + b[1], z + b[2], 6, 7, C(150, 110, 80), M.Wood, H + 3)
+				k.box(x + b[1], z + b[2], 1, 3, 1, dark, M.Metal, 0, H)
+				k.box(x + b[1] + 3, z + b[2], 1, 3, 1, dark, M.Metal, 0, H)
+				k.box(x - b[1] * 0.2, z + 20, 0.6, 12, 0.6, dark, M.Metal, 0, H)
+				k.lamp(x - b[1] * 0.2, H + 12.5, z + 20, red, 30, 1.5)
+			end
+			k.lamp(x, H + 6, z, C(255, 225, 160), 50, 1.5)
+		end
+	end
+	-- center annex with ramps
+	k.box(0, 0, 20, 8, 20, dark, M.Metal, 0, H)
+	k.ramp(0, 24, 8, 14, 8, 0, steel, M.DiamondPlate, H)
+	k.ramp(0, -24, 8, 14, 8, math.pi, steel, M.DiamondPlate, H)
+	for _, p in {{15, 15}, {-15, 15}, {15, -15}, {-15, -15}} do table.insert(k.Spawns, V(o.X + p[1], o.Y + H + 3, o.Z + p[2])) end
+	-- bridges between roofs
+	for i = -1, 1 do
+		for j = -1, 1 do
+			if i < 1 then
+				k.box(i * 80 + 40, j * 80, 24, 1, 8, steel, M.DiamondPlate, 0, H - 1)
+				k.neon(i * 80 + 40, H + 0.3, j * 80 - 4, 24, 0.3, 0.3, cyan); k.neon(i * 80 + 40, H + 0.3, j * 80 + 4, 24, 0.3, 0.3, cyan)
+			end
+			if j < 1 then
+				k.box(i * 80, j * 80 + 40, 8, 1, 24, steel, M.DiamondPlate, 0, H - 1)
+				k.neon(i * 80 - 4, H + 0.3, j * 80 + 40, 0.3, 0.3, 24, cyan); k.neon(i * 80 + 4, H + 0.3, j * 80 + 40, 0.3, 0.3, 24, cyan)
+			end
+		end
+	end
+	-- backdrop skyscrapers
+	for n = 1, 22 do
+		local a = n / 22 * math.pi * 2
+		local w, h = rng:NextInteger(26, 44), rng:NextInteger(70, 150)
+		local x, z = math.cos(a) * 215, math.sin(a) * 215
+		k.box(x, z, w, h, w, concrete, M.Concrete, -a)
+		for y = 10, h - 4, 12 do k.neon(x - math.cos(a) * (w / 2 + 0.2), y, z - math.sin(a) * (w / 2 + 0.2), 1, 1.5, w * 0.8, rng:NextNumber() > 0.5 and cyan or warm).CFrame = CFrame.new(o.X + x - math.cos(a) * (w / 2 + 0.2), o.Y + y, o.Z + z - math.sin(a) * (w / 2 + 0.2)) * CFrame.Angles(0, -a, 0) end
+	end
+	return k.Spawns, o.Y + 10 -- fall below the rooftops and you're out
+end
+
+---------------------------------------------------------------------------------------
+builders.Foundry = function(o, folder)
+	local k = kit(o, folder)
+	local steel, rust, lavaC = C(86, 90, 100), C(120, 70, 50), C(255, 100, 25)
+	local rng = Random.new(44)
+	k.arena(240, 30, nil, nil, C(66, 54, 50), M.CorrodedMetal)
+	part(folder, V(240, 2, 106), CFrame.new(o.X, o.Y - 1, o.Z + 67), steel, M.DiamondPlate)
+	part(folder, V(240, 2, 106), CFrame.new(o.X, o.Y - 1, o.Z - 67), steel, M.DiamondPlate)
+	part(folder, V(240, 1, 28), CFrame.new(o.X, o.Y - 4, o.Z), C(60, 20, 10), M.Slate)
+	local lava = part(folder, V(240, 2, 28), CFrame.new(o.X, o.Y - 1.5, o.Z), lavaC, M.Neon)
+	lava.Touched:Connect(function(hit)
+		local h = hit.Parent and hit.Parent:FindFirstChildOfClass("Humanoid")
+		if h then h.Health = 0 end
+	end)
+	for x = -100, 100, 50 do k.lamp(x, 3, 0, lavaC, 55, 3) end
+	-- bridges
+	for _, x in {-70, 0, 70} do
+		k.box(x, 0, 12, 1, 34, steel, M.DiamondPlate, 0, -0.5)
+		for _, s in {-1, 1} do k.neon(x + s * 5.8, 0.8, 0, 0.3, 0.3, 34, C(255, 190, 40)) end
+	end
+	-- catwalks
+	for _, sx in {-1, 1} do
+		for _, zc in {-70, 70} do
+			k.box(sx * 95, zc, 30, 1.5, 40, steel, M.DiamondPlate, 0, 11)
+			for _, d in {{-13, -17}, {13, -17}, {-13, 17}, {13, 17}} do k.box(sx * 95 + d[1], zc + d[2], 1.5, 11, 1.5, rust, M.Metal) end
+			k.ramp(sx * 58, zc, 8, 22, 12.5, -math.asin(sx), steel, M.DiamondPlate)
+			k.lamp(sx * 95, 16, zc, C(255, 200, 120), 40, 2)
+		end
+	end
+	-- pipes along the walls, chimneys
+	for _, s in {-1, 1} do
+		part(folder, V(224, 2.4, 2.4), CFrame.new(o.X, o.Y + 10, o.Z + s * 118), rust, M.CorrodedMetal, {Shape = Enum.PartType.Cylinder})
+		part(folder, V(224, 2.4, 2.4), CFrame.new(o.X + s * 118, o.Y + 14, o.Z) * CFrame.Angles(0, math.pi / 2, 0), rust, M.CorrodedMetal, {Shape = Enum.PartType.Cylinder})
+		for x = -100, 100, 40 do k.neon(x, 10, s * 116.6, 2.6, 2.6, 0.4, C(255, 170, 40)); end
+	end
+	for _, sx in {-1, 1} do for _, sz in {-1, 1} do
+		k.cyl(sx * 108, sz * 108, 45, 9, rust, M.CorrodedMetal)
+		k.lamp(sx * 108, 46, sz * 108, lavaC, 60, 3)
+	end end
+	-- spawns + props
+	for x = -90, 90, 30 do
+		table.insert(k.Spawns, V(o.X + x, o.Y + 3, o.Z + 85)); table.insert(k.Spawns, V(o.X + x, o.Y + 3, o.Z - 85))
+	end
+	for _ = 1, 30 do
+		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
+		if math.abs(z) > 24 and not (math.abs(math.abs(x) - 95) < 18 and math.abs(math.abs(z) - 70) < 24) and not k.nearSpawn(x, z, 14) then
+			local s = rng:NextInteger(5, 9)
+			k.box(x, z, s, s, s, rng:NextNumber() > 0.5 and rust or steel, M.CorrodedMetal, rng:NextNumber(0, math.pi))
+			if rng:NextNumber() > 0.6 then k.barrel(x + s, z + 2, C(220, 180, 40)) end
+		end
+	end
+	return k.Spawns
+end
+
+function MapBuilder.Build(id)
+	local o = Config.MapOrigin
+	local folder = Instance.new("Folder")
+	folder.Name = "ActiveMap"
+	local spawns, deathY = builders[id](o, folder)
+	folder.Parent = workspace
+	return folder, spawns, o, deathY or (o.Y - 30)
+end
+
+return MapBuilder

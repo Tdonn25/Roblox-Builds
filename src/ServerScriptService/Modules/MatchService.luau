@@ -1,0 +1,235 @@
+-- Game loop: lobby -> map vote -> match (free-for-all) -> results -> lobby.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
+local Debris = game:GetService("Debris")
+local Config = require(RS.Shared.Config)
+
+local MatchService = {}
+
+function MatchService.Init(Remotes, DataService, ShopService, WeaponService, MapBuilder, Lobby)
+	local state = "Waiting"
+	local currentMap, mapOrigin, mapSpawns, deathY
+	local options, votes = {}, {}
+	local matchOver = false
+	local _, lobbySpawns = Lobby.Build()
+
+	local function setState(s, duration)
+		state = s
+		RS:SetAttribute("State", s)
+		RS:SetAttribute("EndTime", workspace:GetServerTimeNow() + (duration or 0))
+	end
+	local atmo = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+	atmo.Parent = Lighting
+	local function fx(cls, props)
+		local e = Lighting:FindFirstChildOfClass(cls) or Instance.new(cls)
+		for k, v in props do e[k] = v end
+		e.Parent = Lighting
+	end
+	fx("BloomEffect", {Intensity = 0.35, Size = 24, Threshold = 1.1})
+	fx("ColorCorrectionEffect", {Saturation = 0.18, Contrast = 0.08, Brightness = 0.02})
+	fx("SunRaysEffect", {Intensity = 0.08, Spread = 0.6})
+	local function applyLighting(cfg)
+		for k, v in cfg do
+			if k == "Atmosphere" then for ak, av in v do atmo[ak] = av end
+			else Lighting[k] = v end
+		end
+	end
+	applyLighting(Config.LobbyLighting)
+
+	local function pickSpawn(player)
+		local best, bestScore
+		for _ = 1, 6 do
+			local s = mapSpawns[math.random(#mapSpawns)]
+			local minD = 1e9
+			for _, other in Players:GetPlayers() do
+				local r = other ~= player and other:GetAttribute("InMatch") and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+				if r then minD = math.min(minD, (r.Position - s).Magnitude) end
+			end
+			if not bestScore or minD > bestScore then best, bestScore = s, minD end
+		end
+		return best
+	end
+
+	local spawnPlayer
+	local function onDied(player, char)
+		WeaponService.Clear(player)
+		if player:GetAttribute("InMatch") and (state == "Match" or state == "Starting") then
+			local ls = player:FindFirstChild("leaderstats")
+			if ls then ls.Deaths.Value += 1 end
+			local p = DataService.Get(player)
+			if p then p.Deaths += 1 end
+		end
+		task.delay(player:GetAttribute("InMatch") and Config.RespawnTime or 3, function()
+			if not player.Parent or player.Character ~= char then return end
+			if state == "Match" or state == "Starting" then spawnPlayer(player, true)
+			elseif state == "Waiting" or state == "Intermission" or state == "Voting" then spawnPlayer(player, false) end
+		end)
+	end
+
+	spawnPlayer = function(player, inMatch)
+		if not player.Parent or not DataService.Get(player) then return end
+		if inMatch and not mapSpawns then inMatch = false end
+		player:SetAttribute("InMatch", inMatch)
+		player:LoadCharacter()
+		local char = player.Character
+		if not char then return end
+		local hum = char:WaitForChild("Humanoid", 5)
+		local root = char:WaitForChild("HumanoidRootPart", 5)
+		if not hum or not root then return end
+		local pos = inMatch and pickSpawn(player) or lobbySpawns[math.random(#lobbySpawns)]
+		char:PivotTo(CFrame.new(pos) * CFrame.Angles(0, inMatch and math.rad(math.random(0, 359)) or 0, 0))
+		hum.WalkSpeed = 16
+		hum.UseJumpPower = true
+		hum.JumpPower = 50
+		hum.Died:Connect(function() onDied(player, char) end)
+		if inMatch then
+			local ff = Instance.new("ForceField")
+			ff.Visible = false; ff.Parent = char
+			Debris:AddItem(ff, Config.SpawnProtection)
+			local ok, err = pcall(WeaponService.Equip, player)
+			if not ok then warn("[Match] equip failed: " .. tostring(err)) end
+		end
+	end
+
+	WeaponService.OnKill = function(killer, victim, weaponId, head)
+		if state ~= "Match" then return end
+		local ls = killer:FindFirstChild("leaderstats")
+		if ls then ls.Kills.Value += 1 end
+		local p = DataService.Get(killer)
+		if p then
+			local vip = p._Passes and p._Passes.VIP
+			p.Coins += (Config.KillCoins + (head and Config.HeadshotBonus or 0)) * (vip and 2 or 1)
+			p.XP += math.floor(Config.KillXP * (vip and 1.5 or 1))
+			p.Kills += 1
+			ShopService.Push(killer)
+		end
+		Remotes.KillFeed:FireAllClients(killer.Name, victim.Name, Config.Weapons[weaponId].Name, head)
+		if ls and ls.Kills.Value >= Config.ScoreLimit then matchOver = true end
+	end
+
+	Remotes.Vote.OnServerEvent:Connect(function(player, id)
+		if state == "Voting" and table.find(options, id) then votes[player] = id end
+	end)
+
+	local function runRound()
+		-- map vote
+		local pool = {}
+		for _, m in Config.Maps do table.insert(pool, m.Id) end
+		for i = #pool, 2, -1 do local j = math.random(i); pool[i], pool[j] = pool[j], pool[i] end
+		options = {table.unpack(pool, 1, math.min(3, #pool))}
+		votes = {}
+		RS:SetAttribute("VoteOptions", HttpService:JSONEncode(options))
+		RS:SetAttribute("Votes", "{}")
+		setState("Voting", Config.VoteTime)
+		for _ = 1, Config.VoteTime * 4 do
+			task.wait(0.25)
+			local tally = {}
+			for _, id in votes do tally[id] = (tally[id] or 0) + 1 end
+			RS:SetAttribute("Votes", HttpService:JSONEncode(tally))
+		end
+		local counts = {}
+		for _, id in votes do counts[id] = (counts[id] or 0) + 1 end
+		local best, bestN = {}, 0
+		for _, id in options do
+			local n = counts[id] or 0
+			if n > bestN then best, bestN = {id}, n elseif n == bestN then table.insert(best, id) end
+		end
+		local mapId = best[math.random(#best)]
+		local mapCfg
+		for _, m in Config.Maps do if m.Id == mapId then mapCfg = m end end
+
+		-- load + spawn
+		setState("Loading", 2)
+		currentMap, mapSpawns, mapOrigin, deathY = MapBuilder.Build(mapId)
+		applyLighting(mapCfg.Lighting)
+		RS:SetAttribute("MapName", mapCfg.Name)
+		matchOver = false
+		for _, pl in Players:GetPlayers() do
+			local ls = pl:FindFirstChild("leaderstats")
+			if ls then ls.Kills.Value = 0; ls.Deaths.Value = 0 end
+			task.spawn(spawnPlayer, pl, true)
+		end
+		setState("Starting", Config.PreMatchTime)
+		task.wait(Config.PreMatchTime)
+
+		-- match
+		setState("Match", Config.RoundTime)
+		WeaponService.Enabled = true
+		local endT = os.clock() + Config.RoundTime
+		while os.clock() < endT and not matchOver do
+			task.wait(0.5)
+			for _, pl in Players:GetPlayers() do
+				local char = pl.Character
+				local r = char and char:FindFirstChild("HumanoidRootPart")
+				local h = char and char:FindFirstChildOfClass("Humanoid")
+				if r and h and pl:GetAttribute("InMatch") and r.Position.Y < deathY then h.Health = 0 end
+			end
+		end
+		WeaponService.Enabled = false
+
+		-- results
+		local rows = {}
+		for _, pl in Players:GetPlayers() do
+			local ls = pl:FindFirstChild("leaderstats")
+			if ls then table.insert(rows, {Name = pl.Name, UserId = pl.UserId, Kills = ls.Kills.Value, Deaths = ls.Deaths.Value}) end
+		end
+		table.sort(rows, function(a, b) return a.Kills > b.Kills end)
+		for i, r in rows do
+			local pl = Players:GetPlayerByUserId(r.UserId)
+			local p = pl and DataService.Get(pl)
+			if p then
+				local vip = p._Passes and p._Passes.VIP
+				p.Coins += (50 + (i == 1 and r.Kills > 0 and Config.WinBonus or 0)) * (vip and 2 or 1)
+				if i == 1 and r.Kills > 0 then p.Wins += 1 end
+				ShopService.Push(pl)
+			end
+		end
+		setState("Results", Config.ResultsTime)
+		Remotes.Results:FireAllClients(rows)
+		task.wait(Config.ResultsTime)
+
+		-- back to lobby
+		for _, pl in Players:GetPlayers() do WeaponService.Clear(pl) end
+		if currentMap then currentMap:Destroy() end
+		currentMap, mapSpawns, mapOrigin = nil, nil, nil
+		applyLighting(Config.LobbyLighting)
+		for _, pl in Players:GetPlayers() do
+			task.spawn(spawnPlayer, pl, false)
+			task.spawn(DataService.Save, pl)
+		end
+	end
+
+	-- players
+	local function onPlayerAdded(player)
+		DataService.Load(player)
+		ShopService.LoadPasses(player)
+		local ls = Instance.new("Folder")
+		ls.Name = "leaderstats"; ls.Parent = player
+		for _, n in {"Kills", "Deaths"} do
+			local v = Instance.new("IntValue"); v.Name = n; v.Parent = ls
+		end
+		spawnPlayer(player, (state == "Match" or state == "Starting") and mapSpawns ~= nil)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, pl in Players:GetPlayers() do task.spawn(onPlayerAdded, pl) end
+	Players.PlayerRemoving:Connect(function(pl) votes[pl] = nil end)
+
+	task.spawn(function()
+		while true do
+			setState("Waiting")
+			while #Players:GetPlayers() < Config.MinPlayers do task.wait(1) end
+			setState("Intermission", Config.IntermissionTime)
+			local t = Config.IntermissionTime
+			while t > 0 do
+				task.wait(1)
+				if #Players:GetPlayers() < Config.MinPlayers then break end
+				t -= 1
+			end
+			if t <= 0 then runRound() end
+		end
+	end)
+end
+
+return MatchService

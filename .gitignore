@@ -1,0 +1,5 @@
+# Rojo build output
+/build/
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json

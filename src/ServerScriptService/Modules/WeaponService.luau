@@ -1,0 +1,154 @@
+-- Server-authoritative shooting: fire-rate, ammo, reloads, raycasts, damage.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local GunBuilder = require(RS.Shared.GunBuilder)
+
+local WeaponService = {Enabled = false}
+local states = {}
+local rng = Random.new()
+local Remotes, DataService
+
+local function attachWorld(player)
+	local st, char = states[player], player.Character
+	if not st or not char then return end
+	local old = char:FindFirstChild("WorldGun")
+	if old then old:Destroy() end
+	local w = st.Weapons[st.Current]
+	GunBuilder.AttachToCharacter(char, GunBuilder.Build(w.Id, w.Skin, w.Attach, false))
+end
+
+function WeaponService.Equip(player)
+	local lo = DataService.GetLoadout(player)
+	local st = {Weapons = {}, Current = 1, Reloading = false, Token = 0, BlockUntil = os.clock() + 0.3}
+	local payload = {}
+	for i, d in lo do
+		local stats = Config.GetStats(d.Id, d.Attach)
+		st.Weapons[i] = {Id = d.Id, Skin = d.Skin, Attach = d.Attach, Stats = stats, Mag = stats.Mag, Reserve = stats.Reserve, Last = 0}
+		payload[i] = {Id = d.Id, Skin = d.Skin, Attach = d.Attach, Mag = stats.Mag, Reserve = stats.Reserve}
+	end
+	states[player] = st
+	Remotes.Equip:FireClient(player, payload)
+	local ok, err = pcall(attachWorld, player)
+	if not ok then warn("[Weapon] world gun failed: " .. tostring(err)) end
+end
+
+function WeaponService.Clear(player)
+	if states[player] then
+		states[player] = nil
+		Remotes.Equip:FireClient(player, nil)
+	end
+end
+
+local function startReload(player)
+	local st = states[player]
+	if not st or st.Reloading then return end
+	local w = st.Weapons[st.Current]
+	if w.Mag >= w.Stats.Mag or w.Reserve <= 0 then return end
+	st.Reloading = true
+	st.Token += 1
+	local tok, idx = st.Token, st.Current
+	Remotes.ReloadStart:FireClient(player, idx, w.Stats.Reload)
+	task.delay(w.Stats.Reload, function()
+		if states[player] ~= st or st.Token ~= tok then return end
+		local take = math.min(w.Stats.Mag - w.Mag, w.Reserve)
+		w.Mag += take; w.Reserve -= take
+		st.Reloading = false
+		Remotes.Ammo:FireClient(player, idx, w.Mag, w.Reserve)
+	end)
+end
+
+function WeaponService.Init(remotes, dataService)
+	Remotes, DataService = remotes, dataService
+
+	Remotes.Reload.OnServerEvent:Connect(startReload)
+
+	Remotes.Switch.OnServerEvent:Connect(function(player, idx)
+		local st = states[player]
+		if not st or (idx ~= 1 and idx ~= 2) or idx == st.Current then return end
+		st.Current = idx
+		st.Reloading = false
+		st.Token += 1
+		st.BlockUntil = os.clock() + 0.35
+		pcall(attachWorld, player)
+		local w = st.Weapons[idx]
+		Remotes.Ammo:FireClient(player, idx, w.Mag, w.Reserve)
+	end)
+
+	Remotes.Fire.OnServerEvent:Connect(function(player, origin, dir, ads)
+		local st = states[player]
+		if not st or not WeaponService.Enabled then return end
+		if typeof(origin) ~= "Vector3" or typeof(dir) ~= "Vector3" or dir.Magnitude < 0.5 then return end
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local myHead = char and char:FindFirstChild("Head")
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if not hum or hum.Health <= 0 or not myHead or not root then return end
+		if (origin - myHead.Position).Magnitude > 10 then origin = myHead.Position end
+		dir = dir.Unit
+
+		local w = st.Weapons[st.Current]
+		local now = os.clock()
+		if st.Reloading or now < st.BlockUntil or w.Mag <= 0 then return end
+		if now - w.Last < (60 / w.Stats.RPM) * 0.8 then return end
+		w.Last = now
+		w.Mag -= 1
+
+		local stats = w.Stats
+		local spread = (ads == true) and stats.ADSSpread or stats.Spread
+		spread += (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude * 0.04
+
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = {char}
+		local base = CFrame.lookAt(Vector3.zero, dir)
+		local hits, tracers = {}, 0
+
+		for _ = 1, stats.Pellets do
+			local d = dir
+			if spread > 0 then
+				local r = math.tan(math.rad(spread)) * math.sqrt(rng:NextNumber())
+				local th = rng:NextNumber(0, math.pi * 2)
+				d = (base.LookVector + base.RightVector * math.cos(th) * r + base.UpVector * math.sin(th) * r).Unit
+			end
+			local result = workspace:Raycast(origin, d * stats.Range, params)
+			local endPos = result and result.Position or origin + d * stats.Range
+			if tracers < 3 then
+				tracers += 1
+				Remotes.Tracer:FireAllClients(player, origin + d * 2.5, endPos, stats.Silent == true)
+			end
+			if result then
+				local model = result.Instance:FindFirstAncestorOfClass("Model")
+				local vh = model and model:FindFirstChildOfClass("Humanoid")
+				local victim = model and Players:GetPlayerFromCharacter(model)
+				if vh and victim and victim ~= player and vh.Health > 0 and victim:GetAttribute("InMatch") then
+					local dmg = stats.Damage * (1 - 0.35 * math.clamp((endPos - origin).Magnitude / stats.Range, 0, 1))
+					local isHead = result.Instance.Name == "Head"
+					if isHead then dmg *= stats.Head end
+					local h = hits[victim] or {hum = vh, dmg = 0, head = false}
+					h.dmg += dmg
+					h.head = h.head or isHead
+					hits[victim] = h
+				end
+			end
+		end
+
+		for victim, h in hits do
+			if not (victim.Character and victim.Character:FindFirstChildOfClass("ForceField")) then
+				h.hum:TakeDamage(h.dmg)
+				local killed = h.hum.Health <= 0
+				Remotes.Hit:FireClient(player, h.head, killed)
+				if killed and not h.hum:GetAttribute("Counted") then
+					h.hum:SetAttribute("Counted", true)
+					w.Reserve = math.min(w.Reserve + math.floor(stats.Mag * 0.5), stats.Reserve)
+					if WeaponService.OnKill then WeaponService.OnKill(player, victim, w.Id, h.head) end
+				end
+			end
+		end
+		Remotes.Ammo:FireClient(player, st.Current, w.Mag, w.Reserve)
+	end)
+
+	Players.PlayerRemoving:Connect(function(player) states[player] = nil end)
+end
+
+return WeaponService

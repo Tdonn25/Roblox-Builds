@@ -1,0 +1,307 @@
+-- Client weapon controller: viewmodel (gun + arms), input, ADS, recoil, tracers, optional third person (V).
+-- The server validates every shot; this only handles feel and visuals.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
+
+local Weapons = {}
+local HIDE = {"RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand"}
+
+function Weapons.Init(ctx)
+	local player = Players.LocalPlayer
+	local Remotes, Config, St = ctx.Remotes, ctx.Config, ctx.State
+	local GunBuilder = require(RS.Shared.GunBuilder)
+	local fx = Instance.new("Folder"); fx.Name = "FX"; fx.Parent = workspace
+	local function getCam() return workspace.CurrentCamera end
+
+	local loadout, cur = nil, 1
+	local firing, adsHeld, reloading = false, false, false
+	local nextFire, reloadStart, reloadTime, emptyClick = 0, 0, 1, 0
+	local recoilP, recoilY, kick, adsA, sprintA, switchA = 0, 0, 0, 0, 0, 0
+	local swayX, swayY, bobT = 0, 0, 0
+	local scoped = false
+	local hipCF = CFrame.new(0.95, -0.85, -1.6)
+	local sprintCF = CFrame.new(0.55, -1.0, -1.3) * CFrame.Angles(math.rad(-12), math.rad(40), math.rad(-8))
+
+	local function handColor()
+		local char = player.Character
+		local h = char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
+		return h and h.Color or Color3.fromRGB(234, 184, 146)
+	end
+
+	local function clearVM()
+		if loadout then for _, w in loadout do w.Model:Destroy() end end
+	end
+
+	local function pushAmmo()
+		local w = loadout and loadout[cur]
+		if w then ctx.UI.SetAmmo(w.Name, w.Mag, w.Reserve) else ctx.UI.SetAmmo(nil) end
+	end
+
+	local function showCurrent()
+		for i, w in loadout do if i ~= cur then w.Model.Parent = nil end end
+		St.SpeedMod = loadout[cur].Stats.SpeedMod
+		switchA = 1
+		scoped = false
+		ctx.UI.SetScope(false)
+		pushAmmo()
+	end
+
+	local function tracer(from, to)
+		local dist = (to - from).Magnitude
+		if dist < 1 then return end
+		local p = Instance.new("Part")
+		p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CastShadow = false
+		p.Material = Enum.Material.Neon; p.Color = Color3.fromRGB(255, 220, 120)
+		p.Size = Vector3.new(0.06, 0.06, dist)
+		p.CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -dist / 2)
+		p.Parent = fx
+		Debris:AddItem(p, 0.07)
+		local s = Instance.new("Part")
+		s.Anchored = true; s.CanCollide = false; s.CanQuery = false; s.CastShadow = false
+		s.Shape = Enum.PartType.Ball; s.Material = Enum.Material.Neon; s.Color = Color3.fromRGB(255, 200, 90)
+		s.Size = Vector3.one * 0.5; s.Position = to; s.Parent = fx
+		Debris:AddItem(s, 0.1)
+	end
+
+	local function flash(pos)
+		local p = Instance.new("Part")
+		p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CastShadow = false
+		p.Material = Enum.Material.Neon; p.Color = Color3.fromRGB(255, 210, 100)
+		p.Size = Vector3.new(0.35, 0.35, 0.12); p.CFrame = CFrame.new(pos) * getCam().CFrame.Rotation
+		p.Parent = fx
+		Debris:AddItem(p, 0.04)
+	end
+
+	local function tryReload()
+		local w = loadout and loadout[cur]
+		if w and not reloading and w.Mag < w.Stats.Mag and w.Reserve > 0 then Remotes.Reload:FireServer() end
+	end
+
+	local function switchTo(idx)
+		if not loadout or idx == cur or not loadout[idx] then return end
+		loadout[cur].Model.Parent = nil
+		cur = idx
+		reloading = false; St.Reloading = false
+		firing = false
+		nextFire = os.clock() + 0.3
+		Remotes.Switch:FireServer(idx)
+		showCurrent()
+		ctx.Audio.Play("Switch")
+	end
+
+	local function doFire(w)
+		local cam = getCam()
+		nextFire = os.clock() + 60 / w.Stats.RPM
+		w.Mag -= 1
+		local origin, dir = cam.CFrame.Position, cam.CFrame.LookVector
+		Remotes.Fire:FireServer(origin, dir, adsA > 0.5)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = {player.Character, fx, cam}
+		local r = workspace:Raycast(origin, dir * math.min(w.Stats.Range, 400), params)
+		local to = r and r.Position or origin + dir * math.min(w.Stats.Range, 300)
+		local from
+		if St.ThirdPerson then
+			local head = player.Character and player.Character:FindFirstChild("Head")
+			from = head and (head.Position + dir * 2.5 + Vector3.new(0, -0.4, 0)) or origin + dir * 3
+		else
+			from = (w.Model:GetPivot() * CFrame.new(w.MuzzleOffset)).Position
+		end
+		tracer(from, to)
+		if not w.Stats.Silent then flash(from) end
+		ctx.Audio.Play(w.Stats.Silent and "ShotSilenced" or "Shot")
+		recoilP += w.Stats.Recoil * 1.4 * (1 - adsA * 0.4) * (0.8 + math.random() * 0.4)
+		recoilY += (math.random() - 0.5) * w.Stats.Recoil * 0.9
+		kick = 1
+		if not w.Stats.Auto then firing = false end
+		pushAmmo()
+	end
+
+	-- server events ------------------------------------------------------------
+	Remotes.Equip.OnClientEvent:Connect(function(payload)
+		clearVM()
+		loadout = nil
+		firing, adsHeld, reloading, St.Reloading, St.Firing = false, false, false, false, false
+		St.SpeedMod = 0
+		getCam().FieldOfView = 70
+		ctx.UI.SetScope(false)
+		if not payload then pushAmmo() return end
+		loadout = {}
+		local skin = handColor()
+		for i, d in payload do
+			local def = Config.Weapons[d.Id]
+			local mz = def.Muzzle + (d.Attach.Barrel == "Suppressor" and Vector3.new(0, 0, -0.7) or Vector3.zero)
+			local model = GunBuilder.Build(d.Id, d.Skin, d.Attach, true)
+			GunBuilder.AddArms(model, d.Id, skin)
+			loadout[i] = {
+				Id = d.Id, Name = def.Name, Stats = Config.GetStats(d.Id, d.Attach), Mag = d.Mag, Reserve = d.Reserve,
+				Model = model, Optic = d.Attach.Optic, MuzzleOffset = mz,
+			}
+		end
+		cur = 1
+		showCurrent()
+	end)
+
+	Remotes.Ammo.OnClientEvent:Connect(function(idx, mag, reserve)
+		local w = loadout and loadout[idx]
+		if not w then return end
+		w.Mag, w.Reserve = mag, reserve
+		if idx == cur then
+			reloading = false; St.Reloading = false
+			pushAmmo()
+		end
+	end)
+
+	Remotes.ReloadStart.OnClientEvent:Connect(function(idx, t)
+		if idx ~= cur then return end
+		reloading = true; St.Reloading = true
+		reloadStart, reloadTime = os.clock(), t
+		pushAmmo()
+		ctx.Audio.Play("Reload")
+	end)
+
+	Remotes.Hit.OnClientEvent:Connect(function(head, killed)
+		ctx.UI.Hitmarker(head, killed)
+		ctx.Audio.Play(killed and "Kill" or (head and "Headshot" or "Hit"))
+	end)
+
+	Remotes.Tracer.OnClientEvent:Connect(function(shooter, from, to, silent)
+		if shooter == player then return end
+		tracer(from, to)
+		ctx.Audio.Play(silent and "ShotSilenced" or "Shot", from)
+	end)
+
+	-- input (mouse buttons always count in a match; there is nothing clickable on the HUD) -----------
+	UIS.InputBegan:Connect(function(i, gp)
+		if not loadout then return end
+		local isMouse = i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.MouseButton2
+		if gp and not (isMouse and player:GetAttribute("InMatch")) then return end
+		if i.UserInputType == Enum.UserInputType.MouseButton1 then firing = true
+		elseif i.UserInputType == Enum.UserInputType.MouseButton2 then adsHeld = true
+		elseif i.KeyCode == Enum.KeyCode.R then tryReload()
+		elseif i.KeyCode == Enum.KeyCode.One then switchTo(1)
+		elseif i.KeyCode == Enum.KeyCode.Two then switchTo(2)
+		elseif i.KeyCode == Enum.KeyCode.Q then switchTo(cur == 1 and 2 or 1)
+		elseif i.KeyCode == Enum.KeyCode.V then
+			St.ThirdPerson = not St.ThirdPerson
+			ctx.UI.ApplyCamera()
+		end
+	end)
+	UIS.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 then firing = false
+		elseif i.UserInputType == Enum.UserInputType.MouseButton2 then adsHeld = false end
+	end)
+	UIS.InputChanged:Connect(function(i, gp)
+		if not gp and loadout and i.UserInputType == Enum.UserInputType.MouseWheel then switchTo(cur == 1 and 2 or 1) end
+	end)
+
+	-- per-frame ----------------------------------------------------------------
+	local function step(dt)
+		local cam = getCam()
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local w = loadout and hum and hum.Health > 0 and loadout[cur] or nil
+		local third = St.ThirdPerson
+
+		if char and loadout then -- first person: hide own arms + world gun (viewmodel replaces them)
+			local mod = third and 0 or 1
+			for _, n in HIDE do
+				local p = char:FindFirstChild(n)
+				if p then p.LocalTransparencyModifier = mod end
+			end
+			local wg = char:FindFirstChild("WorldGun")
+			if wg then
+				for _, d in wg:GetDescendants() do
+					if d:IsA("BasePart") then d.LocalTransparencyModifier = mod end
+				end
+			end
+		end
+
+		if not w then
+			adsA = 0; St.ADS = 0; St.Firing = false
+			if scoped then scoped = false; ctx.UI.SetScope(false) end
+			if hum then hum.AutoRotate = true end
+			UIS.MouseDeltaSensitivity = ctx.Settings.Sens
+			return
+		end
+
+		if third then -- third person: lock the cursor and face the camera direction
+			UIS.MouseBehavior = Enum.MouseBehavior.LockCenter
+			hum.AutoRotate = false
+			if root and not St.Sliding then
+				local lv = cam.CFrame.LookVector
+				root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, math.atan2(-lv.X, -lv.Z), 0)
+			end
+		else
+			hum.AutoRotate = true
+		end
+
+		local speed = root and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude or 0
+		local now = os.clock()
+
+		-- recoil is a visual camera offset; shots use the recoiled camera direction
+		recoilP *= math.exp(-dt * 5); recoilY *= math.exp(-dt * 5)
+		cam.CFrame = cam.CFrame * CFrame.Angles(math.rad(recoilP), math.rad(recoilY), 0)
+
+		local wantADS = adsHeld and not St.Sprinting and not reloading
+		adsA += ((wantADS and 1 or 0) - adsA) * math.min(dt * 12, 1)
+		sprintA += ((St.Sprinting and 1 or 0) - sprintA) * math.min(dt * 10, 1)
+		switchA = math.max(0, switchA - dt * 4)
+		kick *= math.exp(-dt * 18)
+		St.ADS = adsA
+		St.Firing = firing
+
+		if firing and not reloading and switchA < 0.5 and now >= nextFire then
+			if w.Mag > 0 then
+				doFire(w)
+			else
+				if now > emptyClick then emptyClick = now + 0.4; ctx.Audio.Play("Empty"); tryReload() end
+				if not w.Stats.Auto then firing = false end
+			end
+		end
+
+		cam.FieldOfView = ctx.Settings.FOV + (w.Stats.ADSFov - ctx.Settings.FOV) * adsA
+		UIS.MouseDeltaSensitivity = ctx.Settings.Sens * (1 - adsA * (1 - w.Stats.ADSFov / ctx.Settings.FOV))
+		St.CrossSpread = ((adsA > 0.5) and w.Stats.ADSSpread or w.Stats.Spread) + speed * 0.04 + recoilP * 0.4
+
+		local wantScope = w.Id == "Sniper" and adsA > 0.92 and not third
+		if wantScope ~= scoped then scoped = wantScope; ctx.UI.SetScope(scoped) end
+		local wantParent = (scoped or third) and nil or cam
+		if w.Model.Parent ~= wantParent then w.Model.Parent = wantParent end
+
+		-- viewmodel
+		local md = UIS:GetMouseDelta()
+		swayX += (-md.X * 0.0025 - swayX) * math.min(dt * 10, 1)
+		swayY += (-md.Y * 0.0025 - swayY) * math.min(dt * 10, 1)
+		bobT += dt * math.clamp(speed, 0, 24) * 0.55
+		local def = Config.Weapons[w.Id]
+		local adsCF = CFrame.new(0, -(def.Sight + (w.Optic and 0.03 or 0)), -1.35)
+		local cf = hipCF:Lerp(adsCF, adsA):Lerp(sprintCF, sprintA * (1 - adsA))
+		local bobAmt = (1 - adsA * 0.85) * math.min(speed / 16, 1.3)
+		cf = cf * CFrame.new(math.sin(bobT) * 0.03 * bobAmt, math.abs(math.cos(bobT)) * 0.025 * bobAmt, 0)
+		cf = cf * CFrame.Angles(swayY, swayX, 0)
+		cf = cf * CFrame.new(0, 0.02 * kick, 0.14 * kick) * CFrame.Angles(math.rad(2.5 * kick), 0, 0)
+		if reloading then
+			local dip = math.sin(math.clamp((now - reloadStart) / reloadTime, 0, 1) * math.pi)
+			cf = cf * CFrame.new(0, -0.5 * dip, 0.1 * dip) * CFrame.Angles(math.rad(-25 * dip), 0, math.rad(18 * dip))
+		end
+		if switchA > 0 then cf = cf * CFrame.new(0, -switchA, 0.3 * switchA) * CFrame.Angles(math.rad(-40 * switchA), 0, 0) end
+		w.Model:PivotTo(cam.CFrame * cf)
+	end
+
+	local lastErr
+	RunService:BindToRenderStep("ArenaWeapons", Enum.RenderPriority.Camera.Value + 1, function(dt)
+		local ok, err = pcall(step, dt)
+		if not ok and err ~= lastErr then
+			lastErr = err
+			warn("[Weapons] " .. tostring(err))
+			ctx.UI.Toast("Weapon script error - check the Output window", false)
+		end
+	end)
+end
+
+return Weapons
