@@ -86,6 +86,22 @@ function Movement.Init(ctx)
 		end
 	end)
 
+	-- tree tops (item 32): if you land on top of a tree's leaves you slide off sideways, no damage
+	local leafParams = RaycastParams.new()
+	leafParams.FilterType = Enum.RaycastFilterType.Exclude
+	RunService.Heartbeat:Connect(function()
+		local push = ctx.Config.Trees and ctx.Config.Trees.TopPushSpeed or 0
+		if push <= 0 or not hum or hum.Parent == nil or hum.Health <= 0 or not root then return end
+		leafParams.FilterDescendantsInstances = {char}
+		-- a sphere, not a thin ray: on a round top your feet can rest on the leaves while your middle is past the edge
+		local hit = workspace:Spherecast(root.Position, 1.2, Vector3.new(0, -(hum.HipHeight + root.Size.Y / 2), 0), leafParams)
+		if not (hit and hit.Instance:GetAttribute("Leaves")) then return end
+		local away = (root.Position - hit.Instance.Position) * Vector3.new(1, 0, 1)
+		if away.Magnitude < 0.2 then away = root.CFrame.LookVector * Vector3.new(1, 0, 1) end
+		away = away.Unit * push
+		root.AssemblyLinearVelocity = Vector3.new(away.X, math.min(root.AssemblyLinearVelocity.Y, 0), away.Z)
+	end)
+
 	RunService.RenderStepped:Connect(function(dt)
 		if not hum or hum.Parent == nil or hum.Health <= 0 then St.Lean, St.LeanTarget = 0, 0 return end
 		local cam = workspace.CurrentCamera

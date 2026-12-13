@@ -50,12 +50,19 @@ local function kit(o, folder)
 		k.cyl(x, z, h, 0.8, C(50, 54, 64), M.Metal)
 		k.lamp(x, h + 0.6, z, color or C(255, 220, 150), 38, 2)
 	end
+	-- a ball of tree leaves (item 32): solid (Config.Trees.SolidLeaves) so nobody can hide with their head inside it,
+	-- and tagged "Leaves" so Movement slides anyone standing on top back off
+	function k.leaves(x, y, z, d, color)
+		local b = k.ball(x, y, z, d, color, M.Grass, Config.Trees.SolidLeaves == true)
+		b:SetAttribute("Leaves", true)
+		return b
+	end
 	function k.tree(x, z, s, trunk, leaf)
 		s = s or 1
 		k.cyl(x, z, 10 * s, 2 * s, trunk or C(100, 70, 40), M.Wood)
-		k.ball(x, 14 * s, z, 12 * s, leaf or C(60, 140, 60), M.Grass, false)
-		k.ball(x + 3 * s, 11 * s, z + 1, 8 * s, leaf or C(50, 125, 55), M.Grass, false)
-		k.ball(x - 3 * s, 12 * s, z - 2, 8 * s, leaf or C(70, 150, 65), M.Grass, false)
+		k.leaves(x, 14 * s, z, 12 * s, leaf or C(60, 140, 60))
+		k.leaves(x + 3 * s, 11 * s, z + 1, 8 * s, leaf or C(50, 125, 55))
+		k.leaves(x - 3 * s, 12 * s, z - 2, 8 * s, leaf or C(70, 150, 65))
 	end
 	function k.pine(x, z, s)
 		s = s or 1
@@ -747,7 +754,11 @@ builders.JungleTemple = function(o, folder)
 		k.wall(x, z + 9.8, "x", 20, 3, 0.4, {{0, 8, 0, 3}}, wood, M.WoodPlanks, 12)
 		for _, d in {{-9, -9}, {9, -9}, {-9, 9}, {9, 9}} do k.box(x + d[1], z + d[2], 0.8, 11, 0.8, C(100, 70, 40), M.Wood) end
 		k.ramp(x, z + 28, 7, 18, 12, 0, wood, M.WoodPlanks)
-		for _, b in {{0, 0, 26, 18}, {6, 4, 22, 12}, {-6, -3, 23, 12}} do k.ball(x + b[1], b[3], z + b[2], b[4], C(60, 140, 60), M.Grass, false) end
+		-- leaves lifted clear of the floor and solid (item 32), so nobody stands up here with their head hidden in them
+		local lift = Config.Trees.TreehouseLeafLift or 0
+		for _, b in {{0, 0, 26, 18}, {6, 4, 22, 12}, {-6, -3, 23, 12}} do
+			k.leaves(x + b[1], b[3] + lift, z + b[2], b[4], C(60, 140, 60))
+		end
 	end
 	treehouse(130, 10)
 	treehouse(132, -90)

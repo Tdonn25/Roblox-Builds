@@ -811,3 +811,30 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   D:\Film Assets textures (512px, tileable), but this Studio can't load any online image ("User is not authorized
   to access Asset", also for public images, even signed in and after a restart), so they're not tested and left
   empty. Known bug for the coordinator: asset downloads fail in Studio on this account.
+
+### Item 32: hiding in trees: built 2026-12-13, pending the son's review (branch claude/trees-item32, test38-trees)
+Owner and son: players got into trees and shot out unseen. Plan approved by the owner ("Yes, build it").
+Own Studio place builds/trees-work3.rbxlx in the worktree (reloaded from `rojo build`; Rojo plugin and port 34876 not used).
+- Cause: tree leaves (MapBuilder `k.tree` and the Jungle tree houses) were balls you could walk through
+  (CanCollide off) that still stopped bullets. With your head in the leaves you see out (Roblox doesn't draw the
+  inside of a part) and your shots start inside the ball so they pass out, while shots coming in hit the leaves.
+  Measured over 144 directions: Neon planter tree edge 110 shots out free / 104 in stopped; Jungle tree-house wall
+  top 116 / 124; tree-house floor 144 out free.
+- Where: Jungle Temple tree houses (standing on the floor puts your head in the canopy; the worst spot), Neon
+  Complex 4 planter trees and Skyline 6 rooftop planter trees (stand on the planter by the trunk), some Jungle
+  trunk tops. Dustyard, Foundry, Backrooms have no leaves; Frost pines are solid boxes; lobby trees already solid.
+- Fix (Config.Trees): `SolidLeaves` true, so no head can go into leaves and they're cover both ways (new kit helper
+  `k.leaves`, tags each leaf ball "Leaves"); `TreehouseLeafLift` 6, tree-house leaves sit 6 studs higher so you
+  stand on the floor under them; `TopPushSpeed` 16, Movement slides you off if you land on top of a tree's leaves
+  (no damage; solid balls could otherwise be stood on). Bushes stay walk-through (below head height).
+- Tested solo in Play (log clean apart from the usual DataStore/asset notes): Neon, jumping at 2 planter trees from
+  4 sides and a walk round a planter: camera never inside leaves (1734 frames). Jungle: both tree-house ramps and
+  every floor corner reached, jumping on the floor, camera never inside the tree-house leaves; jumping right beside
+  8 trees the head bumps the lowest leaves and the camera dips 0.3-0.7 studs in for an instant (not a place you can
+  stay, body visible). Skyline: jumping at 6 planter trees, max 0.3 studs at a jump. Dropped on top of 5 Neon and 6
+  Skyline trees: slid off every time, health 100. Tree-house floor after the fix: 0/144 shots in stopped by leaves.
+- Not tested: the two-player check (shoot out of / into a tree with two players) needs Studio Test tab > Clients:
+  2 Players > Start in this thread's Studio. Frost pines can still be climbed like stairs and stood on top (in the
+  open, not hidden): left alone.
+- Pictures docs/screenshots/trees/ (red block figure = stand-in player): jungle_treehouse_outside/inside,
+  neon_outside, skyline_outside, _before and _after; neon_inside_before (no "inside" after: you can't get there).
