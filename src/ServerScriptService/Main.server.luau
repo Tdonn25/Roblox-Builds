@@ -6,11 +6,12 @@ Players.CharacterAutoLoads = false -- MatchService decides where/when players sp
 
 local Remotes = Instance.new("Folder")
 Remotes.Name = "Remotes"
-for _, n in {"Fire", "Reload", "Switch", "Vote", "Equip", "Ammo", "ReloadStart", "Hit", "Tracer", "KillFeed", "Results", "Notify", "ProfileUpdate", "Pose"} do
+for _, n in {"Fire", "Reload", "Switch", "Vote", "Equip", "Ammo", "ReloadStart", "Hit", "Tracer", "KillFeed", "Results", "Notify", "ProfileUpdate", "Pose", "Aim"} do
 	local e = Instance.new("RemoteEvent"); e.Name = n; e.Parent = Remotes
 end
 local shop = Instance.new("RemoteFunction"); shop.Name = "Shop"; shop.Parent = Remotes
 Remotes.Parent = RS
+local Config = require(RS.Shared.Config)
 
 local Modules = SSS:WaitForChild("Modules")
 local DataService = require(Modules.DataService)
@@ -48,4 +49,16 @@ Remotes.Pose.OnServerEvent:Connect(function(player, pose)
 	if type(pose) ~= "string" or not POSES[pose] then return end
 	local char = player.Character
 	if char and char:GetAttribute("Pose") ~= pose then char:SetAttribute("Pose", pose) end
+end)
+
+-- where a player is looking up/down, so other clients can tilt their gun and body. Looks only, never used for hits.
+local lastAim = {}
+Players.PlayerRemoving:Connect(function(player) lastAim[player] = nil end)
+Remotes.Aim.OnServerEvent:Connect(function(player, pitch)
+	if type(pitch) ~= "number" or pitch ~= pitch then return end -- reject non-numbers and NaN
+	local now = os.clock()
+	if lastAim[player] and now - lastAim[player] < 0.05 then return end -- at most 20 a second
+	lastAim[player] = now
+	local char = player.Character
+	if char then char:SetAttribute("AimPitch", math.round(math.clamp(pitch, -Config.AimPitchMax, Config.AimPitchMax))) end
 end)

@@ -142,7 +142,8 @@ Owner confirmed 2026-12-12: weapons, attachments, skins etc. all feel like one g
 its own category. Plan: category tabs (Primary, Secondary in the weapon panel; Optic, Barrel, Grip, Mag, Skins in the
 right panel) so only one category shows at a time. Show the son a before/after of the menu.
 
-### 11. Other players can't be seen holding guns (added 2026-12-12, regression on item 9)
+### 11. Other players can't be seen holding guns (added 2026-12-12, regression on item 9) — DONE 2026-12-13
+Closed: gun was visible; the pose did not look like aiming. New arm pose plus aim pitch shared with other players (see docs/PROGRESS.md).
 Reported by the owner from test11. Item 9's fix showed the gun in single-player screenshots, but another player
 still doesn't see it. Needs a real two-player test. Do this one first (owner's choice), before Skyline.
 

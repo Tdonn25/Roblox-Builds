@@ -101,6 +101,7 @@ Config.CrouchDrop = 1.2       -- studs the body lowers when crouching
 Config.SlideDrop = 1.6        -- studs the body lowers while sliding
 Config.PoseBlendSpeed = 10    -- how fast the body moves into and out of a pose (higher = snappier)
 -- Joint bends in degrees: {forward/back, twist, sideways}. Positive first number bends that joint forwards.
+-- Sideways: a positive third number swings a LEFT arm in across the body; a RIGHT arm needs a negative one.
 Config.CrouchPose = {
 	LeftHip = {70, 0, 0}, RightHip = {70, 0, 0}, LeftKnee = {-110, 0, 0}, RightKnee = {-110, 0, 0},
 	LeftAnkle = {40, 0, 0}, RightAnkle = {40, 0, 0}, Waist = {15, 0, 0},
@@ -111,10 +112,16 @@ Config.SlidePose = {
 	LeftHip = {30, 0, 0}, LeftKnee = {-110, 0, 0},          -- back leg tucked under
 	RightShoulder = {-35, 0, 0}, LeftShoulder = {-35, 0, 0}, -- keeps the gun level while leaning back
 }
-Config.GunArmPose = { -- how other players see you hold your gun
-	RightShoulder = {85, 0, 0},
-	LeftShoulder = {75, 0, -30}, LeftElbow = {20, 0, 0},
+Config.GunArmPose = { -- how other players see you hold your gun: rifle up at the shoulder, ready to fire
+	-- old (arms straight out, no bend): RightShoulder {85, 0, 0}, LeftShoulder {75, 0, -30}, LeftElbow {20, 0, 0}
+	RightShoulder = {65, 0, -12}, RightElbow = {25, 0, 0},  -- right forearm points forward (the gun follows it)
+	LeftShoulder = {72, 0, 48}, LeftElbow = {15, 0, 0},    -- left hand reaches across to the front of the gun
 }
+-- Other players see you aim up and down. The look angle is shared out between joints:
+-- Waist + Shoulders should add up to 1 so the gun points where you look; Neck + Waist = 1 does the same for the head.
+Config.AimPitchSplit = {Waist = 0.4, Shoulders = 0.6, Neck = 0.6}
+Config.AimPitchMax = 80       -- degrees up or down other players can see you aim
+Config.AimSendStep = 3        -- only tell the server when your aim has moved this many degrees (less network)
 
 -- Weapons ------------------------------------------------------------------
 -- Parts ={size, offset, role}; first part is the body. Guns point toward -Z.

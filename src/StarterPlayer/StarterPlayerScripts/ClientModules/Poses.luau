@@ -1,5 +1,6 @@
--- Crouch/slide poses and gun-holding arms, drawn on every player's character by each client (fix-list item 9).
+-- Crouch/slide poses and gun-holding arms, drawn on every player's character by each client (fix-list items 9, 11).
 -- Your own pose comes from Movement (ctx.State); other players' from the "Pose" attribute the server sets.
+-- Other players also tilt their body and gun to where they're looking ("AimPitch", which you send via the Aim remote).
 -- R15 joints are AnimationConstraints now, so poses are layered onto joint.Transform before physics runs.
 -- Lowering your own HipHeight is what makes the real (server-side) hitbox smaller.
 local Players = game:GetService("Players")
@@ -17,24 +18,27 @@ end
 function Poses.Init(ctx)
 	local Config, St = ctx.Config, ctx.State
 	local player = Players.LocalPlayer
-	local CROUCH, SLIDE, ARMS = compile(Config.CrouchPose), compile(Config.SlidePose), compile(Config.GunArmPose)
-	local rigs = {} -- character -> {j = joints by name, crouch, slide, baseHip, animator}
-	local lastSent
+	local CROUCH, SLIDE = compile(Config.CrouchPose), compile(Config.SlidePose)
+	local armsSrc, ARMS -- recompiled whenever Config.GunArmPose is replaced, so it can be tuned while playing
+	local rigs = {} -- character -> {j = joints by name, crouch, slide, pitch, baseHip, animator}
+	local lastSent, lastPitch, lastPitchAt = nil, nil, 0
 
 	local function rigFor(char, hum)
 		local r = rigs[char]
 		if r and next(r.j) then return r end
-		r = {j = {}, crouch = 0, slide = 0, baseHip = hum.HipHeight, animator = hum:FindFirstChildOfClass("Animator")}
+		r = {j = {}, crouch = 0, slide = 0, pitch = 0, baseHip = hum.HipHeight, animator = hum:FindFirstChildOfClass("Animator")}
 		for _, d in char:GetDescendants() do
 			if d:IsA("AnimationConstraint") then r.j[d.Name] = d end
 		end
 		rigs[char] = r
-		if char == player.Character then lastSent = nil end
+		if char == player.Character then lastSent = nil; lastPitch = nil end
 		return r
 	end
 
 	RunService.PreSimulation:Connect(function(dt)
 		local k = math.min(dt * Config.PoseBlendSpeed, 1)
+		if Config.GunArmPose ~= armsSrc then armsSrc = Config.GunArmPose; ARMS = compile(armsSrc) end
+		local split = Config.AimPitchSplit
 		for char in rigs do
 			if not char.Parent then rigs[char] = nil end
 		end
@@ -53,13 +57,21 @@ function Poses.Init(ctx)
 				r.crouch += ((pose == "Crouch" and 1 or 0) - r.crouch) * k
 				r.slide += ((pose == "Slide" and 1 or 0) - r.slide) * k
 				local armed = char:FindFirstChild("WorldGun") ~= nil
+				-- your own body is hidden in first person, so only other players get tilted
+				local target = (armed and not mine) and (char:GetAttribute("AimPitch") or 0) or 0
+				r.pitch += (target - r.pitch) * k
+				local p = math.rad(r.pitch)
+				local tilt = math.abs(r.pitch) > 0.1 and {
+					Waist = CFrame.Angles(-p * split.Waist, 0, 0), Neck = CFrame.Angles(-p * split.Neck, 0, 0),
+					RightShoulder = CFrame.Angles(p * split.Shoulders, 0, 0), LeftShoulder = CFrame.Angles(p * split.Shoulders, 0, 0),
+				} or nil
 
 				-- while the engine skips animating a far-away rig, Transform isn't reset, so layering would pile up
 				if not (r.animator and r.animator.EvaluationThrottled) then
 					for name, j in r.j do
-						local c, s, a = CROUCH[name], SLIDE[name], armed and ARMS[name]
-						if c or s or a then
-							local off = CFrame.identity
+						local c, s, a, t = CROUCH[name], SLIDE[name], armed and ARMS[name], tilt and tilt[name]
+						if c or s or a or t then
+							local off = t or CFrame.identity -- tilt first, in the body's frame, so the arm pose rides on it
 							if c and r.crouch > 0.001 then off *= ID:Lerp(c, r.crouch) end
 							if s and r.slide > 0.001 then off *= ID:Lerp(s, r.slide) end
 							if a then off *= a end
@@ -75,6 +87,13 @@ function Poses.Init(ctx)
 					if pose ~= lastSent then
 						lastSent = pose
 						ctx.Remotes.Pose:FireServer(pose)
+					end
+					local look = workspace.CurrentCamera.CFrame.LookVector.Y
+					local pitch = math.deg(math.asin(math.clamp(look, -1, 1)))
+					local now = os.clock()
+					if (not lastPitch or math.abs(pitch - lastPitch) >= Config.AimSendStep) and now - lastPitchAt >= 0.1 then
+						lastPitch, lastPitchAt = pitch, now
+						ctx.Remotes.Aim:FireServer(pitch)
 					end
 				end
 			end

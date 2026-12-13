@@ -236,7 +236,7 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
    Config value with a comment, applied on the server where the kill is credited. Number to confirm with the owner.
    Owner confirmed +25; added to CLAUDE.md item 12.
 
-### 11. Other players' guns not aimed: fix written, NOT verified or committed (2026-12-13)
+### 11. Other players' guns not aimed: DONE, approved by the owner 2026-12-13 ("good for now")
 - Two-player test (test18) showed the gun does replicate and sits in the hand; the owner clarified the real problem:
   other players don't look like they're aiming. Cause: GunArmPose held both arms straight out with no elbow bend,
   and nothing sent where a player looks, so remote guns never tilted up or down.
@@ -252,3 +252,12 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
   of Player2 standing/aiming up/down, tune GunArmPose, son approves, commit.
 - Test note: edit-mode map builds (ActiveMap left in the Edit workspace) get copied into play tests. Clear them
   before starting a test.
+- Verified 2026-12-13 in a two-player test (Foundry): first pose was wrong (gun sideways, left hand up). The gun
+  points along the forearm (weld in GunBuilder.AttachToCharacter), and the sideways sign is opposite per arm.
+  Tuned live from Player1's view: RightShoulder {65,0,-12}, RightElbow {25,0,0}, LeftShoulder {72,0,48},
+  LeftElbow {15,0,0}. Aim pitch seen correctly on the other client (35 -> 35, -30 -> -30), body/gun tilt up and down.
+  Screenshots: docs/screenshots/aim. No new Output messages. Build: builds/ArenaStrike-test20.rbxlx.
+  Note: tuning was applied with the idle animation overridden on the arms; in normal play the idle animation sits
+  under the pose, so it may differ by a few degrees. Tune Config.GunArmPose if it looks off.
+- 2026-12-13 owner: hold off on Skyline, Foundry and the indoor map; next is item 5 (gun models, iron sights) and
+  the other open items, for a test build for the son.
