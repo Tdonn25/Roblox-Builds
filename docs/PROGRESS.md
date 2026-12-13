@@ -172,6 +172,17 @@ base (3 captures and guns-while-carrying are suggestions, owner to confirm). Two
 Red touched it -> home; captures 2 and 3 -> "BLUE TEAM WINS Red 0 - Blue 3". Dustyard round: dropped flag went home
 by itself after 20 s (screenshots/modes/ctf_carrier.jpg). Logs: known noise only. The CTF top bar line ran past the
 panel; shortened afterwards (not yet seen in game). Waiting for the son.
+Son approved Capture the Flag (2026-12-13).
+Step 7 Zombie Horde built (Config.Modes HORDE, new ZombieService.luau): co-op, no PvP, 10 waves of code-built zombies
+(welded blocky body, green skin, red eyes, Humanoid + PathfindingService, server-owned), more/tougher/faster each wave,
+capped at 24 alive; die during a wave and you are down (in the lobby) until the next wave; everyone down = loss;
+10 coins per zombie (all numbers are suggestions for the son). Bullets and grenades hurt zombies via new
+WeaponService hooks (IsTarget/GetTargets/OnTargetKill), all server-side. Playable solo (MinPlayers 1).
+Solo test: Backrooms - 6 zombies found their way through the maze to a held-still player (distances 19-127 -> 1-37
+in 10 s), killed him, "THE HORDE WON ON WAVE 1". Jungle Temple - shot by script: wave 1 cleared (6 kills, +60
+coins), wave 2 started, HUD "WAVE 2 / 10 - ZOMBIES LEFT: 9 - KILLS: 6" (screenshots/modes/horde_zombie.jpg).
+Logs: known noise only. Not tested yet: coming back at the next wave after being down (needs two players), a full
+10-wave win. Waiting for the son.
 Note: a newly opened Studio's Rojo plugin auto-connects to the last port (34872 = master); repoint it to 34873.
 
 ## Decisions
