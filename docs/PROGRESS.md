@@ -232,3 +232,6 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
    client code that hides it is Weapons.luau for your own character (LocalTransparencyModifier, local only).
    So the cause is not visible from reading; it needs a real two-player test (Studio Test > Clients and Servers,
    2 players) to see whether the gun replicates, is welded somewhere wrong, or is hidden on the other client.
+4. Health on kill (relayed 2026-12-12): heal the killer a little for each kill. Suggest +25, capped at max health,
+   Config value with a comment, applied on the server where the kill is credited. Number to confirm with the owner.
+   Not added to CLAUDE.md item 12 yet (waiting for the owner's OK).
