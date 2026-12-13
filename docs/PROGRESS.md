@@ -320,3 +320,4 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   and release (arm forward) read clearly and the rifle stays in the right hand
   (docs/screenshots/grenades/tp_left_windup.jpg, tp_left_release.jpg). Real throw: grenade appeared 2.2 studs from
   the left hand (one frame of travel), count 2 -> 1. No errors on server or either client. Waiting for the son.
+- Built builds/ArenaStrike-test23.rbxlx (2026-12-13): test22 plus the slimmer AR sights, louder explosion and left-arm grenade throw.
