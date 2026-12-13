@@ -1,4 +1,4 @@
--- Client weapon controller: viewmodel (gun + arms), input, ADS, recoil, tracers, optional third person (V).
+-- Client weapon controller: viewmodel (gun + arms), input, ADS, recoil, tracers. Matches are first person only.
 -- The server validates every shot; this only handles feel and visuals.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -104,13 +104,7 @@ function Weapons.Init(ctx)
 		params.FilterDescendantsInstances = {player.Character, fx, cam}
 		local r = workspace:Raycast(origin, dir * math.min(w.Stats.Range, 400), params)
 		local to = r and r.Position or origin + dir * math.min(w.Stats.Range, 300)
-		local from
-		if St.ThirdPerson then
-			local head = player.Character and player.Character:FindFirstChild("Head")
-			from = head and (head.Position + dir * 2.5 + Vector3.new(0, -0.4, 0)) or origin + dir * 3
-		else
-			from = (w.Model:GetPivot() * CFrame.new(w.MuzzleOffset)).Position
-		end
+		local from = (w.Model:GetPivot() * CFrame.new(w.MuzzleOffset)).Position
 		tracer(from, to)
 		if not w.Stats.Silent then flash(from) end
 		ctx.Audio.Play(w.Stats.Silent and "ShotSilenced" or "Shot")
@@ -189,9 +183,6 @@ function Weapons.Init(ctx)
 		elseif i.KeyCode == Enum.KeyCode.One then switchTo(1)
 		elseif i.KeyCode == Enum.KeyCode.Two then switchTo(2)
 		elseif i.KeyCode == Enum.KeyCode.Q then switchTo(cur == 1 and 2 or 1)
-		elseif i.KeyCode == Enum.KeyCode.V then
-			St.ThirdPerson = not St.ThirdPerson
-			ctx.UI.ApplyCamera()
 		end
 	end)
 	UIS.InputEnded:Connect(function(i)
@@ -209,10 +200,9 @@ function Weapons.Init(ctx)
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local w = loadout and hum and hum.Health > 0 and loadout[cur] or nil
-		local third = St.ThirdPerson
 
 		if char and loadout then -- first person: hide own arms + world gun (viewmodel replaces them)
-			local mod = third and 0 or 1
+			local mod = 1
 			for _, n in HIDE do
 				local p = char:FindFirstChild(n)
 				if p then p.LocalTransparencyModifier = mod end
@@ -233,16 +223,7 @@ function Weapons.Init(ctx)
 			return
 		end
 
-		if third then -- third person: lock the cursor and face the camera direction
-			UIS.MouseBehavior = Enum.MouseBehavior.LockCenter
-			hum.AutoRotate = false
-			if root and not St.Sliding then
-				local lv = cam.CFrame.LookVector
-				root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, math.atan2(-lv.X, -lv.Z), 0)
-			end
-		else
-			hum.AutoRotate = true
-		end
+		hum.AutoRotate = true
 
 		local speed = root and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude or 0
 		local now = os.clock()
@@ -277,9 +258,12 @@ function Weapons.Init(ctx)
 		UIS.MouseDeltaSensitivity = ctx.Settings.Sens * (1 - adsA * (1 - w.Stats.ADSFov / ctx.Settings.FOV))
 		St.CrossSpread = ((adsA > 0.5) and w.Stats.ADSSpread or w.Stats.Spread) + speed * 0.04 + recoilP * 0.4
 
-		local wantScope = w.Id == "Sniper" and adsA > 0.92 and not third
+		local wantScope = w.Id == "Sniper" and adsA > 0.92
 		if wantScope ~= scoped then scoped = wantScope; ctx.UI.SetScope(scoped) end
-		local wantParent = (scoped or third) and nil or cam
+		-- hide the first-person gun while looking through the sniper scope
+		-- (was `scoped and nil or cam`, which in Luau always gives cam, so the gun never hid)
+		local wantParent = cam
+		if scoped then wantParent = nil end
 		if w.Model.Parent ~= wantParent then w.Model.Parent = wantParent end
 
 		-- viewmodel

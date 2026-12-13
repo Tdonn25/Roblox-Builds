@@ -27,9 +27,11 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		for k, v in props do e[k] = v end
 		e.Parent = Lighting
 	end
-	fx("BloomEffect", {Intensity = 0.35, Size = 24, Threshold = 1.1})
-	fx("ColorCorrectionEffect", {Saturation = 0.18, Contrast = 0.08, Brightness = 0.02})
-	fx("SunRaysEffect", {Intensity = 0.08, Spread = 0.6})
+	for cls, props in Config.PostEffects do fx(cls, props) end
+	-- report which lighting mode the place uses (set in Studio: Lighting > LightingStyle / Technology)
+	local okStyle, style = pcall(function() return Lighting.LightingStyle end)
+	local okTech, tech = pcall(function() return Lighting.Technology end)
+	print("[Lighting] LightingStyle:", okStyle and tostring(style) or "n/a", " Technology:", okTech and tostring(tech) or "n/a")
 	local function applyLighting(cfg)
 		for k, v in cfg do
 			if k == "Atmosphere" then for ak, av in v do atmo[ak] = av end

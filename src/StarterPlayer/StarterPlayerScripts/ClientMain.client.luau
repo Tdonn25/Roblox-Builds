@@ -13,7 +13,7 @@ end
 local ctx = {
 	Remotes = Remotes, Config = Config, Profile = nil,
 	Settings = {Music = 0.5, SFX = 0.8, Sens = 1, FOV = 80},
-	State = {ADS = 0, Sprinting = false, Sliding = false, Crouching = false, Firing = false, ThirdPerson = false, Reloading = false, CrossSpread = 2, SpeedMod = 0},
+	State = {ADS = 0, Sprinting = false, Sliding = false, Crouching = false, Firing = false, Reloading = false, CrossSpread = 2, SpeedMod = 0},
 	Events = {Profile = Instance.new("BindableEvent")},
 }
 function ctx.SetProfile(p)

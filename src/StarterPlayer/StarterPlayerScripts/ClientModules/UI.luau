@@ -105,7 +105,7 @@ function UI.Init(ctx)
 	local ammoText = Label(hud, "", UDim2.fromOffset(260, 48), UDim2.new(1, -284, 1, -86), 40, {TextXAlignment = RIGHT})
 	local wpnText = Label(hud, "", UDim2.fromOffset(260, 22), UDim2.new(1, -284, 1, -112), 16, {TextXAlignment = RIGHT, TextColor3 = T.Accent})
 	local reloadText = Label(hud, "RELOADING", UDim2.fromOffset(300, 26), UDim2.new(0.5, -150, 0.62, 0), 20, {TextXAlignment = CENTER, TextColor3 = T.Accent, Visible = false})
-	Label(hud, "1/2 Switch   R Reload   RMB Aim   SHIFT Sprint   C Slide   V 3rd person   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
+	Label(hud, "1/2 Switch   R Reload   RMB Aim   SHIFT Sprint   C Slide   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
 
 	function self.SetAmmo(name, mag, reserve)
 		if not name then ammoText.Text = ""; wpnText.Text = ""; reloadText.Visible = false return end
@@ -502,13 +502,8 @@ function UI.Init(ctx)
 	-- Mode switching + per-frame updates
 	function self.ApplyCamera()
 		if player:GetAttribute("InMatch") == true then
-			if St.ThirdPerson then
-				player.CameraMinZoomDistance = 9; player.CameraMaxZoomDistance = 9
-				player.CameraMode = Enum.CameraMode.Classic
-			else
-				player.CameraMinZoomDistance = 0.5; player.CameraMaxZoomDistance = 128
-				player.CameraMode = Enum.CameraMode.LockFirstPerson
-			end
+			player.CameraMinZoomDistance = 0.5; player.CameraMaxZoomDistance = 128
+			player.CameraMode = Enum.CameraMode.LockFirstPerson
 			UIS.MouseIconEnabled = false
 		else
 			player.CameraMinZoomDistance = 0.5; player.CameraMaxZoomDistance = 40
@@ -526,7 +521,6 @@ function UI.Init(ctx)
 		else
 			scope.Visible = false
 			UIS.MouseDeltaSensitivity = 1
-			St.ThirdPerson = false
 			lastKiller = nil
 		end
 		self.ApplyCamera()

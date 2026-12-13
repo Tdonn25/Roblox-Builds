@@ -200,21 +200,43 @@ function Config.GetStats(weaponId, attach)
 end
 
 -- Maps -------------------------------------------------------------------------
-local function atmo(color, decay, density) return {Color = color, Decay = decay, Density = density or 0.25, Haze = 1, Glare = 0.2, Offset = 0.2} end
+-- Lighting guide: Ambient/OutdoorAmbient light the shadows (higher = flatter, washed out), Brightness is the sun,
+-- ExposureCompensation brightens the whole picture. Every map lists every value, because a value a map leaves out
+-- would carry over from the previous map. Old values (before the 2026-12 brightness pass) are in each comment.
+local function atmo(color, decay, density, haze) -- Haze/Glare were 1 and 0.2 everywhere (pale, foggy look)
+	return {Color = color, Decay = decay, Density = density or 0.25, Haze = haze or 0.6, Glare = 0.1, Offset = 0.2}
+end
 Config.Maps = {
 	{Id = "Dustyard", Name = "Dustyard", Desc = "Open desert arena. Fight for the central tower.",
-		Lighting = {ClockTime = 14, Brightness = 3, Ambient = C(140, 130, 115), OutdoorAmbient = C(170, 160, 140), FogEnd = 4000, Atmosphere = atmo(C(230, 205, 160), C(200, 160, 110))}},
+		-- old: Brightness 3, Ambient 140,130,115, OutdoorAmbient 170,160,140
+		Lighting = {ClockTime = 14, Brightness = 2.8, ExposureCompensation = 0, Ambient = C(95, 88, 78), OutdoorAmbient = C(125, 118, 103), FogEnd = 4000, Atmosphere = atmo(C(230, 205, 160), C(200, 160, 110))}},
 	{Id = "NeonComplex", Name = "Neon Complex", Desc = "Neon-lit arena with balconies and tight cover.",
-		Lighting = {ClockTime = 15, Brightness = 3.5, ExposureCompensation = 0.5, Ambient = C(170, 165, 215), OutdoorAmbient = C(185, 180, 230), FogEnd = 4000, Atmosphere = atmo(C(175, 165, 240), C(130, 110, 200), 0.12)}},
+		-- darker on purpose so the neon carries the scene. Old: Brightness 3.5, Exposure 0.5, Ambient 170,165,215, OutdoorAmbient 185,180,230
+		-- prefer it brighter? try Brightness 2.8, Ambient 115,112,145, OutdoorAmbient 130,127,160
+		Lighting = {ClockTime = 15, Brightness = 2.2, ExposureCompensation = 0, Ambient = C(95, 92, 120), OutdoorAmbient = C(110, 107, 137), FogEnd = 4000, Atmosphere = atmo(C(175, 165, 240), C(130, 110, 200), 0.12)}},
 	{Id = "FrostOutpost", Name = "Frost Outpost", Desc = "Snowy container yard with sniper towers.",
-		Lighting = {ClockTime = 11, Brightness = 3, Ambient = C(150, 170, 200), OutdoorAmbient = C(180, 200, 230), FogEnd = 4000, Atmosphere = atmo(C(220, 235, 250), C(180, 200, 230), 0.3)}},
+		-- snow reflects a lot, so it gets a little less sun. Old: Brightness 3, Ambient 150,170,200, OutdoorAmbient 180,200,230, Density 0.3
+		Lighting = {ClockTime = 11, Brightness = 2.6, ExposureCompensation = 0, Ambient = C(100, 113, 133), OutdoorAmbient = C(125, 139, 160), FogEnd = 4000, Atmosphere = atmo(C(220, 235, 250), C(180, 200, 230), 0.25)}},
 	{Id = "JungleTemple", Name = "Jungle Temple", Desc = "Overgrown ruins around a stepped temple.",
-		Lighting = {ClockTime = 15, Brightness = 3, Ambient = C(120, 150, 110), OutdoorAmbient = C(150, 180, 130), FogEnd = 4000, Atmosphere = atmo(C(180, 220, 170), C(120, 170, 110), 0.3)}},
+		-- old: Brightness 3, Ambient 120,150,110, OutdoorAmbient 150,180,130, Density 0.3
+		Lighting = {ClockTime = 15, Brightness = 2.6, ExposureCompensation = 0, Ambient = C(80, 100, 73), OutdoorAmbient = C(105, 126, 91), FogEnd = 4000, Atmosphere = atmo(C(180, 220, 170), C(120, 170, 110), 0.27)}},
 	{Id = "Skyline", Name = "Skyline", Desc = "Rooftop fights. Mind the gap and don't fall.",
-		Lighting = {ClockTime = 17, Brightness = 3, Ambient = C(150, 125, 120), OutdoorAmbient = C(200, 155, 125), FogEnd = 4000, Atmosphere = atmo(C(255, 190, 145), C(220, 130, 90), 0.2)}},
+		-- old: Brightness 3, Ambient 150,125,120, OutdoorAmbient 200,155,125
+		Lighting = {ClockTime = 17, Brightness = 2.6, ExposureCompensation = 0, Ambient = C(100, 83, 80), OutdoorAmbient = C(140, 108, 88), FogEnd = 4000, Atmosphere = atmo(C(255, 190, 145), C(220, 130, 90), 0.2)}},
 	{Id = "Foundry", Name = "Foundry", Desc = "Molten lava river, bridges and catwalks.",
-		Lighting = {ClockTime = 17, Brightness = 3, ExposureCompensation = 0.3, Ambient = C(155, 125, 110), OutdoorAmbient = C(180, 140, 115), FogEnd = 4000, Atmosphere = atmo(C(220, 140, 95), C(160, 80, 50), 0.2)}},
+		-- darker on purpose so the lava glows. Old: Brightness 3, Exposure 0.3, Ambient 155,125,110, OutdoorAmbient 180,140,115
+		-- prefer it brighter? try Brightness 2.6, Ambient 105,85,75, OutdoorAmbient 125,98,80
+		Lighting = {ClockTime = 17, Brightness = 2.0, ExposureCompensation = 0, Ambient = C(85, 68, 60), OutdoorAmbient = C(100, 78, 64), FogEnd = 4000, Atmosphere = atmo(C(220, 140, 95), C(160, 80, 50), 0.2)}},
 }
-Config.LobbyLighting = {ClockTime = 15, Brightness = 3.5, ExposureCompensation = 0.5, Ambient = C(165, 165, 210), OutdoorAmbient = C(185, 185, 230), FogEnd = 4000, Atmosphere = atmo(C(190, 185, 240), C(140, 130, 220), 0.12)}
+-- lobby stays cheerful, just less washed out. Old: Brightness 3.5, Exposure 0.5, Ambient 165,165,210, OutdoorAmbient 185,185,230
+Config.LobbyLighting = {ClockTime = 15, Brightness = 2.8, ExposureCompensation = 0.2, Ambient = C(110, 110, 140), OutdoorAmbient = C(130, 130, 162), FogEnd = 4000, Atmosphere = atmo(C(190, 185, 240), C(140, 130, 220), 0.12)}
+
+-- Screen effects used in lobby and matches (were hard-coded in MatchService) ----------
+-- Bloom makes bright things glow. Threshold = how bright something must be to glow (old 1.1); Intensity old 0.35.
+Config.PostEffects = {
+	BloomEffect = {Intensity = 0.25, Size = 24, Threshold = 1.3},
+	ColorCorrectionEffect = {Saturation = 0.18, Contrast = 0.1, Brightness = 0}, -- old Contrast 0.08, Brightness 0.02
+	SunRaysEffect = {Intensity = 0.08, Spread = 0.6},
+}
 
 return Config

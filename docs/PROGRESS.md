@@ -24,8 +24,16 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
    single shots: sniper ~2.1, shotgun ~1.5, revolver ~1.2. All settle back to 0 within about a second.
    Old code by the same simulation grew without limit (the camera's pitch limit is what actually stopped it).
    Tuning note: if shotgun/revolver/sniper feel too soft, raise their Recoil stat or RecoilKick.
-   Test build: builds/ArenaStrike-recoil-fix.rbxlx (2026-12-12).
-2. Brightness: not started
+   Test builds: builds/ArenaStrike-recoil-fix.rbxlx, then builds/ArenaStrike-test2.rbxlx (2026-12-12).
+2. Brightness: **moderate first pass written, waiting for the son's verdict** (not seen in Studio by Claude).
+   All values in Config with the old values in comments. Ambient/OutdoorAmbient cut ~30-45%, Brightness 3-3.5 -> 2.6-2.8,
+   ExposureCompensation 0 (lobby 0.2), Atmosphere Haze 1 -> 0.6 and Glare 0.2 -> 0.1, Frost/Jungle density 0.3 -> 0.25/0.27.
+   Neon Complex (2.2) and Foundry (2.0) are darker on purpose (suggestion for the son; brighter alternative in a comment).
+   Bloom/ColorCorrection/SunRays moved from MatchService to Config.PostEffects: bloom 0.35 -> 0.25, threshold 1.1 -> 1.3.
+   Bug fixed: maps that didn't list ExposureCompensation kept the previous map's value; every entry now lists it.
+   Lighting technology: not forced (Roblox moved to Unified Lighting / LightingStyle). MatchService prints
+   "[Lighting] LightingStyle: ... Technology: ..." to Output at server start: ask the son what it says.
+   Not touched yet: PointLight/Neon counts and brightness in LobbyBuilder/MapBuilder.
 3. Gun sounds: not started
 4. Map size: not started
 5. Gun models: not started
@@ -39,6 +47,8 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
   Claude session, so playtests, screenshots and the output log are not available yet.
   Waiting on: install Studio, open the place, enable Studio MCP + Claude Code quick connect, then start a new
   Claude session (MCP tools load at session start). Then: `rojo plugin install`, `rojo serve`, click Connect.
-- Pre-existing bug (not fixed yet): Weapons.luau `local wantParent = (scoped or third) and nil or cam` always gives
-  `cam` (Luau `and nil or` trap), so the first-person gun model is never hidden while scoped or in third person.
+- FIXED (test2): first-person gun never hid while scoped (`x and nil or cam` always gives cam in Luau).
+- REMOVED (test2, owner's request): third-person view (V key, ThirdPerson state, HUD hint). The lobby keeps its normal
+  Classic camera. GunBuilder's WorldGun stays: it is the gun other players see in your hands.
+- Type-checker noise from original code: WeaponService.OnKill "key not found" (assigned at runtime), harmless.
 - Git commits so far use a placeholder author (tdonn). Set your own with `git config user.name/user.email` if wanted.
