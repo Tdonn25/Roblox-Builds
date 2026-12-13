@@ -163,6 +163,15 @@ Dustyard: start empty 0-0 (white); Player1 alone 5 s -> Blue 5 (blue); both insi
 (orange); Blue held to 100 -> "BLUE TEAM WINS Red 0 - Blue 100". Logs: known noise only.
 Observation: the flat circle is hard to see from outside over low walls (screenshots/modes/capture_point.jpg); ask
 the son whether it needs a taller marker. Waiting for the son.
+Son approved Capture Point (2026-12-13).
+Step 6 Capture the Flag built (Config.Modes CTF): bases = the two spawns farthest apart (or Config.FlagBases[mapId];
+empty for now), flag carried on the back with an outline, keeps own guns, drops on death, teammate touch or 20 s sends
+it home, capture needs your own flag home, first to 3, kills do not score, respawn in the half of spawns nearest your
+base (3 captures and guns-while-carrying are suggestions, owner to confirm). Two-player test on Frost Outpost: bases
+375 studs apart, both spawned on their own side; take -> flag on back; capture -> Blue 1; carrier died -> dropped,
+Red touched it -> home; captures 2 and 3 -> "BLUE TEAM WINS Red 0 - Blue 3". Dustyard round: dropped flag went home
+by itself after 20 s (screenshots/modes/ctf_carrier.jpg). Logs: known noise only. The CTF top bar line ran past the
+panel; shortened afterwards (not yet seen in game). Waiting for the son.
 Note: a newly opened Studio's Rojo plugin auto-connects to the last port (34872 = master); repoint it to 34873.
 
 ## Decisions

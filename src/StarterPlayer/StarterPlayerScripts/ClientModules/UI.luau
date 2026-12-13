@@ -733,8 +733,12 @@ function UI.Init(ctx)
 				local ps = RS:GetAttribute("PointState") -- Capture Point: who holds the circle
 				if ps then sub ..= "  -  POINT: " .. string.upper(ps) end
 				local okF, fs = pcall(HttpService.JSONDecode, HttpService, RS:GetAttribute("FlagState") or "null") -- Capture the Flag
-				if okF and type(fs) == "table" then
-					for _, name in Config.TeamNames do sub ..= "  -  " .. string.upper(name) .. " FLAG: " .. string.upper(fs[name] or "?") end
+				if okF and type(fs) == "table" then -- short form so it fits the bar: "RED 0 : BLUE 1 - TO 3 - YOU: RED - RED FLAG: PLAYER1 ..."
+					sub = table.concat(parts, " : ") .. "  -  TO " .. limit .. "  -  YOU: " .. string.upper(myTeam)
+					for _, name in Config.TeamNames do
+						local st = (fs[name] or "?"):gsub("^taken by ", "")
+						sub ..= "  -  " .. string.upper(name) .. " FLAG: " .. string.upper(st)
+					end
 				end
 			elseif player:GetAttribute("Lives") ~= nil then -- Last Stand: lives instead of a kill target
 				local lives, left = player:GetAttribute("Lives"), RS:GetAttribute("PlayersLeft") or 0
