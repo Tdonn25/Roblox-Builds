@@ -376,9 +376,24 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
 - Built builds/ArenaStrike-test24.rbxlx (2026-12-13): test23 plus the rebuilt Skyline and Foundry.
 - Built builds/ArenaStrike-test25.rbxlx (2026-12-13): test24 plus the new all-indoor map, The Backrooms.
 
-### Later: graphics quality pass (owner request relayed by a side chat, 2026-12-13), not started
+### Later: graphics quality pass (owner request relayed by a side chat, 2026-12-13): STARTED 2026-12-13, options proposed, nothing built yet
 - After all map rebuilds (including the indoor map): raise the graphics quality of every map. Suggest options before
   building: lighting technology (check what is active), shadows, richer materials / MaterialVariants, decals and
   textures, terrain instead of flat parts, atmosphere and post-processing. Keep the approved brightness; watch part
   counts and frame rate.
 - Added to the CLAUDE.md fix list as item 14 (owner confirmed 2026-12-13).
+- Measured 2026-12-13 (before anything changes):
+  - Place lighting: LightingStyle Soft, PrioritizeLightingQuality off, GlobalShadows OFF (no sun shadows anywhere),
+    EnvironmentDiffuseScale and EnvironmentSpecularScale 0. Lighting.Technology is deprecated (replaced by the two
+    settings above) and scripts can't read it. No terrain, no MaterialVariants. Post effects: Bloom, ColorCorrection,
+    SunRays (Config.PostEffects) plus a ColorGrading effect in the place file.
+  - Parts / lights per map: Dustyard 1077/13, Neon Complex 438/22, Frost Outpost 620/16, Jungle Temple 674/11,
+    Skyline 1180/12, Foundry 461/12, Backrooms ~920/23. Build 6-14 ms each.
+  - Frame rate in Studio play (this PC, overview camera): 60 fps (capped) on every map, worst frame about 18 ms. The
+    same with the lighting preview below, so no visible cost on this PC. Not measured on a phone or weak PC.
+- Previewed on the test client only (not saved): LightingStyle Realistic + PrioritizeLightingQuality on + GlobalShadows
+  on. Real sun shadows from every building, tree and prop; neon and lamps light nearby walls; overall brightness
+  about the same. Foundry and Skyline's garden roof get noticeably darker (low evening sun, long shadows), and the
+  Backrooms gets dimmer and moodier, so those would need their Ambient raised. GlobalShadows alone (Soft style) barely
+  shows. Before/preview pairs in docs/screenshots/graphics.
+- Options proposed to the owner: see the chat of 2026-12-13 and the list in "Next" once picked.
