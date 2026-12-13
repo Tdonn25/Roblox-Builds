@@ -149,6 +149,8 @@ still doesn't see it. Needs a real two-player test. Do this one first (owner's c
 ### 12. Coins: 50 per kill and a coin counter in matches (added 2026-12-12)
 Config.KillCoins is 20 now (plus HeadshotBonus, doubled for VIP, in MatchService). Show the player's coin total
 on screen during matches. Use the existing Coins field; the saved-data shape stays as it is.
+Also heal the killer +25 health per kill, capped at max health (owner OK 2026-12-12), as a Config value with a
+comment, applied on the server where the kill is credited.
 
 ### 13. Grenades (added 2026-12-12)
 Owner decided: G throws; 2 per life, refilled on respawn; a direct hit or the blast centre kills instantly and damage
