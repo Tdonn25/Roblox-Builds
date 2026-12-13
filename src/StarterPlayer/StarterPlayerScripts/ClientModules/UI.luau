@@ -565,19 +565,25 @@ function UI.Init(ctx)
 		voteHidden = false
 		local ok, opts = pcall(HttpService.JSONDecode, HttpService, optsJson)
 		if not ok then return end
+		-- up to 3 cards per row; with more than 3 maps the cards get shorter so two rows fit (Config.VoteMapCount)
+		local rows = math.max(1, math.ceil(#opts / 3))
+		local cardH, viewH = 290, 140
+		if rows > 1 then cardH, viewH = 228, 116 end
+		voteFrame.Size = UDim2.fromOffset(780, 52 + rows * (cardH + 12) + 2)
 		for i, id in opts do
 			local m = mapById[id]
-			local c = Button(voteFrame, "", UDim2.fromOffset(242, 290), UDim2.fromOffset(14 + (i - 1) * 255, 52), function() myVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
+			local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+			local c = Button(voteFrame, "", UDim2.fromOffset(242, cardH), UDim2.fromOffset(14 + col * 255, 52 + row * (cardH + 12)), function() myVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
 			c:SetAttribute("MapId", id)
 			Label(c, m.Name, UDim2.new(1, -16, 0, 28), UDim2.fromOffset(10, 6), 18)
 			-- live mini view of the map (the server builds a light copy in ReplicatedStorage.MapPreviews)
-			local vp = New("ViewportFrame", {Parent = c, Name = "View", Size = UDim2.new(1, -16, 0, 140), Position = UDim2.fromOffset(8, 36),
+			local vp = New("ViewportFrame", {Parent = c, Name = "View", Size = UDim2.new(1, -16, 0, viewH), Position = UDim2.fromOffset(8, 36),
 				BackgroundColor3 = C3(120, 170, 230), Ambient = C3(170, 170, 180), LightColor = C3(255, 250, 240), LightDirection = Vector3.new(-1, -2, -0.5)})
 			Corner(vp, 6)
 			local cam = Instance.new("Camera"); cam.FieldOfView = 45; cam.Parent = vp
 			vp.CurrentCamera = cam
 			fillPreview(c)
-			Label(c, m.Desc, UDim2.new(1, -20, 0, 70), UDim2.fromOffset(10, 182), 13, {TextColor3 = T.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+			Label(c, m.Desc, UDim2.new(1, -20, 0, cardH - viewH - 80), UDim2.fromOffset(10, viewH + 42), 13, {TextColor3 = T.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
 			Label(c, "0 votes", UDim2.new(1, -16, 0, 24), UDim2.new(0, 10, 1, -30), 14, {TextColor3 = T.Accent}).Name = "Count"
 			table.insert(voteCards, c)
 		end

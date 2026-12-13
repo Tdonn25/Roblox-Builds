@@ -90,7 +90,7 @@ function Movement.Init(ctx)
 
 		local crouching = crouchHeld and not sliding
 		St.Crouching = crouching
-		local sprinting = sprintHeld and forward and not sliding and not crouching and St.ADS < 0.3 and not St.Firing
+		local sprinting = sprintHeld and forward and not sliding and not crouching and St.ADS < 0.3 and not (St.Firing and not St.SprintFire)
 		St.Sprinting = sprinting
 
 		local speed = 15

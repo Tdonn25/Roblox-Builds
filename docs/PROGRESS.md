@@ -382,6 +382,7 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   over files in builds/ (use File > Save As to another name).
 - Built builds/ArenaStrike-test29.rbxlx (2026-12-13): test28 plus item 16 (grenade sound: one explosion).
 - Built builds/ArenaStrike-test30.rbxlx (2026-12-13): test29 plus item 16 grenade arc and roll.
+- Built builds/ArenaStrike-test31.rbxlx (2026-12-13): test30 plus item 17 quick wins.
 
 ### Item 14: graphics quality pass (owner request 2026-12-13): steps 1, 2 and 4 built, waiting for the son (test27)
 - After all map rebuilds (including the indoor map): raise the graphics quality of every map. Suggest options before
@@ -518,3 +519,15 @@ Features:
     15 deg: lands 30 out. One throw on Jungle Temple's real map rolled ~30 studs (likely a slope or tree).
   - Screenshot: docs/screenshots/grenades/arc_before_after.jpg (throws go right to left; red = old flat skim and
     long roll, green = new lob, blue = a higher throw).
+
+### Item 17: quick wins: built 2026-12-13, awaiting the son (test31)
+- Shift Lock off. Before: StarterPlayer.EnableMouseLockOption and Player.DevEnableMouseLock were both true, so
+  players could toggle Shift Lock (Shift is also sprint). Now false in default.project.json, and MatchService sets
+  player.DevEnableMouseLock = false on join as a fallback in case a saved place file loses the project setting.
+- Pistol hip-fire while sprinting. Before: every shot while sprinting dropped WalkSpeed 23 -> 15 and the gun
+  jerked out of the sprint pose. Now Config.Weapons.Pistol.SprintFire = true (copied into stats by GetStats):
+  sprint holds at 23 through shots, the gun comes up to the hip to fire for Config.SprintFireRaise (0.35 s), then
+  drops back into the sprint pose. Other guns still stop sprinting to shoot. Server shot checks unchanged.
+- Map vote offers Config.VoteMapCount = 6 maps (was hard-coded 3); cards lay out three per row and get shorter
+  with two rows. Voting checked (click registers the right card).
+- Screenshots: docs/screenshots/quickwins (vote_before/after, pistol_sprint_shot/after).

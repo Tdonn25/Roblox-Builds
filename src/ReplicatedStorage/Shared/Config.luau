@@ -9,6 +9,8 @@ Config.IntermissionTime = 10
 Config.VoteTime = 20
 Config.VotePreviewMinPartSize = 3 -- vote card mini maps leave out parts smaller than this (studs) to stay light
 Config.VotePreviewSpin = 0.15     -- how fast the vote card mini maps turn (0 = still)
+Config.VoteMapCount = 6           -- how many maps are offered in each vote (fix-list item 17; there are 7 maps). Old 3
+Config.SprintFireRaise = 0.35     -- seconds the gun comes up from the sprint pose after a shot while sprinting (pistol)
 Config.PreMatchTime = 4
 Config.RoundTime = 480         -- seconds per match (8 minutes; was 300). Owner picked 8 minutes for first to 50
 Config.ScoreLimit = 50         -- first to this many kills wins (was 30)
@@ -224,6 +226,7 @@ Config.Weapons = {
 		Name = "P9 Pistol", Slot = "Secondary", Price = 0, Desc = "Reliable sidearm.",
 		Damage = 24, Head = 1.6, RPM = 420, Mag = 12, Reserve = 60, Reload = 1.5, Spread = 1.5, ADSSpread = 0.4,
 		Recoil = 1.2, Range = 200, Pellets = 1, Auto = false, ADSFov = 65, SpeedMod = 0,
+		SprintFire = true, -- can hip-fire while sprinting without stopping the sprint (fix-list item 17); other guns stop sprinting to shoot
 		Rail = V(0, 0.31, -0.05), Sight = 0.34, Iron = {Rear = 0.4, Front = -0.42, Style = "Notch"}, Muzzle = V(0, 0.2, -0.5), MagPos = V(0, -0.6, 0.3),
 		Categories = {"Optic", "Barrel", "Mag"},
 		ShotSound = "rbxassetid://90432171903658", ReloadSound = "rbxassetid://127374386997069", -- pistol shot / pistol reload
@@ -289,7 +292,7 @@ end
 local STAT_KEYS = {"Damage", "Head", "RPM", "Mag", "Reserve", "Reload", "Spread", "ADSSpread", "Recoil", "Range", "Pellets", "ADSFov", "SpeedMod"}
 function Config.GetStats(weaponId, attach)
 	local w = Config.Weapons[weaponId]
-	local s = {Auto = w.Auto}
+	local s = {Auto = w.Auto, SprintFire = w.SprintFire}
 	for _, k in STAT_KEYS do s[k] = w[k] end
 	for cat, id in attach or {} do
 		local a = Config.Attachments[id]
