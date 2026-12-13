@@ -811,3 +811,27 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   D:\Film Assets textures (512px, tileable), but this Studio can't load any online image ("User is not authorized
   to access Asset", also for public images, even signed in and after a restart), so they're not tested and left
   empty. Known bug for the coordinator: asset downloads fail in Studio on this account.
+
+### Items 30, 31, 33: hits, awards, death screen, branch claude/hits-and-awards-d6785b (built 2026-12-13, awaiting the son; test37-hits)
+- Plan: docs/HITS_AWARDS_PLAN.md. Screenshots: docs/screenshots/hits-awards/. Build: builds/ArenaStrike-test37-hits.rbxlx.
+- Item 30 (commit 66fc099): damage numbers over whoever you hit, shooter only, from the server's real damage
+  (white body, gold HEADSHOT, red KILL, orange grenade; quick hits stack). Config.DamageNumbers. Red screen-edge
+  glow when you're hurt, with a brighter arc on the side the hit came from (Config.HurtFeedback, mild by default).
+  Roblox's health bar over players' heads is off (Config.ShowOverheadHealth); names, team colours, AFK tag and rank
+  badge stay.
+- Item 31 (commit 66fc099): 8 award cards on the results screen, one at a time (First Blood, Final Blow,
+  Sharpshooter, On Fire, Heavy Hitter, Boom, Survivor, Dead Eye); ties share; minimums so weak rounds don't award.
+  Config.Awards (Coins = 0 by default, no coins given). ResultsTime 12 -> 15. No saved-data change.
+- Item 33 (commit 3a762f4): body goes limp and stays 6 s, can't be shot/scored/bumped; death screen with RESPAWN
+  (after 2 s, Space works too), auto respawn at 5 s (was 3), SPECTATE (arrows / A-D, starts on your killer), LOADOUT,
+  SHOP. New remote DeathAction checked on the server. Last Stand out / Horde down now stay and spectate with BACK TO
+  LOBBY instead of being sent to the lobby. Config.Death.
+- Tested solo in Studio (Zombie Horde and FFA): numbers, headshots, kills, stacking, hurt glow, award cards, body
+  falls and stays then fades, respawn timing and the server refusing early respawns, loadout menu while dead,
+  spectate bar. Log clean apart from the old DataStore / sound-id messages.
+- Not tested yet (needs two players): only the shooter sees numbers, player-vs-player hurt glow, no health bar over
+  the other player, grenade numbers on a player, seeing the other player's body fall and shooting through it,
+  spectating a real player, Last Stand out-of-lives spectating.
+- Notes for later: Studio screen_capture doesn't draw BillboardGuis (damage numbers); use a desktop screenshot. The
+  execute_luau tool resets a Scriptable camera, so the death cam can look off right after a test script runs.
+  Daily goals for awards only sketched (would change saved data; needs the owner's OK).
