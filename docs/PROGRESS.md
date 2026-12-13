@@ -316,3 +316,7 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   (docs/screenshots/grenades/tp_v1_windup_right_arm.jpg). Switched the throw to the LEFT arm (gun stays in the right
   hand; first-person toss mirrored to the left, grenade leaves the left hand) and fixed the timing so the grenade
   leaves at the end of the forward swing, not at the top of the wind-up. Needs one more two-player look.
+- Left-arm throw verified in a two-player test (Skyline, Player1 watching Player2): wind-up (hand behind the head)
+  and release (arm forward) read clearly and the rifle stays in the right hand
+  (docs/screenshots/grenades/tp_left_windup.jpg, tp_left_release.jpg). Real throw: grenade appeared 2.2 studs from
+  the left hand (one frame of travel), count 2 -> 1. No errors on server or either client. Waiting for the son.
