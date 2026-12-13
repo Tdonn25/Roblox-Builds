@@ -741,4 +741,4 @@ Final master merge: master had nothing new after 088b8d5. Branch claude/game-mod
 - "Floating steps": the oil derrick's top was four metal plates at heights 22-34 with nothing holding them.
   Replaced by four legs leaning in from the platform to a crown block, with two cross braces (derrick_before.jpg vs
   derrick_after.jpg, seen in a test place built from this branch).
-Waiting for the son.
+Son approved both (2026-12-13).
