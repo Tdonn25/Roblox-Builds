@@ -275,3 +275,28 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
 Owner: hold the last two maps and the indoor map; build items 5, 12, 10, 13, 6, 7, 8 into one test build.
 Decisions: RoundTime 8 minutes for first to 50; vote cards use a live mini view (ViewportFrame); UI feel: smooth the
 HUD and kill feed, the rest is Claude's call. Each item is committed on its own so it can be rolled back.
+
+Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting for the son's verdict.
+- Item 5 (1a1f84f): GunModels.luau, 23-50 parts per gun, iron sights (ring or notch, orange front post), the
+  centre dot hides while aiming. Checked: AR and pistol sights line up on screen centre. Not yet looked at: SMG,
+  shotgun and revolver aimed, and the red dot and 4x scope in play.
+- Items 12 and 10, plus match length (b3646ca): 50 coins per kill, +25 heal per kill, coin counter on the HUD;
+  loadout tabs (Primary/Secondary; Optic/Barrel/Grip/Mag/Skins); RoundTime 480, ScoreLimit 50.
+  Kill coins and heal are NOT verified yet: they need a two-player test.
+- Item 13 grenades (5a994d7): G throws, 2 per life. Server checks the count and cooldown, throws from the head and
+  runs the physics. A direct hit or within 4 studs kills; damage falls off to 18 studs; walls block it; your own
+  grenade does half damage. Sound: "Explosion Oxyacetylene Gas 1" (9114361763) by ProSoundEffects, the
+  Roblox-licensed library. Solo check: count 2 -> 0, explosion seen, self-damage 28 at a few studs, no errors.
+  Grenade kills on another player (kill feed "[Grenade]", coins) need the two-player test.
+- Item 6 lobby (206b9d9): signs moved onto pillars (title, how-to, two "OBBY this way"), banners on four pillars,
+  BillboardGui MaxDistance 160 so "LOADOUT - SHOP - VOTE" no longer shows over match maps, a 15-pad obby with
+  2 checkpoints and a gold finish along the back corner (client-side, no rewards; Config.ObbyStepHeight).
+  Checked: checkpoint toast fires. Not walked end to end.
+- Item 7 vote (8470c15): each card shows a turning mini 3D view of the map (the server builds a light copy of the
+  three options in ReplicatedStorage.MapPreviews for the vote and deletes it after; 590-1032 parts each).
+  Close (X) after voting and "SHOW MAP VOTE" to reopen. Mini views checked; the close/reopen clicks could not be
+  driven reliably through the MCP mouse, so they need a hand test.
+- Item 8 HUD (1a5c6b6): health bar slides with a pale "damage taken" trail, hit marker pops and fades, kill feed
+  lines slide in and fade out (max 6), death overlay fades in. Config.UIAnimSpeed, KillFeedTime, KillFeedMax.
+- Seen in passing: one Jungle Temple spawn put the player on a high green block next to a big cyan neon part.
+  Not investigated.
