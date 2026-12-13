@@ -380,6 +380,7 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
 - Built builds/ArenaStrike-test28.rbxlx (2026-12-13): test27 plus item 15 (smooth bodies). Note: the test27 file had
   been saved over from Studio with the old Soft lighting; test28 is fresh and has Realistic lighting. Don't save
   over files in builds/ (use File > Save As to another name).
+- Built builds/ArenaStrike-test29.rbxlx (2026-12-13): test28 plus item 16 (grenade sound: one explosion).
 
 ### Item 14: graphics quality pass (owner request 2026-12-13): steps 1, 2 and 4 built, waiting for the son (test27)
 - After all map rebuilds (including the indoor map): raise the graphics quality of every map. Suggest options before
@@ -487,3 +488,19 @@ Features:
    and per-mode rules. Ranked needs a saved rating = a saved-data change (owner must OK, ground rule).
 10. Ability spins, regular and "lucky" (better odds, costs Robux). Touches Robux code (owner OK needed, ground rule);
     paid random items need PolicyService checks and visible % odds (Roblox policy).
+
+### Item 16: one grenade, two explosions: FIXED 2026-12-13 (owner OK on volume; son to confirm, test29)
+- Counted in Studio: per grenade the server made one Explosion, fired one Grenade event, and ran the damage once
+  (guarded by a done flag); each client played one sound. So the code was not doubling anything.
+- Listening test (owner): the built-in Explosion effect is silent; the sound file "Explosion Oxyacetylene Gas 1"
+  (9114361763) played on its own sounds like two explosions. Measured: a small bang at 0 s, the main boom at 1.4 s
+  (so the big boom also came 1.4 s after the visual blast).
+- First fix tried: start the file at 1.35 s (worked). Owner preferred his own clip instead: uploaded several explosion
+  clips to his account (30+ in inventory: Explosion_Clean_1/2, Huge_Explosion_*, Dirt_Explosion_*, Concrete_*, ...).
+  Config.Sounds.Explosion is now Explosion_Clean_1 (115615756582347): one bang about 0.1 s in, a rumble to about
+  1.5 s, fades by 4.5 s, so no trim needed (the trim code was removed again). Volume kept at SoundLevels 2.25; owner
+  says it's right next to the guns.
+- Checked with a real thrown grenade in a match: one Explosion, one event, one sound (the new id), same frame. Log
+  clean. Next: ask what else about grenades "feels off" (item 16 note), then item 17.
+- Upload note: Studio's MCP upload needs the folder approved in Assistant Settings > MCP Permissions; the owner
+  uploaded these himself on create.roblox.com instead.

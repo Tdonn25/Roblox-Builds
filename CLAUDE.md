@@ -174,7 +174,9 @@ clothes and colours. The rig stays R15 so poses, hitboxes and the held gun keep 
 Do these in this order, before the older open items (5, 6, 7, 8, 10, 12, 13). Same rules: before/after evidence,
 moderate steps, son approves each. Details in docs/PROGRESS.md ("Feedback batch 2026-12-13").
 
-### 16. One grenade makes two explosions
+### 16. One grenade makes two explosions — FIXED 2026-12-13 (owner OK on volume; son to confirm in test29)
+Cause: the explosion sound file itself had two bangs (small one at 0 s, main boom at 1.4 s); the game made one blast,
+one sound and one damage pass. Replaced with the owner's own clip Explosion_Clean_1 (see docs/PROGRESS.md).
 Find the duplicate (client and server both exploding, or an event firing twice?) and fix it. Grenades also "feel
 off": ask what feels wrong once the double explosion is gone.
 

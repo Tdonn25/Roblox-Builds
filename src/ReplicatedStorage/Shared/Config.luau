@@ -64,7 +64,8 @@ Config.Sounds = {
 	ObbyCheckpoint = "rbxassetid://113797062703876", -- for the lobby obby (fix-list item 6)
 	ObbyFall = "rbxassetid://9116421827",
 	ObbyFinish = "rbxassetid://9040193225",
-	Explosion = "rbxassetid://9114361763",          -- grenade: "Explosion Oxyacetylene Gas 1", Pro Sound Effects (Roblox-licensed)
+	Explosion = "rbxassetid://115615756582347",     -- grenade: "Explosion_Clean_1", the owner's own clip (uploaded 2026-12-13). Old: 9114361763
+	                                                -- (Creator Store), which had two bangs in the file, so it sounded like two explosions
 }
 -- Each gun can also have its own ShotSound and ReloadSound (see Config.Weapons). Left "", it uses Shot / Reload above.
 -- Ids look like "rbxassetid://1234567890".
