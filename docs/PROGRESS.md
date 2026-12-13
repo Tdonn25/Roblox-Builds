@@ -829,9 +829,10 @@ the Rojo plugin isn't used; master's port 34872 untouched).
 - Tested solo in Studio (Zombie Horde and FFA): numbers, headshots, kills, stacking, hurt glow, award cards, body
   falls and stays then fades, respawn timing and the server refusing early respawns, loadout menu while dead,
   spectate bar. Log clean apart from the old DataStore / sound-id messages.
-- Not tested yet (needs two players): only the shooter sees numbers, player-vs-player hurt glow, no health bar over
+- Two-player local test run by the owner 2026-12-13, "all looked right", logs clean (server and both clients): only
+  the shooter sees numbers, player-vs-player hurt glow, no health bar over
   the other player, grenade numbers on a player, seeing the other player's body fall and shooting through it,
-  spectating a real player, Last Stand out-of-lives spectating.
+  spectating a real player, Last Stand out-of-lives spectating. Still waiting for the son's verdict on the look.
 - Notes for later: Studio screen_capture doesn't draw BillboardGuis (damage numbers); use a desktop screenshot. The
   execute_luau tool resets a Scriptable camera, so the death cam can look off right after a test script runs.
   Daily goals for awards only sketched (would change saved data; needs the owner's OK).
