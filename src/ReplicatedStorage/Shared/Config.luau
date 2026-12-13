@@ -7,6 +7,8 @@ Config.GameName = "ARENA STRIKE"
 Config.MinPlayers = 1          -- players needed to start a match (set 2+ for release)
 Config.IntermissionTime = 10
 Config.VoteTime = 20
+Config.VotePreviewMinPartSize = 3 -- vote card mini maps leave out parts smaller than this (studs) to stay light
+Config.VotePreviewSpin = 0.15     -- how fast the vote card mini maps turn (0 = still)
 Config.PreMatchTime = 4
 Config.RoundTime = 480         -- seconds per match (8 minutes; was 300). Owner picked 8 minutes for first to 50
 Config.ScoreLimit = 50         -- first to this many kills wins (was 30)

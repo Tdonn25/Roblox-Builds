@@ -512,27 +512,59 @@ function UI.Init(ctx)
 
 	----------------------------------------------------------------------------------
 	-- Map vote
-	local voteFrame = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(780, 262), Position = UDim2.new(0.5, -390, 0, 88), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false, ZIndex = 20})
+	local voteFrame = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(780, 352), Position = UDim2.new(0.5, -390, 0, 88), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false, ZIndex = 20})
 	Corner(voteFrame, 12); Stroke(voteFrame, T.Accent, 2)
-	Label(voteFrame, "MAP VOTE  -  click the map you want to play!", UDim2.new(1, 0, 0, 34), UDim2.fromOffset(18, 8), 22, {TextColor3 = T.Accent})
-	local voteCards, myVote, builtFor = {}, nil, nil
+	Label(voteFrame, "MAP VOTE  -  click the map you want to play!", UDim2.new(1, -60, 0, 34), UDim2.fromOffset(18, 8), 22, {TextColor3 = T.Accent})
+	local voteCards, myVote, builtFor, voteHidden = {}, nil, nil, false
+	-- close after voting (fix-list item 7); the button below the top bar brings it back while the vote runs
+	local voteClose = Button(voteFrame, "X", UDim2.fromOffset(34, 34), UDim2.new(1, -46, 0, 10), function() voteHidden = true; ctx.Audio.Play("Click") end, T.Bad)
+	local voteOpen = Button(lobby, "SHOW MAP VOTE", UDim2.fromOffset(180, 36), UDim2.new(0.5, -90, 0, 88), function() voteHidden = false; ctx.Audio.Play("Click") end, T.Accent)
+	voteOpen.TextColor3 = T.Bg; voteOpen.Visible = false
+	local function fillPreview(c)
+		local folder = RS:FindFirstChild("MapPreviews")
+		local src = folder and folder:FindFirstChild(c:GetAttribute("MapId"))
+		if not src or c.View:FindFirstChild("Map") then return end
+		local m = src:Clone(); m.Name = "Map"; m.Parent = c.View
+		local cf, size = m:GetBoundingBox()
+		c:SetAttribute("Centre", cf.Position)
+		c:SetAttribute("Reach", math.max(size.X, size.Z) * 0.5)
+	end
 	local function buildVote(optsJson)
 		for _, c in voteCards do c:Destroy() end
 		voteCards = {}
 		builtFor = optsJson
 		myVote = nil
+		voteHidden = false
 		local ok, opts = pcall(HttpService.JSONDecode, HttpService, optsJson)
 		if not ok then return end
 		for i, id in opts do
 			local m = mapById[id]
-			local c = Button(voteFrame, "", UDim2.fromOffset(242, 200), UDim2.fromOffset(14 + (i - 1) * 255, 52), function() myVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
+			local c = Button(voteFrame, "", UDim2.fromOffset(242, 290), UDim2.fromOffset(14 + (i - 1) * 255, 52), function() myVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
 			c:SetAttribute("MapId", id)
-			Label(c, m.Name, UDim2.new(1, -16, 0, 28), UDim2.fromOffset(10, 8), 18)
-			Label(c, m.Desc, UDim2.new(1, -20, 0, 70), UDim2.fromOffset(10, 40), 13, {TextColor3 = T.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+			Label(c, m.Name, UDim2.new(1, -16, 0, 28), UDim2.fromOffset(10, 6), 18)
+			-- live mini view of the map (the server builds a light copy in ReplicatedStorage.MapPreviews)
+			local vp = New("ViewportFrame", {Parent = c, Name = "View", Size = UDim2.new(1, -16, 0, 140), Position = UDim2.fromOffset(8, 36),
+				BackgroundColor3 = C3(120, 170, 230), Ambient = C3(170, 170, 180), LightColor = C3(255, 250, 240), LightDirection = Vector3.new(-1, -2, -0.5)})
+			Corner(vp, 6)
+			local cam = Instance.new("Camera"); cam.FieldOfView = 45; cam.Parent = vp
+			vp.CurrentCamera = cam
+			fillPreview(c)
+			Label(c, m.Desc, UDim2.new(1, -20, 0, 70), UDim2.fromOffset(10, 182), 13, {TextColor3 = T.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
 			Label(c, "0 votes", UDim2.new(1, -16, 0, 24), UDim2.new(0, 10, 1, -30), 14, {TextColor3 = T.Accent}).Name = "Count"
 			table.insert(voteCards, c)
 		end
 	end
+	RunService.RenderStepped:Connect(function()
+		if not voteFrame.Visible then return end
+		local a = os.clock() * Config.VotePreviewSpin
+		for i, c in voteCards do
+			local centre, reach = c:GetAttribute("Centre"), c:GetAttribute("Reach")
+			if centre then
+				local ang = a + i * 2
+				c.View.Camera.CFrame = CFrame.lookAt(centre + Vector3.new(math.cos(ang) * reach * 1.25, reach * 0.95, math.sin(ang) * reach * 1.25), centre)
+			end
+		end
+	end)
 
 	-- Results
 	local results = New("Frame", {Parent = gui, Size = UDim2.fromOffset(520, 380), Position = UDim2.new(0.5, -260, 0.5, -190), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false})
@@ -605,7 +637,7 @@ function UI.Init(ctx)
 		accum = 0
 		local s = RS:GetAttribute("State") or "Waiting"
 		if s ~= lastState then
-			if s == "Voting" then self.Toast("Map vote started! Pick a map.", true); ctx.Audio.Play("Click") end
+			if s == "Voting" then self.Toast("Map vote started! Pick a map.", true); ctx.Audio.Play("Click"); voteHidden = false end
 			lastState = s
 		end
 		local remain = math.max(0, (RS:GetAttribute("EndTime") or 0) - workspace:GetServerTimeNow())
@@ -627,7 +659,9 @@ function UI.Init(ctx)
 		if countdown.Visible then countdown.Text = tostring(math.ceil(remain)) end
 		results.Visible = s == "Results"
 
-		local showVote = s == "Voting" and lobby.Visible
+		local showVote = s == "Voting" and lobby.Visible and not voteHidden
+		voteOpen.Visible = s == "Voting" and lobby.Visible and voteHidden
+		voteClose.Visible = myVote ~= nil
 		voteFrame.Visible = showVote
 		if showVote then
 			local opts = RS:GetAttribute("VoteOptions") or "[]"
@@ -636,6 +670,7 @@ function UI.Init(ctx)
 			if not ok then tally = {} end
 			for _, c in voteCards do
 				local id = c:GetAttribute("MapId")
+				fillPreview(c) -- in case the preview arrived after the card was made
 				local n = tally[id] or 0
 				c.Count.Text = n .. (n == 1 and " vote" or " votes")
 				c.BackgroundColor3 = id == myVote and C3(70, 76, 110) or T.Panel2

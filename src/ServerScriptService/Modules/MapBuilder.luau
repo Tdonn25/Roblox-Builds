@@ -863,4 +863,26 @@ function MapBuilder.Build(id)
 	return folder, spawns, o, deathY or (o.Y - 30)
 end
 
+
+-- Small copy of a map for the vote card's mini view (fix-list item 7). Same builder, but kept out of workspace
+-- (in ReplicatedStorage, so clients can show it in a ViewportFrame): no lights, effects, invisible walls or tiny parts.
+function MapBuilder.BuildPreview(id, parent)
+	local folder = Instance.new("Folder")
+	builders[id](Config.MapOrigin, folder)
+	local model = Instance.new("Model")
+	model.Name = id
+	for _, d in folder:GetDescendants() do
+		if d:IsA("BasePart") then
+			local s = d.Size
+			if d.Transparency < 0.95 and math.max(s.X, s.Y, s.Z) >= Config.VotePreviewMinPartSize then
+				d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
+				d:ClearAllChildren()
+				d.Parent = model
+			end
+		end
+	end
+	folder:Destroy()
+	model.Parent = parent
+	return model
+end
 return MapBuilder

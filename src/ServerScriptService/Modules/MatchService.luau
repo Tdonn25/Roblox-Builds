@@ -124,6 +124,9 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		for i = #pool, 2, -1 do local j = math.random(i); pool[i], pool[j] = pool[j], pool[i] end
 		options = {table.unpack(pool, 1, math.min(3, #pool))}
 		votes = {}
+		local previews = Instance.new("Folder"); previews.Name = "MapPreviews" -- mini views for the vote cards
+		for _, id in options do pcall(MapBuilder.BuildPreview, id, previews) end
+		previews.Parent = RS
 		RS:SetAttribute("VoteOptions", HttpService:JSONEncode(options))
 		RS:SetAttribute("Votes", "{}")
 		setState("Voting", Config.VoteTime)
@@ -141,6 +144,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 			if n > bestN then best, bestN = {id}, n elseif n == bestN then table.insert(best, id) end
 		end
 		local mapId = best[math.random(#best)]
+		previews:Destroy()
 		local mapCfg
 		for _, m in Config.Maps do if m.Id == mapId then mapCfg = m end end
 
