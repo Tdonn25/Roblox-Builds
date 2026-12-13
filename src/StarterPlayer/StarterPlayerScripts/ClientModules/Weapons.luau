@@ -348,8 +348,11 @@ function Weapons.Init(ctx)
 		local cf = hipCF:Lerp(adsCF, adsA):Lerp(sprintCF, sprintA * (1 - adsA))
 		local bobAmt = (1 - adsA * 0.85) * math.min(speed / 16, 1.3)
 		cf = cf * CFrame.new(math.sin(bobT) * 0.03 * bobAmt, math.abs(math.cos(bobT)) * 0.025 * bobAmt, 0)
-		cf = cf * CFrame.Angles(swayY, swayX, 0)
-		cf = cf * CFrame.new(0, 0.02 * kick, 0.14 * kick) * CFrame.Angles(math.rad(2.5 * kick), 0, 0)
+		-- while aiming, sway and the shot kick are toned down (Config.ADSKick) so the sights stay on the screen centre
+		local AK = Config.ADSKick
+		local function ads(v) return 1 + (v - 1) * adsA end
+		cf = cf * CFrame.Angles(swayY * ads(AK.Sway), swayX * ads(AK.Sway), 0)
+		cf = cf * CFrame.new(0, 0.02 * kick * ads(AK.Lift), 0.14 * kick * ads(AK.Back)) * CFrame.Angles(math.rad(2.5 * kick * ads(AK.Tilt)), 0, 0)
 		if reloading then
 			local dip = math.sin(math.clamp((now - reloadStart) / reloadTime, 0, 1) * math.pi)
 			cf = cf * CFrame.new(0, -0.5 * dip, 0.1 * dip) * CFrame.Angles(math.rad(-25 * dip), 0, math.rad(18 * dip))

@@ -93,8 +93,11 @@ function GunBuilder.Build(weaponId, skinId, attach, anchored)
 			add(V(0.05, 0.04, 0.05), V(0.05, S - 0.02, rz), "dark")
 			add(V(0.05, 0.04, 0.05), V(-0.05, S - 0.02, rz), "dark")
 		end
+		-- front post: a short bright tip whose top is the aim point, on a thin dark stalk down to the gun (item 27)
 		local pw = I.Post or 0.022
-		add(V(pw, S - base, pw), V(0, (S + base) / 2, fz), "accent", "Neon", Color3.fromRGB(255, 120, 40)) -- front post
+		local tip = math.min(I.PostHeight or Config.IronPostHeight, S - base)
+		add(V(pw, tip, pw), V(0, S - tip / 2, fz), "accent", "Neon", Color3.fromRGB(255, 120, 40))
+		if S - tip - base > 0.005 then add(V(pw, S - tip - base, pw), V(0, (S - tip + base) / 2, fz), "dark") end
 	end
 	model:SetAttribute("SightY", sightY)
 	model:SetAttribute("WeaponId", weaponId) -- other clients use it to find where the left hand goes (Config HandL)

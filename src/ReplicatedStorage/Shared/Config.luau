@@ -180,6 +180,16 @@ Config.RecoilADSReduction = 0.4    -- aiming down sights removes this fraction o
 Config.RecoilRecoverySpeed = 6     -- how fast the view settles back after you stop shooting (higher = faster)
 Config.RecoilRecoveryFiring = 0.8  -- how fast it settles while you are still shooting (low = recoil builds up)
 Config.RecoilRecoveryDelay = 0.12  -- seconds after a shot before the fast settle starts
+-- How the first-person gun model jumps on each shot while you aim down the sights (item 27). The view's own
+-- recoil climb above is separate and unchanged. Each shot used to lift and tip the gun, so the front post jumped
+-- 20-33 px above the screen centre and shots seemed to land halfway down the post.
+-- 1 = the old hip-fire jump, 0 = none (the post top stays on the centre).
+Config.ADSKick = {
+	Lift = 0,     -- upward jump of the gun while aiming
+	Tilt = 0,     -- muzzle tipping up while aiming
+	Back = 1,     -- push straight back toward your eye (keeps the sights lined up; 0 = no push)
+	Sway = 0.25,  -- how much the gun lags behind mouse movement while aiming (1 = same as from the hip)
+}
 
 -- Muzzle flash (fix-list item 18): a quick burst of flame and light at the barrel on every shot, on your own gun
 -- and on other players' guns. Old: a tiny yellow square on your own gun only, for about 2 frames.
@@ -300,6 +310,8 @@ Config.Grenade = {
 -- Iron: iron sights, {Rear = z, Front = z, Style = "Ring" or "Notch"} (z positions along the gun; front is negative).
 --   Ring sights can also set their sizes (studs): Hole (half the opening), Thick (ring), Stem, Post (front post), Guard.
 --   Smaller = slimmer sights that block less of the view. Leave them out for the default sizes.
+--   PostHeight: height of the bright tip of the front post (its top is where shots go); the rest is dark.
+Config.IronPostHeight = 0.06 -- default bright front-post tip, studs (item 27; it used to run all the way down, 0.15 on the AR)
 Config.WeaponOrder = {"AR", "SMG", "Shotgun", "Sniper", "Pistol", "Revolver"}
 Config.Weapons = {
 	AR = {

@@ -750,3 +750,19 @@ synced live). Game scripts can't set these ("lacking capability PluginOrOpenClou
 runs a one-time lighting migration unless Lighting carries its "already migrated" attributes. default.project.json now
 sets RBX_LightingCompatibilityMigrated and RBX_LightingTechnologyUnifiedMigration on Lighting. A fresh build opens as
 Realistic with quality on; the match log confirms it (screenshots/dustyard_fix/fort_after_realistic.jpg).
+
+### Guns overhaul (items 25-29, numbers to confirm with the coordinator), branch claude/weapons-overhaul-20fd78
+Plan approved by the owner 2026-12-13 ("Yes, build it"): docs/GUNS_OVERHAUL_PLAN.md. Pictures in
+docs/screenshots/guns/overhaul/. Own Studio place: builds/guns-work.rbxlx in the worktree (reloaded from `rojo build`,
+the Rojo plugin isn't used; master's port 34872 untouched).
+- Investigation (two-player local test): the item 19 two-handed hold does run on other players' characters (weld and
+  15 joints found, not throttled out to 250 studs). It looks one-handed because the left hand can't reach the
+  handguard and slides back next to the right hand. Avatar assets don't load in this Studio (401 "Authentication
+  required"), so test bodies were black and smooth bodies were not tested.
+- Item 27, iron sights: built, waiting for the son. Cause: at rest the post top was exactly on the centre, but each
+  shot lifted and tipped the gun model (post top 20-33 px above centre at 1080p; centre landed 39-73% down the post).
+  New Config.ADSKick (Lift 0, Tilt 0, Back 1, Sway 0.25): while aiming the kick goes straight back and mouse sway is
+  quartered, so the post top stays on centre (measured 0.0 px after a shot on all five iron-sight guns, and in play on
+  the AR through single shots and a burst). Front post: a short bright tip (Config.IronPostHeight 0.06, per gun
+  Iron.PostHeight) on a thin dark stalk; the bright part was the full 0.15 on the AR. Pictures
+  sights_<gun>_before_shot / after_shot (staged just after a shot, red line = screen centre), after_ar_aimed.jpg (play).
