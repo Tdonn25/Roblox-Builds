@@ -463,3 +463,24 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   classic square one).
 - Screenshots: docs/screenshots/bodies (lineup_* = Man / ROBLOX Boy / ROBLOX Girl on the owner's avatar;
   before_after_foundry = left new Boy body, right old Man body; after_* = in a match).
+
+### Feedback batch 2026-12-13 (owner, son and friends, relayed from a side chat): logged, NOT yet confirmed or built
+Not in the CLAUDE.md fix list yet; the owner confirms order and details first.
+Bugs / polish:
+1. Character poses still unconvincing: aiming at someone doesn't look like aiming; running with a gun looks stuck to
+   the hand instead of held (want a two-handed grip, gun follows the body). Consider real animations (Studio's
+   animation generation, the Animation Editor, or an Animation Graph driven by parameters) instead of only
+   joint.Transform offsets. Propose options first.
+2. Grenades feel off, and one grenade makes TWO explosions. Find the duplicate (client and server both exploding,
+   or an event firing twice?).
+3. Muzzle flash on shots (own first-person gun and other players' guns).
+4. Allow hip-fire while sprinting with the pistol (sprinting probably blocks firing now).
+Features:
+5. AFK mode.
+6. Turn off Shift Lock (probably StarterPlayer.EnableMouseLockOption = false; Shift is also the sprint key).
+7. Lean/peek around corners to shoot (e.g. Q/E).
+8. Map vote shows 6 of the 7 maps (count as a Config value).
+9. Game modes with a mode vote: 1v1, 2v2, 3v3, Ranked, Capture Point, Capture the Flag, Zombie Horde. Needs teams
+   and per-mode rules. Ranked needs a saved rating = a saved-data change (owner must OK, ground rule).
+10. Ability spins, regular and "lucky" (better odds, costs Robux). Touches Robux code (owner OK needed, ground rule);
+    paid random items need PolicyService checks and visible % odds (Roblox policy).
