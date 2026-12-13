@@ -81,7 +81,7 @@ function Poses.Init(ctx)
 			for _, n in {"Ready", "Aim", "Sprint"} do HOLD[n] = CFrame.new(H[n].Pos) * angles(H[n].Rot) end
 		end
 		local h = H[stance] or H.Ready
-		return HOLD[stance] or HOLD.Ready, h.PitchFollow, h.Twist or 0
+		return HOLD[stance] or HOLD.Ready, h.PitchFollow, h.Twist or 0, h.HeadTilt
 	end
 
 	local function rigFor(char, hum)
@@ -145,13 +145,18 @@ function Poses.Init(ctx)
 				else
 					stance = char:GetAttribute("Stance") or "Ready"
 				end
-				local want, follow, twist = holdFor(stance)
+				local want, follow, twist, headTilt = holdFor(stance)
 				local kh = math.min(dt * H.Blend, 1)
 				r.hold = r.hold and r.hold:Lerp(want, kh) or want
 				r.follow += (follow - r.follow) * kh
 				r.twist = (r.twist or 0) + ((hold and twist or 0) - (r.twist or 0)) * kh
+				-- head tipped onto the gun while aiming (GunHold.Aim.HeadTilt, item 25)
+				local ht = hold and headTilt and Vector3.new(headTilt[1], headTilt[2], headTilt[3]) or Vector3.zero
+				r.head = (r.head or Vector3.zero):Lerp(ht, kh)
 				-- shoulders turned toward the gun (left shoulder forward); the neck turns back so the head faces ahead
-				local turn = math.abs(r.twist) > 0.05 and {Waist = CFrame.Angles(0, math.rad(r.twist), 0), Neck = CFrame.Angles(0, -math.rad(r.twist), 0)} or nil
+				local hd = r.head
+				local turn = (math.abs(r.twist) > 0.05 or hd.Magnitude > 0.05) and {Waist = CFrame.Angles(0, math.rad(r.twist), 0),
+					Neck = CFrame.Angles(0, -math.rad(r.twist), 0) * CFrame.Angles(math.rad(hd.X), math.rad(hd.Y), math.rad(hd.Z))} or nil
 
 				-- while the engine skips animating a far-away rig, Transform isn't reset, so layering would pile up
 				if not (r.animator and r.animator.EvaluationThrottled) then
@@ -183,9 +188,10 @@ function Poses.Init(ctx)
 						if root and RJ and WJ then
 							local lower = root.CFrame * RJ.Attachment0.CFrame * RJ.Transform * RJ.Attachment1.CFrame:Inverse()
 							local torso = lower * WJ.Attachment0.CFrame * WJ.Transform * WJ.Attachment1.CFrame:Inverse()
-							-- the gun: swung around a point near the right shoulder, facing where the player looks
+							-- the gun: placed from a point near the right shoulder, then tipped up/down around its own middle
+							-- (between the hands) to face where the player looks, so both hands stay on it (item 25)
 							local gunCF = CFrame.new((torso * CFrame.new(H.Pivot)).Position) * root.CFrame.Rotation
-								* CFrame.Angles(p * r.follow, 0, 0) * r.hold
+								* CFrame.new(r.hold.Position) * CFrame.Angles(p * r.follow, 0, 0) * r.hold.Rotation
 							local def = Config.Weapons[gun:GetAttribute("WeaponId") or ""]
 							local gs = gun:GetScale() -- the held gun is drawn smaller (GunHold.WorldScale), so its hand spots are too
 							local front = (def and def.HandL or Vector3.new(0, -0.15, -0.8)) * gs
@@ -193,26 +199,22 @@ function Poses.Init(ctx)
 							local LS, LE, LW = r.j.LeftShoulder, r.j.LeftElbow, r.j.LeftWrist
 							local reach = (LE.Attachment0.Position - LS.Attachment1.Position).Magnitude + (LW.Attachment0.Position - LE.Attachment1.Position).Magnitude
 							local sp = (torso * LS.Attachment0.CFrame).Position
-							local function reaches(cf, at)
-								return ((cf * CFrame.new(at) * LW.Attachment1.CFrame).Position - sp).Magnitude <= reach - 0.05
+							if front.Z < back.Z - 0.3 then
+								-- long gun: the left hand cups the handguard from underneath (GunHold.LeftUnder, item 25)
+								local down = Vector3.new(0, -(H.LeftUnder or 0) * gs, 0)
+								front, back = front + down, back + down
 							end
-							if not throwing and (H.GunPullBack or 0) > 0 and not reaches(gunCF, front) then
-								-- item 25: pull the gun back toward the body (a little at a time) so the left hand can stay on the front
-								for i = 1, 6 do
-									local tryCF = gunCF * CFrame.new(0, 0, H.GunPullBack * i / 6)
-									if reaches(tryCF, front) or i == 6 then gunCF = tryCF; break end
-								end
-							end
+							local lrot = angles(H.LeftHandRot)
 							solveArm({r.j.RightShoulder, r.j.RightElbow, r.j.RightWrist}, torso, gunCF * weld.C0:Inverse(), root.CFrame:VectorToWorldSpace(H.ElbowR))
 							if not throwing then
 								local grip = front
 								if H.LeftSlide then -- long gun: slide back toward the receiver until the hand can reach
-									for i = 0, 8 do
-										grip = front:Lerp(back, i / 10)
-										if ((gunCF * CFrame.new(grip) * LW.Attachment1.CFrame).Position - sp).Magnitude <= reach - 0.05 then break end
+									for i = 0, 10 do
+										grip = front:Lerp(back, i / 10 * (H.LeftSlideMax or 0.8))
+										if ((gunCF * CFrame.new(grip) * lrot * LW.Attachment1.CFrame).Position - sp).Magnitude <= reach - 0.05 then break end
 									end
 								end
-								local handL = gunCF * CFrame.new(grip) * angles(H.LeftHandRot)
+								local handL = gunCF * CFrame.new(grip) * lrot
 								solveArm({r.j.LeftShoulder, r.j.LeftElbow, r.j.LeftWrist}, torso, handL, root.CFrame:VectorToWorldSpace(H.ElbowL))
 							end
 						end

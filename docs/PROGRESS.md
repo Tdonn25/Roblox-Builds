@@ -766,10 +766,15 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   the AR through single shots and a burst). Front post: a short bright tip (Config.IronPostHeight 0.06, per gun
   Iron.PostHeight) on a thin dark stalk; the bright part was the full 0.15 on the AR. Pictures
   sights_<gun>_before_shot / after_shot (staged just after a shot, red line = screen centre), after_ar_aimed.jpg (play).
-- Item 25, grip: built, waiting for the son. The gun others see is held closer and more across the chest
-  (GunHold Ready/Aim/Sprint Pos and Twist; old values kept in a comment), drawn at 80% size
-  (Config.GunHold.WorldScale; enemy muzzle flash scales with it), and if the left hand still can't reach the
-  handguard the gun slides back up to GunHold.GunPullBack (0.35 studs) before the hand slides (LeftSlide).
-  Two-player test (Dustyard FFA): Player2's left hand sits on the AR's front grip (gun-space z -0.90, was -0.20)
-  in Ready, Aim and Sprint. Only the AR was checked from the other player's view; other guns and smooth (non-blocky)
-  bodies not checked. Your own first-person gun is unchanged. Pictures after_grip_*.jpg (before_grip_* for the old hold).
+- Item 25, grip: reworked live with the owner, waiting for the son. A first try (gun pulled in close, 80% size)
+  made the right elbow fold out behind the back and pushed the AR's stock out through it; the owner said so.
+  Now: the right hand holds the pistol grip from the side (the world-gun weld put it on top of the receiver; new
+  spot = each gun's HandR + GunHold.RightGripOffset), the left hand cups the handguard from underneath
+  (LeftHandRot {0,0,90}, LeftUnder 0.12, elbow pole down), Ready angles the gun 20 degrees across the body, Aim
+  puts it at the right shoulder with the head tipped onto it (Aim.HeadTilt), the gun tips up/down around its own
+  middle instead of the shoulder (so looking down no longer pulls the front out of the left hand's reach), the
+  left hand slides back at most 40% (LeftSlideMax), and other players' guns are 80% size (WorldScale).
+  Positions found by a search over the real R15 arm lengths (stock clear of the chest, both hands reach).
+  Two-player test (Dustyard FFA): left hand on the AR's front grip in Ready, Aim and Sprint at look angles -40 to
+  +40 degrees; stock passes beside the body; SMG, shotgun (hand 0.14 back on the pump), sniper and pistol checked
+  from the front. Blocky test bodies only (avatars don't load here). Pictures after_grip_*.jpg, before_grip_*.

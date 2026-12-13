@@ -266,22 +266,29 @@ Config.AimSendStep = 3        -- only tell the server when your aim has moved th
 Config.GunHold = {
 	Enabled = true,          -- false = the old arm pose (GunArmPose) layered on the default animations
 	Pivot = V(0.45, 0.4, 0), -- point near the right shoulder (from the chest centre) the gun swings around when you look up/down
-	-- Item 25 (2026-12-13): guns were held too far out for the left hand to reach the front, so it slid back next
-	-- to the right hand and the hold looked one-handed. Now closer, more central, left shoulder further forward.
-	-- Old values: Ready Pos (-0.25, -0.35, -1.0) Twist -25; Aim Pos (-0.4, 0.6, -0.9) Twist -30; Sprint Twist -10.
-	Ready = {Pos = V(-0.3, -0.3, -0.6), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -35},      -- normal: gun at chest height, pointing ahead
-	Aim = {Pos = V(-0.42, 0.62, -0.55), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -38},     -- aiming down sights: raised so the sights are at the eye
-	Sprint = {Pos = V(-0.45, -0.75, -0.55), Rot = {-35, 35, 0}, PitchFollow = 0.3, Twist = -20}, -- sprinting: angled down across the body
-	WorldScale = 0.8,        -- size of the gun other players see in your hands (1 = same as your own view). Arms on
-	                         -- Roblox bodies are short, so a full-size rifle is too long to hold with both hands
-	GunPullBack = 0.35,      -- if the left hand can't reach the front of the gun, the gun moves this far (studs) back toward
-	                         -- the body first; only then does the hand slide back along the gun (LeftSlide)
+	-- Item 25 (2026-12-13, tuned with the owner): the left hand couldn't reach the front of the gun and slid back next to
+	-- the right one, so the hold looked one-handed; pulling the gun in close then pushed the stock out through the back.
+	-- Now the right hand holds the pistol grip from the side and the left hand cups the handguard from underneath.
+	-- Ready angles the gun 20 degrees across the body (muzzle toward the left hand, stock out past the right side) and
+	-- Aim puts it at the right shoulder; both checked so the stock stays out of the chest and both hands reach.
+	-- Old values: Ready Pos (-0.25, -0.35, -1.0) Twist -25; Aim Pos (-0.4, 0.6, -0.9) Twist -30;
+	-- Sprint Pos (-0.45, -0.75, -0.7) Twist -10; ElbowR (1, -1, 0.5); ElbowL (-0.7, -1, 0.3); LeftHandRot {0, 0, 0}.
+	Ready = {Pos = V(0.05, -0.3, -0.9), Rot = {0, 20, 0}, PitchFollow = 1, Twist = -30},       -- normal: chest height, angled across the body
+	Aim = {Pos = V(0.3, 0.6, -0.8), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -40,           -- aiming down sights: at the right shoulder, sights near the eye
+		HeadTilt = {-10, 0, -15}},  -- head tipped onto the gun to look down the sights (degrees: down, turn, lean right). {0, 0, 0} = upright
+	Sprint = {Pos = V(0, -0.55, -0.8), Rot = {-35, 35, 0}, PitchFollow = 0.3, Twist = -30}, -- sprinting: angled down across the body
+	WorldScale = 0.8,        -- size of the gun other players see in your hands (1 = same as your own view). Roblox arms are
+	                         -- short: on a bigger gun the hands can't reach both grips without the stock going into the body
+	RightGripOffset = V(0.08, -0.1, 0.05), -- where the right hand sits on the gun, added to each gun's HandR spot (x right, y up, z back)
+	LeftUnder = 0.12,        -- how far below the handguard the left hand sits, so it holds the gun from underneath (0 = on the side)
 	-- Twist: degrees the shoulders turn toward the gun (negative = left shoulder forward, like a real rifle stance);
 	-- the head turns back so it still faces ahead
-	ElbowR = V(1, -1, 0.5),  -- which way the right elbow points (x right, y up, z back)
-	ElbowL = V(-0.7, -1, 0.3), -- which way the left elbow points
-	LeftHandRot = {0, 0, 0}, -- turn of the left hand where it holds the front of the gun
+	ElbowR = V(1, -0.3, 0.2), -- which way the right elbow points (x right, y up, z back): out to the side
+	ElbowL = V(-0.3, -1, 0), -- which way the left elbow points: down, under the gun
+	LeftHandRot = {0, 0, 90}, -- turn of the left hand on the gun (degrees): 90 = palm up, fingers across under the gun
 	LeftSlide = true,        -- if the left hand can't reach the front of a long gun, it slides back along the gun until it can
+	LeftSlideMax = 0.4,      -- furthest it slides (0 = stays at the front, 1 = all the way to the right hand). Past that it
+	                         -- just reaches toward the front instead of crossing the chest (item 25; it used to be 0.8)
 	Blend = 12,              -- how fast the gun moves between stances (higher = snappier)
 }
 

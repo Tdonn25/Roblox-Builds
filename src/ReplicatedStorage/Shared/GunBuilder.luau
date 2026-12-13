@@ -161,13 +161,18 @@ function GunBuilder.AttachToCharacter(char, model)
 	local hand = char:FindFirstChild("RightHand")
 	if not hand or not model.PrimaryPart then model:Destroy() return end
 	model.Name = "WorldGun"
-	-- drawn a bit smaller than your own first-person gun so both hands fit on it (Config.GunHold.WorldScale, item 25)
-	local s = Config.GunHold.WorldScale or 1
+	-- size of the gun other players see (Config.GunHold.WorldScale, item 25)
+	local H = Config.GunHold
+	local s = H.WorldScale or 1
 	if s ~= 1 then model:ScaleTo(s) end
 	model.Parent = char
+	-- the right hand holds the pistol grip from the side, fingers forward (item 25; it used to sit on top of the
+	-- receiver, so the hand looked like it came over the gun). Spot = the gun's HandR plus GunHold.RightGripOffset.
+	local def = Config.Weapons[model:GetAttribute("WeaponId") or ""]
+	local grip = ((def and def.HandR or Vector3.new(0, -0.2, 0.5)) + (H.RightGripOffset or Vector3.zero)) * s
 	local wd = Instance.new("Weld")
 	wd.Part0 = hand; wd.Part1 = model.PrimaryPart
-	wd.C0 = CFrame.new(0, -0.5, 0.1) * CFrame.Angles(math.rad(-90), 0, 0)
+	wd.C0 = CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(-grip)
 	wd.Parent = model.PrimaryPart
 end
 
