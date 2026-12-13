@@ -123,7 +123,12 @@ the top bar, team results. TDM kills to win by players per team: 15/25/35 (defau
 Owner's rules: Last Stand 2 lives; Golden Shot holder can't switch weapons; Keep Away carrier pistol only, 80% speed,
 first to 60 s. Still open: Last Stand time-out rule, the three names.
 Solo test (2026-12-13, second Studio on Rojo port 34873): vote row shows and fits (screenshots/modes), FFA unchanged,
-log clean apart from known noise. TDM needs a two-player test (only offered with 2+ players).
+log clean apart from known noise.
+Two-player local test (2026-12-13, Local Server + 2 players): vote offered TDM and FFA, both voted TDM, teams
+Red/Blue, limit 15. Shots at a teammate (Player2 set to Red for the check): no damage. Shots at the enemy: kill,
+Red 1, top bar "Team Deathmatch - RED 1 : BLUE 0 - FIRST TO 15 - YOU ARE BLUE". Played to 15: match ended,
+results "RED TEAM WINS Red 15 - Blue 0", back in the lobby teams cleared. Server and client logs: known noise only.
+Waiting for: the son's look at it, and the owner on 15/25/35, the Last Stand time-out and the names.
 Note: a newly opened Studio's Rojo plugin auto-connects to the last port (34872 = master); repoint it to 34873.
 
 ## Decisions
