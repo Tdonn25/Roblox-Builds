@@ -116,6 +116,16 @@ copied list. Preference: Roblox-licensed Pro Sound Effects / APM where they fit 
 labelled "taken from another game" and could be removed by Roblox later. Weak slots: Slide, Dustyard wind, Frost
 (one option only).
 
+## Item 22 game modes (branch claude/game-modes-60d6e5, own session)
+Step 1 built: ModeService.luau + Config.Modes (Free for All, Team Deathmatch), mode vote row under the map cards,
+Red/Blue teams (Teams service + player attribute "Team"), friendly fire off (Config.FriendlyFire), team scores in
+the top bar, team results. TDM kills to win by players per team: 15/25/35 (defaults, owner to confirm).
+Owner's rules: Last Stand 2 lives; Golden Shot holder can't switch weapons; Keep Away carrier pistol only, 80% speed,
+first to 60 s. Still open: Last Stand time-out rule, the three names.
+Solo test (2026-12-13, second Studio on Rojo port 34873): vote row shows and fits (screenshots/modes), FFA unchanged,
+log clean apart from known noise. TDM needs a two-player test (only offered with 2+ players).
+Note: a newly opened Studio's Rojo plugin auto-connects to the last port (34872 = master); repoint it to 34873.
+
 ## Decisions
 - Script files: `Main.server.luau`, `ClientMain.client.luau`, everything else `.luau` ModuleScripts.
 - StyLua has not been run on the project (see CLAUDE.md ground rules).
