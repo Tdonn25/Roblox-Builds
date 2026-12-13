@@ -235,3 +235,20 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
 4. Health on kill (relayed 2026-12-12): heal the killer a little for each kill. Suggest +25, capped at max health,
    Config value with a comment, applied on the server where the kill is credited. Number to confirm with the owner.
    Owner confirmed +25; added to CLAUDE.md item 12.
+
+### 11. Other players' guns not aimed: fix written, NOT verified or committed (2026-12-13)
+- Two-player test (test18) showed the gun does replicate and sits in the hand; the owner clarified the real problem:
+  other players don't look like they're aiming. Cause: GunArmPose held both arms straight out with no elbow bend,
+  and nothing sent where a player looks, so remote guns never tilted up or down.
+- Fix (uncommitted, in test19): new Config.GunArmPose (rifle at the shoulder, elbows bent, old values in a comment);
+  new Aim remote (client sends camera pitch when it moves 3+ degrees, at most 10/s; server rejects non-numbers/NaN,
+  rate-limits to 20/s, clamps to Config.AimPitchMax and sets the character attribute AimPitch); Poses tilts other
+  players' Waist/Neck/Shoulders by Config.AimPitchSplit. Poses now recompiles GunArmPose when the table is replaced,
+  so it can be tuned live. One-player check: pitch reaches the server (30 -> 30, -20 -> -20), bad inputs rejected or
+  clamped, no script errors.
+- BLOCKED: since 2026-12-13 Roblox refuses almost every asset to the Studio account ("User is moderated", HTTP 403):
+  most sounds, all avatar body meshes, animations. Bodies render invisible, so the pose can't be judged. Restarting
+  Studio didn't help. Owner is checking the account on roblox.com. Next: two-player test, screenshots from Player1
+  of Player2 standing/aiming up/down, tune GunArmPose, son approves, commit.
+- Test note: edit-mode map builds (ActiveMap left in the Edit workspace) get copied into play tests. Clear them
+  before starting a test.
