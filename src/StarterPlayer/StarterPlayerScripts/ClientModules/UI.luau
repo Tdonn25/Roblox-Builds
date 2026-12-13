@@ -540,7 +540,7 @@ function UI.Init(ctx)
 
 	----------------------------------------------------------------------------------
 	-- Map vote
-	local voteFrame = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(780, 410), Position = UDim2.new(0.5, -390, 0, 88), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false, ZIndex = 20})
+	local voteFrame = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(780, 404), Position = UDim2.new(0.5, -390, 0, 88), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false, ZIndex = 20})
 	Corner(voteFrame, 12); Stroke(voteFrame, T.Accent, 2)
 	Label(voteFrame, "MAP VOTE  -  click the map you want to play!", UDim2.new(1, -60, 0, 34), UDim2.fromOffset(18, 8), 22, {TextColor3 = T.Accent})
 	local voteCards, myVote, builtFor, voteHidden = {}, nil, nil, false
@@ -548,7 +548,8 @@ function UI.Init(ctx)
 	local modeBtns, myModeVote, modesBuiltFor = {}, nil, nil
 	local modeById = {}
 	for _, m in Config.Modes do modeById[m.Id] = m end
-	Label(voteFrame, "MODE:", UDim2.fromOffset(70, 40), UDim2.fromOffset(18, 356), 16, {TextColor3 = T.Accent})
+	local modeRowY = 356 -- moved under the last row of map cards by buildVote
+	local modeLabel = Label(voteFrame, "MODE:", UDim2.fromOffset(70, 40), UDim2.fromOffset(18, modeRowY), 16, {TextColor3 = T.Accent})
 	local function buildModes(optsJson)
 		for _, b in modeBtns do b:Destroy() end
 		modeBtns = {}
@@ -559,7 +560,7 @@ function UI.Init(ctx)
 		for i, id in opts do
 			local m = modeById[id]
 			if m then
-				local b = Button(voteFrame, m.Name, UDim2.fromOffset(220, 40), UDim2.fromOffset(88 + (i - 1) * 228, 356), function() myModeVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
+				local b = Button(voteFrame, m.Name, UDim2.fromOffset(220, 40), UDim2.fromOffset(88 + (i - 1) * 228, modeRowY), function() myModeVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
 				b:SetAttribute("ModeId", id)
 				table.insert(modeBtns, b)
 			end
@@ -590,7 +591,10 @@ function UI.Init(ctx)
 		local rows = math.max(1, math.ceil(#opts / 3))
 		local cardH, viewH = 290, 140
 		if rows > 1 then cardH, viewH = 228, 116 end
-		voteFrame.Size = UDim2.fromOffset(780, 52 + rows * (cardH + 12) + 2)
+		modeRowY = 52 + rows * (cardH + 12) -- mode vote row (item 22) sits under the cards
+		voteFrame.Size = UDim2.fromOffset(780, modeRowY + 52)
+		modeLabel.Position = UDim2.fromOffset(18, modeRowY)
+		for i, b in modeBtns do b.Position = UDim2.fromOffset(88 + (i - 1) * 228, modeRowY) end
 		for i, id in opts do
 			local m = mapById[id]
 			local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
