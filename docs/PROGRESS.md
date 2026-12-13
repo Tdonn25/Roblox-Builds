@@ -69,8 +69,36 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
    Tested on builds/ArenaStrike-test4.rbxlx: no washout at 12 s at spawn or at the worst spot by the lamp posts.
    Screenshots: docs/screenshots/lobby-lights. Son approved 0.7 (2026-12-12).
 3. Gun sounds: sound request list sent to owner (docs/SOUNDS.md); waiting on uploaded asset ids.
-4. Map size: not started
-5. Gun models: not started
+   **Groundwork done 2026-12-12 (not audible until ids are in Config):**
+   - Audio API check: Roblox now recommends AudioPlayer/AudioEmitter for new audio, but says Sound is not deprecated
+     and working Sound code should be kept. Decision: keep Sound (matches the existing code).
+   - Per-gun sounds: each Config.Weapons entry has ShotSound and ReloadSound; "" falls back to Config.Sounds.Shot/Reload.
+     Audio.Play(name, pos, weaponId) looks up <name>Sound on the gun first. Silenced shots stay generic.
+   - Enemy shots: WeaponService now sends the gun id with each Tracer (server-to-client, nothing to validate), so other
+     players' guns use their own shot sound. Shotgun sent up to 3 tracers per blast: client now plays one bang per shot.
+   - Preload: every id is preloaded at client start into silent template Sounds under SoundService/SoundTemplates;
+     plays clone them. (Unparented Sounds never finish loading, found while testing.)
+   - Pitch: Config.ShotPitchVariation 0.06 (shots play 6% higher/lower at random).
+   - Purchase sound now plays on BuyWeapon/BuyAttach/BuySkin (was defined but never used).
+   Tested on builds/ArenaStrike-test6.rbxlx with two free Creator Store gunshots as throwaway ids (not in Config):
+   AR used its own id, SMG and no-gun fell back to generic, empty reload played nothing, pitch 0.95-1.06, first shot
+   loaded instantly. Real match: shoot, reload, switch gave no new Output messages.
+   Not tested yet (needs 2 players or real ids): enemy shot sounds and the one-bang shotgun rule, Purchase.
+   Committed with the real ids once the son approved them (2026-12-12).
+   The uncommitted files are Config, Audio, Weapons, UI, WeaponService, docs/SOUNDS.md and this file.
+4. Map size: not started. Direction changed 2026-12-12: "slightly larger", more detail, indoor areas, plus one new
+   all-indoor map (see CLAUDE.md "Added 2026-12-12").
+5. Gun models: not started. Extra: iron sights you aim through; crosshair centre dot hides while aiming.
+6. Lobby (new 2026-12-12): signs mounted on the pillars, more detail, obby/minigame, lobby sign seen in match sky.
+7. Map vote screen (new 2026-12-12): map pictures on the cards, close the screen after voting.
+8. Match length and UI feel (new 2026-12-12): first to 50 kills (RoundTime to revisit), smoother in-game UI (needs specifics).
+Sound request extended 2026-12-12: ambient loops per map/lobby and obby sounds added to docs/SOUNDS.md.
+Sound source changed 2026-12-12: owner chose Creator Store sounds instead of uploading their own, each gun type with
+its own sound. 90 free candidates (2-4 per slot) were all loaded and confirmed playable in Studio. Owner and son pick in
+docs/sound-picker/index.html (private artifact https://claude.ai/artifact/DYd5vuzN1i5iR393Ehiavn) and send back the
+copied list. Preference: Roblox-licensed Pro Sound Effects / APM where they fit (no takedown risk); a few candidates are
+labelled "taken from another game" and could be removed by Roblox later. Weak slots: Slide, Dustyard wind, Frost
+(one option only).
 
 ## Decisions
 - Script files: `Main.server.luau`, `ClientMain.client.luau`, everything else `.luau` ModuleScripts.
@@ -97,3 +125,19 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
   Classic camera. GunBuilder's WorldGun stays: it is the gun other players see in your hands.
 - Type-checker noise from original code: WeaponService.OnKill "key not found" (assigned at runtime), harmless.
 - Git commits so far use a placeholder author (tdonn). Set your own with `git config user.name/user.email` if wanted.
+
+### Sounds: DONE, approved by the son 2026-12-12
+- 31 of 34 picks are in Config: per-gun shots and reloads, hits, handling, menus, lobby + six map ambient loops,
+  obby sounds (stored for item 6), lobby music (Big League). Indoor-map ambience id noted in Config for later.
+- Round 2 in: Headshot = HH-Headshot3 (level 0.75 so it sits between hit and kill), Slide = Slide SFX (level 2.4). Slide sound confirmed playing on sprint + C in test9.
+- Decided 2026-12-12: no match music, only the map ambience during matches (Config.Music.Match stays empty).
+- New: ambient loop per map and lobby (Audio.luau), fades over Config.AmbientFadeTime, follows the Music slider
+  (relabelled "Music & ambience"). Map is found from the server's existing MapName attribute; no server change.
+- Volume: owner asked for music/ambience as low background. Measured file loudness in Studio (PlaybackLoudness is
+  the file's own level, not affected by Volume). Files differ up to 50x (jungle 4 vs lava 176), so
+  Config.SoundLevels evens them out per sound. Result in play: lobby music effective ~19, every ambience ~10,
+  gunshot peaks ~250-270. Config.MusicVolume 0.2, AmbientVolume 0.4, SFXVolume 0.5.
+- Sound cleanup now waits for the sound's length (sniper shot 4.3 s was being cut at 4 s).
+- Tested on builds/ArenaStrike-test8.rbxlx: lobby music + ambience playing, Jungle Temple ambience faded in at match
+  start and lobby music stopped, pistol shot and reload played at their levels. Output log: only known old messages.
+- Approved by ear by the son. Two-player test of enemy shot sounds still not done (known gap).

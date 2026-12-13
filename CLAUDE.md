@@ -59,7 +59,8 @@ What I found:
 
 Tune the lobby and each of the six maps separately and keep each one's mood. Neon Complex and Foundry may read better darker, so the neon and lava carry the scene. That is a suggestion for my son to accept or reject.
 
-### 3. No gun sounds
+### 3. No gun sounds — DONE 2026-12-12
+Closed: Creator Store sounds picked by the owner and son, per-gun shots and reloads, map and lobby ambience, levels balanced in Config.SoundLevels; no match music by choice (see docs/PROGRESS.md).
 The audio code is wired up and called (Shot, ShotSilenced, Reload, Hit, Headshot, Kill, Switch, Empty, Click, Slide; Purchase is defined but never played). Every id in Config.Sounds and Config.Music is an empty string, and Audio.Play returns early on an empty id. The fix is asset ids, not new plumbing.
 
 - I have a library of gun sound files. Roblox only plays audio that has been uploaded to Roblox, so I have to upload them and give you the asset ids. Early on, send me one list of every sound you need with a short description of each (for example "sniper shot: one heavy crack with a long tail") so I can pick and upload them in one go. Anything I can't supply, look for in the Creator Store through the MCP asset search.
@@ -91,6 +92,33 @@ Several systems hang off that geometry and have to keep working: skins recolor p
 - Route B, only if we ask for it: real meshes, from the Creator Store or Studio's mesh generation. It looks best, but a textured mesh does not recolor by role, so the skin system and every anchor point would need rework. If you insert anything from the Creator Store, inspect it and remove any script you did not write.
 
 Show each gun in the loadout preview, in first person from the hip, and aimed. The sights must still line up with the centre of the screen.
+
+### Added 2026-12-12 (owner and son's wish list, after the items above)
+These extend items 3 to 5 and add two new ones. Same rules: before/after evidence, moderate steps, son approves each.
+
+- Item 3 (sounds), extra: ambient sound per map and for the lobby (requested in docs/SOUNDS.md), lobby music,
+  the slide sound. All need uploaded ids from the owner.
+- Item 4 (maps), changed direction: "slightly larger" with more detail and some indoor areas, rather than doubling.
+  Confirm the size with us on Dustyard first. Add one new map that is entirely indoors.
+- Item 5 (guns), extra: proper iron sights you look through when aiming (rear notch or ring lined up with the
+  front post on the screen centre), and the crosshair centre dot disappears while aiming.
+
+### 6. Lobby
+- The two billboards sit behind the pillars; mount signs on the pillars instead.
+- Better detail overall, keeping the bright cheerful look and the 0.7 light brightness that was approved.
+- An obby or another small minigame to play while waiting.
+- The "LOADOUT - SHOP - VOTE" sign is visible in the sky over match maps; fix it here.
+
+### 7. Map vote screen
+- A picture of each map on its vote card. Maps are built by code, so either a live mini view (ViewportFrame) or
+  screenshots that the owner uploads as images. Suggest which before building.
+- Let players close the vote screen after voting (and reopen it while the vote is running).
+
+### 8. Match length and UI feel (added 2026-12-12)
+- First to 50 kills (Config.ScoreLimit is 30). RoundTime is 300 s, so with few players most matches would end on
+  the timer instead; suggest a matching RoundTime and confirm with us.
+- In-game UI smoother: ask what feels rough first (menus popping instead of sliding or fading, the HUD, kill feed,
+  hit markers, frame drops when menus open) and confirm before changing anything.
 
 ## Ground rules
 - The server already decides what counts (fire rate, ammo, raycasts and damage in WeaponService; purchases in ShopService). Keep it that way, and validate the arguments of any remote you add.

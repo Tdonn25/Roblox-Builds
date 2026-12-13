@@ -115,7 +115,7 @@ function WeaponService.Init(remotes, dataService)
 			local endPos = result and result.Position or origin + d * stats.Range
 			if tracers < 3 then
 				tracers += 1
-				Remotes.Tracer:FireAllClients(player, origin + d * 2.5, endPos, stats.Silent == true)
+				Remotes.Tracer:FireAllClients(player, origin + d * 2.5, endPos, stats.Silent == true, w.Id) -- w.Id: lets clients play this gun's shot sound
 			end
 			if result then
 				local model = result.Instance:FindFirstAncestorOfClass("Model")

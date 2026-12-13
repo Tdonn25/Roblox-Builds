@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arena Strike sound picker</title>
+<meta name="claude:search" content="A listen-and-pick sheet for a game's sound effects: gun shots, reloads, hit sounds, menu clicks, ambient loops and music. Each sound slot lists a few free Roblox Creator Store candidates with their length and a Listen link; you choose one per slot and copy the picks as a list. Looks like a bold red-and-white ballot.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#141416,#f1f1f3);--soft:light-dark(#5d5d66,#a9a9b3);--line:light-dark(#e4e4ea,#2b2b31);--red:#d7263d;--card:light-dark(#f6f6f8,#1b1b1f);--ok:light-dark(#0f7a4a,#4fd197)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--red);color:#fff}
+h1,h2,h3{font-family:Rajdhani,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}
+header p{max-width:68ch;margin:12px 0 0;font-size:17px}
+header ol{margin:14px 0 0;padding-left:20px;max-width:68ch}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;padding:8px 12px;border-radius:999px;background:var(--card);font-size:14px}
+h2{font-size:34px;margin-bottom:6px}
+.sub{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:14px 14px 8px;margin:0;background:var(--card)}
+legend{font-family:Rajdhani,Inter,sans-serif;font-weight:700;font-size:22px;padding:0 6px}
+.want{color:var(--soft);font-size:14px;margin:0 0 8px}
+label.opt{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:10px 6px;border-top:1px solid var(--line);cursor:pointer}
+label.opt:first-of-type{border-top:0}
+input[type=radio]{width:20px;height:20px;margin:2px 0 0;accent-color:var(--red)}
+input:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.nm{font-weight:600}
+.meta{grid-column:2/4;color:var(--soft);font-size:13px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;margin-right:6px;border:1px solid currentColor}
+.lic{color:var(--ok)}.mod{color:var(--red)}.sug{color:var(--ink)}
+a.lis{color:#fff;background:var(--red);text-decoration:none;font-weight:600;font-size:14px;padding:10px 14px;border-radius:8px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+.out{background:var(--ink);color:var(--bg)}
+.out h2{color:var(--bg)}
+textarea{width:100%;min-height:220px;font:14px/1.5 ui-monospace,Consolas,monospace;border-radius:10px;padding:12px;border:0;background:var(--bg);color:var(--ink)}
+button{font:600 16px Inter,sans-serif;background:var(--red);color:#fff;border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer;margin:12px 12px 0 0}
+.count{font-weight:600}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Arena Strike sound picker</h1>
+<p>Round 2. Your first 31 picks are in the game, with volumes balanced so music and ambience stay low. Two slots are still open; pick one each, then copy your picks at the bottom and send them to Claude. All candidates were tested and play in the game.</p>
+<ol>
+<li>Press <b>Listen</b>. The store page opens in a new tab; press its play button (you may need to be signed in to Roblox).</li>
+<li>Tick the one you like. The ticked one in each slot starts as Claude's suggestion.</li>
+<li>Tick <b>None of these</b> if nothing fits, and Claude will search again for that slot.</li>
+</ol>
+</div></header>
+<nav class="scroll" id="nav"></nav>
+<main id="main"></main>
+<section class="band out" id="picks"><div class="wrap">
+<h2>Your picks</h2>
+<p><span class="count" id="count"></span> Picks are saved in this browser as you go.</p>
+<textarea id="list" readonly aria-label="Picked sounds"></textarea>
+<button id="copy" type="button">Copy picks</button><button id="reset" type="button">Back to suggestions</button>
+</div></section>
+<script>
+{
+const L='lic',M='mod';
+// [slot id, name, what it should sound like, [[asset id, title, seconds, tag, note]...]]  first option = suggestion
+const S=[
+['Round2','Round 2: the two still open','Your first picks are already in the game. These are fresh candidates for the slots you left empty.',[
+['Headshot','Headshot','Sharper, higher ding than the hit',[[108290646184559,'Headshot 2',.71,'',''],[138549196892842,'PHIGHTING! Headshot Sound',.86,'','Made by the uploader for their own game'],[137614946252008,'Headshot',.44,'','Short'],[88164444698409,'HH-Headshot3',1.94,'','Longer']]],
+['Slide','Slide','Short scrape or whoosh when sliding',[[134781979035978,'Slide Sound Effect (free to use)',.85,'',''],[138269837525273,'Slide',.88,'',''],[105544173943722,'Slide SFX',1.38,'',''],[105967658654276,'sfx slide',1.54,'','']]]]]];
+
+const KEY='arena-sound-picks-2';
+let picks={};try{picks=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const len=s=>s>=60?Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0'):s.toFixed(2)+' s';
+const tag=t=>t===L?'<span class="tag lic">Roblox licensed</span>':t===M?'<span class="tag mod">Taken from another game</span>':'';
+const all=[];
+document.getElementById('nav').innerHTML=S.map(g=>`<a href="#${g[0]}">${esc(g[1])}</a>`).join('')+'<a href="#picks">Your picks</a>';
+document.getElementById('main').innerHTML=S.map(g=>`<section class="band" id="${g[0]}"><div class="wrap"><h2>${esc(g[1])}</h2><p class="sub">${esc(g[2])}</p><div class="grid">`+g[3].map(sl=>{all.push(sl);const cur=picks[sl[0]]??String(sl[3][0][0]);return `<fieldset><legend>${esc(sl[1])}</legend><p class="want">${esc(sl[2])}</p>`+sl[3].map((o,i)=>`<label class="opt"><input type="radio" name="${sl[0]}" id="${sl[0]}_${i}" value="${o[0]}" ${cur===String(o[0])?'checked':''}><span class="nm">${esc(o[1])}</span><a class="lis" href="https://create.roblox.com/store/asset/${o[0]}" target="_blank" rel="noopener">Listen</a><span class="meta">${tag(o[3])}${len(o[2])}${o[4]?' · '+esc(o[4]):''}${i===0?' · <b>suggested</b>':''}</span></label>`).join('')+`<label class="opt"><input type="radio" name="${sl[0]}" id="${sl[0]}_none" value="none" ${cur==='none'?'checked':''}><span class="nm">None of these</span><span></span></label></fieldset>`}).join('')+`</div></div></section>`).join('');
+const show=()=>{const lines=all.map(sl=>{const v=document.querySelector(`input[name="${sl[0]}"]:checked`)?.value||'none';picks[sl[0]]=v;const o=sl[3].find(x=>String(x[0])===v);return `${sl[0]}: ${v==='none'?'NONE, search again':v+' ('+o[1]+')'}`});try{localStorage.setItem(KEY,JSON.stringify(picks))}catch(e){}document.getElementById('list').value=lines.join('\n');const n=lines.filter(l=>!l.includes('NONE')).length;document.getElementById('count').textContent=`${n} of ${all.length} slots picked.`};
+document.getElementById('main').addEventListener('change',show);
+document.getElementById('copy').addEventListener('click',async e=>{const t=document.getElementById('list');try{await navigator.clipboard.writeText(t.value)}catch(_){t.select();document.execCommand('copy')}e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy picks',1500)});
+document.getElementById('reset').addEventListener('click',()=>{all.forEach(sl=>{const r=document.getElementById(sl[0]+'_0');if(r)r.checked=true});show()});
+show();
+}
+</script>
+</body>
+</html>

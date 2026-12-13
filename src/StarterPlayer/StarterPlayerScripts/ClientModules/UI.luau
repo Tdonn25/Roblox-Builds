@@ -225,12 +225,13 @@ function UI.Init(ctx)
 	local currentTab, inspect, previewConn = "Loadout", "AR", nil
 	local render
 
+	local BUY_ACTIONS = {BuyWeapon = true, BuyAttach = true, BuySkin = true} -- these play the Purchase sound
 	local function act(...)
 		local ok, r = pcall(function(...) return Remotes.Shop:InvokeServer(...) end, ...)
 		if not ok or not r then return nil end
 		if r.profile then ctx.SetProfile(r.profile) end
 		if r.msg and r.msg ~= "" then self.Toast(r.msg, r.ok) end
-		if r.ok then ctx.Audio.Play("Click") end
+		if r.ok then ctx.Audio.Play(BUY_ACTIONS[(...)] and "Purchase" or "Click") end
 		return r
 	end
 
@@ -402,7 +403,7 @@ function UI.Init(ctx)
 	local function renderSettings()
 		local s = ctx.Settings
 		local rows = {
-			{"Music volume", "Music", 0.1, 0, 1, function(v) ctx.Audio.SetMusic(v) end},
+			{"Music & ambience", "Music", 0.1, 0, 1, function(v) ctx.Audio.SetMusic(v) end},
 			{"SFX volume", "SFX", 0.1, 0, 1, function(v) ctx.Audio.SetSFX(v) end},
 			{"Mouse sensitivity", "Sens", 0.1, 0.2, 2, function() end},
 			{"Field of view", "FOV", 5, 60, 100, function() end},

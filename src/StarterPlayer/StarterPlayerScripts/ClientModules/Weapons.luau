@@ -107,7 +107,7 @@ function Weapons.Init(ctx)
 		local from = (w.Model:GetPivot() * CFrame.new(w.MuzzleOffset)).Position
 		tracer(from, to)
 		if not w.Stats.Silent then flash(from) end
-		ctx.Audio.Play(w.Stats.Silent and "ShotSilenced" or "Shot")
+		ctx.Audio.Play(w.Stats.Silent and "ShotSilenced" or "Shot", nil, w.Id)
 		local recoilMul = w.Stats.Recoil * Config.RecoilScale * (1 - adsA * Config.RecoilADSReduction)
 		recoilP += recoilMul * Config.RecoilKick * (0.8 + math.random() * 0.4)
 		recoilY += recoilMul * Config.RecoilSideKick * (math.random() * 2 - 1)
@@ -158,7 +158,7 @@ function Weapons.Init(ctx)
 		reloading = true; St.Reloading = true
 		reloadStart, reloadTime = os.clock(), t
 		pushAmmo()
-		ctx.Audio.Play("Reload")
+		ctx.Audio.Play("Reload", nil, loadout and loadout[cur] and loadout[cur].Id)
 	end)
 
 	Remotes.Hit.OnClientEvent:Connect(function(head, killed)
@@ -166,10 +166,15 @@ function Weapons.Init(ctx)
 		ctx.Audio.Play(killed and "Kill" or (head and "Headshot" or "Hit"))
 	end)
 
-	Remotes.Tracer.OnClientEvent:Connect(function(shooter, from, to, silent)
+	local lastEnemyShot = setmetatable({}, {__mode = "k"})
+	Remotes.Tracer.OnClientEvent:Connect(function(shooter, from, to, silent, weaponId)
 		if shooter == player then return end
 		tracer(from, to)
-		ctx.Audio.Play(silent and "ShotSilenced" or "Shot", from)
+		-- a shotgun blast sends up to 3 tracers at once: play one bang, not three
+		local now = os.clock()
+		if now - (lastEnemyShot[shooter] or 0) < 0.03 then return end
+		lastEnemyShot[shooter] = now
+		ctx.Audio.Play(silent and "ShotSilenced" or "Shot", from, weaponId)
 	end)
 
 	-- input (mouse buttons always count in a match; there is nothing clickable on the HUD) -----------

@@ -41,14 +41,49 @@ Config.Products = {
 }
 
 -- Audio: paste "rbxassetid://123" ids (Creator Store > Audio). Empty = silent. ---
+-- All sounds below are free Creator Store audio picked 2026-12-12 (see docs/SOUNDS.md for what each one is).
 Config.Music = {
-	Lobby = {""},          -- one id loops; several ids = playlist
-	Match = {""},
+	Lobby = {"rbxassetid://1837768143"},   -- Big League (APM). One id loops; several ids = playlist
+	Match = {""},                          -- none on purpose (owner, 2026-12-12): matches have only the map ambience
 }
 Config.Sounds = {
-	Shot = "", ShotSilenced = "", Reload = "", Hit = "", Headshot = "", Kill = "",
-	Switch = "", Empty = "", Click = "", Purchase = "", Slide = "",
+	Shot = "rbxassetid://113450029049580",          -- fallback shot (each gun has its own in Config.Weapons)
+	ShotSilenced = "rbxassetid://5707240744",       -- M4A1 suppressed, used by every gun with a suppressor
+	Reload = "rbxassetid://140069224599018",        -- fallback reload
+	Hit = "rbxassetid://125235091454234",
+	Headshot = "rbxassetid://88164444698409",      -- HH-Headshot3
+	Kill = "rbxassetid://75881627871349",
+	Switch = "rbxassetid://136748385357155",
+	Empty = "rbxassetid://109546490845433",
+	Click = "rbxassetid://80635250724766",
+	Purchase = "rbxassetid://131737037329240",
+	Slide = "rbxassetid://105544173943722",         -- Slide SFX
+	ObbyCheckpoint = "rbxassetid://113797062703876", -- for the lobby obby (fix-list item 6)
+	ObbyFall = "rbxassetid://9116421827",
+	ObbyFinish = "rbxassetid://9040193225",
 }
+-- Each gun can also have its own ShotSound and ReloadSound (see Config.Weapons). Left "", it uses Shot / Reload above.
+-- Ids look like "rbxassetid://1234567890".
+Config.ShotPitchVariation = 0.06   -- each shot plays up to 6% higher or lower so full-auto doesn't sound robotic (0 = off)
+
+-- Volumes (0 to 1). The settings menu's sliders multiply these, so they set the mix, not the overall loudness.
+Config.MusicVolume = 0.2      -- music sits low, under the action
+Config.AmbientVolume = 0.4    -- map and lobby background loops (wind, jungle...); quiet recordings, so a bit higher
+Config.SFXVolume = 0.5        -- every sound effect (Roblox's normal level)
+Config.AmbientFadeTime = 2    -- seconds to fade between lobby and map ambience
+-- Per-sound loudness fixes (1 = as recorded). The downloaded files are recorded at very different loudness, so
+-- these were measured in Studio on 2026-12-12 to even them out. Raise a number to make that sound louder.
+-- Gun sounds use the gun id + Shot or Reload; map ambience uses Ambient_ + the map's Id.
+Config.SoundLevels = {
+	SniperShot = 4, RevolverShot = 1.2, PistolShot = 0.65,   -- sniper file is quiet; pistol shouldn't beat the AR
+	PistolReload = 2, SMGReload = 1.3, ShotSilenced = 0.6, Switch = 5, Click = 1.5,
+	Headshot = 0.75, Slide = 2.4,   -- headshot sits between hit and kill; slide file is quiet
+	Ambient_Lobby = 7.4, Ambient_Dustyard = 1.2, Ambient_NeonComplex = 0.6, Ambient_FrostOutpost = 0.47,
+	Ambient_JungleTemple = 12, Ambient_Skyline = 2.5, Ambient_Foundry = 0.28,
+	-- Ambient_Indoor = 14 when the indoor map exists
+}
+Config.LobbyAmbient = "rbxassetid://9112787259"  -- shopping mall, families in the distance (each map's is in Config.Maps)
+-- picked for the all-indoor map (fix-list item 4, not built yet): "rbxassetid://9112825337" (machine room hum)
 
 -- Recoil (camera kick per shot; each gun's Recoil stat multiplies these) ----------
 -- With these values a full AR mag from the hip climbs about 5 degrees, then the view settles back.
@@ -70,6 +105,7 @@ Config.Weapons = {
 		Recoil = 1.0, Range = 350, Pellets = 1, Auto = true, ADSFov = 55, SpeedMod = 0,
 		Rail = V(0, 0.19, -0.1), Sight = 0.3, Muzzle = V(0, 0.06, -1.98), GripPos = V(0, -0.3, -0.85), MagPos = V(0, -0.8, -0.05),
 		Categories = {"Optic", "Barrel", "Grip", "Mag"},
+		ShotSound = "rbxassetid://113450029049580", ReloadSound = "rbxassetid://140069224599018", -- semi auto rifle shot / assault rifle reload
 		Parts = {
 			{V(0.28, 0.38, 1.7), V(0, 0, 0), "main"}, {V(0.12, 0.12, 1.1), V(0, 0.06, -1.4), "dark"},
 			{V(0.32, 0.3, 0.9), V(0, -0.04, -0.9), "accent"}, {V(0.22, 0.34, 0.9), V(0, -0.04, 1.3), "dark"},
@@ -82,6 +118,7 @@ Config.Weapons = {
 		Recoil = 0.7, Range = 200, Pellets = 1, Auto = true, ADSFov = 62, SpeedMod = 2,
 		Rail = V(0, 0.17, -0.1), Sight = 0.28, Muzzle = V(0, 0.04, -1.2), GripPos = V(0, -0.25, -0.55), MagPos = V(0, -0.8, -0.1),
 		Categories = {"Optic", "Barrel", "Grip", "Mag"},
+		ShotSound = "rbxassetid://110566678057336", ReloadSound = "rbxassetid://107027907490465", -- MP5 shot / sharp SMG reload
 		Parts = {
 			{V(0.26, 0.34, 1.1), V(0, 0, 0), "main"}, {V(0.1, 0.1, 0.6), V(0, 0.04, -0.85), "dark"},
 			{V(0.3, 0.28, 0.4), V(0, 0, -0.65), "accent"}, {V(0.16, 0.2, 0.6), V(0, 0.02, 0.85), "dark"},
@@ -94,6 +131,7 @@ Config.Weapons = {
 		Recoil = 3.5, Range = 70, Pellets = 9, Auto = false, ADSFov = 65, SpeedMod = 0,
 		Rail = V(0, 0.17, -0.2), Sight = 0.3, Muzzle = V(0, 0.1, -2.15), GripPos = V(0, -0.3, -1.0),
 		Categories = {"Optic", "Barrel", "Grip"},
+		ShotSound = "rbxassetid://113543931016554", ReloadSound = "rbxassetid://110912571549014", -- shotgun shot / shell in
 		Parts = {
 			{V(0.3, 0.34, 1.5), V(0, 0, 0), "main"}, {V(0.18, 0.18, 1.4), V(0, 0.1, -1.45), "dark"},
 			{V(0.34, 0.26, 0.7), V(0, -0.14, -0.8), "accent"}, {V(0.22, 0.4, 1.0), V(0, -0.05, 1.25), "dark"},
@@ -105,6 +143,7 @@ Config.Weapons = {
 		Recoil = 5, Range = 800, Pellets = 1, Auto = false, ADSFov = 18, SpeedMod = -3,
 		Rail = V(0, 0.18, -0.1), Sight = 0.36, Muzzle = V(0, 0.05, -2.95), GripPos = V(0, -0.3, -0.8), MagPos = V(0, -0.55, 0.1),
 		Categories = {"Barrel", "Grip", "Mag"},
+		ShotSound = "rbxassetid://98063753863205", ReloadSound = "rbxassetid://5652944509", -- sniper single shot / AX-50 reload
 		Parts = {
 			{V(0.26, 0.36, 1.5), V(0, 0, 0), "main"}, {V(0.1, 0.1, 2.2), V(0, 0.05, -1.8), "dark"},
 			{V(0.24, 0.5, 1.2), V(0, -0.1, 1.35), "accent"}, {V(0.18, 0.18, 0.9), V(0, 0.36, -0.1), "dark"},
@@ -117,6 +156,7 @@ Config.Weapons = {
 		Recoil = 1.2, Range = 200, Pellets = 1, Auto = false, ADSFov = 65, SpeedMod = 0,
 		Rail = V(0, 0.31, -0.05), Sight = 0.34, Muzzle = V(0, 0.2, -0.5), MagPos = V(0, -0.6, 0.3),
 		Categories = {"Optic", "Barrel", "Mag"},
+		ShotSound = "rbxassetid://90432171903658", ReloadSound = "rbxassetid://127374386997069", -- pistol shot / pistol reload
 		Parts = {
 			{V(0.2, 0.22, 0.8), V(0, 0, 0), "main"}, {V(0.22, 0.22, 0.95), V(0, 0.2, -0.02), "accent"},
 			{V(0.18, 0.5, 0.24), V(0, -0.33, 0.3), "dark"},
@@ -128,6 +168,7 @@ Config.Weapons = {
 		Recoil = 3.0, Range = 300, Pellets = 1, Auto = false, ADSFov = 60, SpeedMod = 0,
 		Rail = V(0, 0.15, -0.1), Sight = 0.28, Muzzle = V(0, 0.1, -1.3),
 		Categories = {"Optic", "Barrel"},
+		ShotSound = "rbxassetid://18267120562", ReloadSound = "rbxassetid://2041035308", -- revolver shot / revolver reload
 		Parts = {
 			{V(0.24, 0.3, 0.7), V(0, 0, 0), "main"}, {V(0.12, 0.12, 0.9), V(0, 0.1, -0.8), "dark"},
 			{V(0.3, 0.3, 0.3), V(0, 0.05, -0.2), "accent"}, {V(0.18, 0.5, 0.24), V(0, -0.35, 0.4), "dark"},
@@ -208,22 +249,28 @@ local function atmo(color, decay, density, haze) -- Haze/Glare were 1 and 0.2 ev
 end
 Config.Maps = {
 	{Id = "Dustyard", Name = "Dustyard", Desc = "Open desert arena. Fight for the central tower.",
+		Ambient = "rbxassetid://9125742262", -- background loop: airy wind
 		-- old: Brightness 3, Ambient 140,130,115, OutdoorAmbient 170,160,140
 		Lighting = {ClockTime = 14, Brightness = 2.8, ExposureCompensation = 0, Ambient = C(95, 88, 78), OutdoorAmbient = C(125, 118, 103), FogEnd = 4000, Atmosphere = atmo(C(230, 205, 160), C(200, 160, 110))}},
 	{Id = "NeonComplex", Name = "Neon Complex", Desc = "Neon-lit arena with balconies and tight cover.",
+		Ambient = "rbxassetid://9112777364", -- background loop: electrical rumble
 		-- darker on purpose so the neon carries the scene. Old: Brightness 3.5, Exposure 0.5, Ambient 170,165,215, OutdoorAmbient 185,180,230
 		-- prefer it brighter? try Brightness 2.8, Ambient 115,112,145, OutdoorAmbient 130,127,160
 		Lighting = {ClockTime = 15, Brightness = 2.2, ExposureCompensation = 0, Ambient = C(95, 92, 120), OutdoorAmbient = C(110, 107, 137), FogEnd = 4000, Atmosphere = atmo(C(175, 165, 240), C(130, 110, 200), 0.12)}},
 	{Id = "FrostOutpost", Name = "Frost Outpost", Desc = "Snowy container yard with sniper towers.",
+		Ambient = "rbxassetid://4175285709", -- background loop: blizzard
 		-- snow reflects a lot, so it gets a little less sun. Old: Brightness 3, Ambient 150,170,200, OutdoorAmbient 180,200,230, Density 0.3
 		Lighting = {ClockTime = 11, Brightness = 2.6, ExposureCompensation = 0, Ambient = C(100, 113, 133), OutdoorAmbient = C(125, 139, 160), FogEnd = 4000, Atmosphere = atmo(C(220, 235, 250), C(180, 200, 230), 0.25)}},
 	{Id = "JungleTemple", Name = "Jungle Temple", Desc = "Overgrown ruins around a stepped temple.",
+		Ambient = "rbxassetid://9113048424", -- background loop: jungle by day
 		-- old: Brightness 3, Ambient 120,150,110, OutdoorAmbient 150,180,130, Density 0.3
 		Lighting = {ClockTime = 15, Brightness = 2.6, ExposureCompensation = 0, Ambient = C(80, 100, 73), OutdoorAmbient = C(105, 126, 91), FogEnd = 4000, Atmosphere = atmo(C(180, 220, 170), C(120, 170, 110), 0.27)}},
 	{Id = "Skyline", Name = "Skyline", Desc = "Rooftop fights. Mind the gap and don't fall.",
+		Ambient = "rbxassetid://9112758500", -- background loop: city afternoon
 		-- old: Brightness 3, Ambient 150,125,120, OutdoorAmbient 200,155,125
 		Lighting = {ClockTime = 17, Brightness = 2.6, ExposureCompensation = 0, Ambient = C(100, 83, 80), OutdoorAmbient = C(140, 108, 88), FogEnd = 4000, Atmosphere = atmo(C(255, 190, 145), C(220, 130, 90), 0.2)}},
 	{Id = "Foundry", Name = "Foundry", Desc = "Molten lava river, bridges and catwalks.",
+		Ambient = "rbxassetid://9112822943", -- background loop: lava rumble
 		-- darker on purpose so the lava glows. Old: Brightness 3, Exposure 0.3, Ambient 155,125,110, OutdoorAmbient 180,140,115
 		-- prefer it brighter? try Brightness 2.6, Ambient 105,85,75, OutdoorAmbient 125,98,80
 		Lighting = {ClockTime = 17, Brightness = 2.0, ExposureCompensation = 0, Ambient = C(85, 68, 60), OutdoorAmbient = C(100, 78, 64), FogEnd = 4000, Atmosphere = atmo(C(220, 140, 95), C(160, 80, 50), 0.2)}},
