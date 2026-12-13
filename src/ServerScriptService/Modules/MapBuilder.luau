@@ -344,7 +344,7 @@ builders.Dustyard = function(o, folder)
 
 	-- centre: two-storey fort (door on every side, windows upstairs, roof parapet) and a water tower
 	k.house(0, 0, 30, 30, {floors = 2, fh = 10, color = adobe, doors = {N = {0}, S = {0}, E = {0}, W = {0}}})
-	for _, sx in {-1, 1} do for _, sz in {-1, 1} do k.lamp(sx * 14, 23.6, sz * 14, C(255, 190, 110), 40, 2) end end
+	for _, sx in {-1, 1} do for _, sz in {-1, 1} do k.lamp(sx * 14, 23.6, sz * 14, C(255, 190, 110), 14, 1) end end -- small reach: at range 40 these four lit the whole fort and washed it out (owner 2026-12-13)
 	for _, d in {{-5, -5}, {5, -5}, {-5, 5}, {5, 5}} do k.box(-30 + d[1], 30 + d[2], 1.2, 18, 1.2, wood, M.Wood) end
 	k.cyl(-30, 30, 10, 13, C(150, 120, 90), M.WoodPlanks, 18)
 	part(folder, V(14, 4, 14), CFrame.new(o.X - 30, o.Y + 29.5, o.Z + 30), C(110, 80, 60), M.Wood, {Shape = Enum.PartType.Ball})
