@@ -542,3 +542,8 @@ from that game. Per-mode values would go in Config with comments.
 - One-hit kills: dropped (owner update relayed 2026-12-13).
 These would join 1v1/2v2/3v3, Capture Point, CTF and Zombie Horde in the mode vote. Owner to pick the build order
 when item 22 starts.
+- Update 2026-12-13 (relayed from a side session): item 22 is being handled in its own session, "Game modes and
+  mode voting", on its own branch (game-modes worktree). It covers mode voting, teams, 1v1/2v2/3v3, Capture Point,
+  CTF, Zombie Horde and the three modes above. Not built in this session. Merge note: item 17 here already changed
+  MatchService (VoteMapCount, DevEnableMouseLock on join) and the vote card layout in UI.luau (rows of three).
+  Ranked (23) and ability spins (24) stay on hold, pending owner decisions.
