@@ -160,7 +160,7 @@ falls off with distance; pick a Roblox-licensed explosion sound from the Creator
 Config.SoundLevels. Blast radius, fuse time and throw strength are ours to choose, in Config with comments. Free (no
 coin cost) unless the owner says otherwise. Server validates throws and explosions. After the maps.
 
-### 14. Graphics quality (added 2026-12-13, owner) — step 1 (lighting + shadows) built, awaiting the son (test26)
+### 14. Graphics quality (added 2026-12-13, owner) — steps 1, 2, 4 built (step 3 skipped), awaiting the son (test27)
 Raise the graphics quality of every map. Suggest options before building, for example: lighting technology (check
 what is active), shadows, richer materials / MaterialVariants, decals and textures, terrain instead of flat parts,
 atmosphere and post-processing. Keep the approved brightness, and report part counts and frame rate before and after.

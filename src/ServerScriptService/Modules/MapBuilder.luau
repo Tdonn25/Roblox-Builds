@@ -4,6 +4,9 @@ local Config = require(RS.Shared.Config)
 local V, C, M = Vector3.new, Color3.fromRGB, Enum.Material
 
 local MapBuilder = {}
+-- true only while MapBuilder.Build runs: terrain is written then. The vote-card preview builds the same maps but
+-- must not touch workspace terrain, so terrain helpers fall back to plain parts there.
+local liveBuild = false
 
 local function part(parent, size, cf, color, mat, props)
 	local p = Instance.new("Part")
@@ -75,6 +78,52 @@ local function kit(o, folder)
 		k.box(-h - 1, 0, 2, wallH, size + 4, wallColor, wallMat)
 		k.box(h + 1, 0, 2, wallH, size + 4, wallColor, wallMat)
 		part(folder, V(size + 4, 2, size + 4), CFrame.new(o.X, o.Y + wallH + 25, o.Z), wallColor, M.SmoothPlastic, {Transparency = 1})
+	end
+	-- Terrain ground (fix-list item 14 step 4). Flat terrain floor, top at ground level, covering the arena.
+	-- In the vote preview it is a plain part instead (same colour), since previews can't hold terrain.
+	function k.ground(size, mat, color, partMat)
+		if not liveBuild then
+			part(folder, V(size, 2, size), CFrame.new(o.X, o.Y - 1, o.Z), color, partMat or mat)
+			return
+		end
+		workspace.Terrain:SetMaterialColor(mat, color)
+		-- smooth terrain shows its surface about 2 studs above the filled block, so fill to -2 for a surface at 0
+		workspace.Terrain:FillBlock(CFrame.new(o.X, o.Y - 6, o.Z), V(size, 8, size), mat)
+	end
+	-- repaint a patch of the terrain floor (paths, roads, mud); a thin part in the preview
+	function k.paint(x, z, sx, sz, mat, color)
+		if not liveBuild then
+			part(folder, V(sx, 0.2, sz), CFrame.new(o.X + x, o.Y + 0.1, o.Z + z), color, mat)
+			return
+		end
+		workspace.Terrain:SetMaterialColor(mat, color)
+		workspace.Terrain:FillBlock(CFrame.new(o.X + x, o.Y - 4, o.Z + z), V(sx, 4, sz), mat)
+	end
+	-- low banks of terrain along the inside of the arena walls (dunes, snow drifts, earth). Only the top of each
+	-- buried ball shows. Skips spots near spawns so nobody spawns inside a bank. Call after all spawns are added.
+	function k.banks(size, mat, rng, step, rMin, rMax, hMin, hMax, rockMat, rockEvery)
+		if not liveBuild then return end
+		local h = size / 2
+		local n = 0
+		for side = 1, 4 do
+			for t = -h + step / 2, h - step / 2, step do
+				local r = rng:NextNumber(rMin, rMax)
+				local inset = r * 0.45
+				local x, z
+				if side == 1 then x, z = t, -h + inset elseif side == 2 then x, z = t, h - inset
+				elseif side == 3 then x, z = -h + inset, t else x, z = h - inset, t end
+				local clear = true
+				for _, s in k.Spawns do
+					if (V(s.X - o.X, 0, s.Z - o.Z) - V(x, 0, z)).Magnitude < r + 4 then clear = false break end
+				end
+				if clear then
+					n += 1
+					local cap = rng:NextNumber(hMin, hMax)
+					local m = (rockMat and rockEvery and n % rockEvery == 0) and rockMat or mat
+					workspace.Terrain:FillBall(V(o.X + x, o.Y + cap - r - 2, o.Z + z), r, m)
+				end
+			end
+		end
 	end
 	function k.ringSpawns(radius, count, y)
 		for i = 1, count do
@@ -286,11 +335,12 @@ builders.Dustyard = function(o, folder)
 	local dirt = C(170, 140, 96)
 	local rng = Random.new(7)
 	local S = 300
-	k.arena(S, 28, C(224, 190, 130), M.Sand, adobe, M.Brick)
+	k.arena(S, 28, nil, nil, adobe, M.Brick)
+	k.ground(S, M.Sand, C(224, 190, 130)) -- terrain sand (item 14 step 4; was a flat Sand part)
 	-- roads: the two main roads cross at the fort; market street runs east-west in the north
-	part(folder, V(14, 0.2, S - 4), CFrame.new(o.X, o.Y + 0.1, o.Z), dirt, M.Ground)
-	part(folder, V(S - 4, 0.2, 14), CFrame.new(o.X, o.Y + 0.1, o.Z), dirt, M.Ground)
-	part(folder, V(S - 4, 0.2, 12), CFrame.new(o.X, o.Y + 0.1, o.Z - 96), dirt, M.Ground)
+	k.paint(0, 0, 14, S - 4, M.Ground, dirt)
+	k.paint(0, 0, S - 4, 14, M.Ground, dirt)
+	k.paint(0, -96, S - 4, 12, M.Ground, dirt)
 
 	-- centre: two-storey fort (door on every side, windows upstairs, roof parapet) and a water tower
 	k.house(0, 0, 30, 30, {floors = 2, fh = 10, color = adobe, doors = {N = {0}, S = {0}, E = {0}, W = {0}}})
@@ -382,6 +432,8 @@ builders.Dustyard = function(o, folder)
 		k.spawn(s[1], s[2])
 	end
 	k.spawn(120, 0, 15) -- on the mesa
+	-- terrain banks along the walls: sand dunes with the odd sandstone outcrop (item 14 step 4)
+	k.banks(S, M.Sand, Random.new(71), 22, 9, 14, 2, 4.5, M.Sandstone, 4)
 	return k.Spawns
 end
 
@@ -494,7 +546,8 @@ builders.FrostOutpost = function(o, folder)
 	local snow = C(205, 214, 226) -- old 235,242,250 (blew out to pure white once real lighting was on)
 	local rng = Random.new(21)
 	local S = 320
-	k.arena(S, 30, snow, M.Snow, C(170, 200, 225), M.Ice)
+	k.arena(S, 30, nil, nil, C(170, 200, 225), M.Ice)
+	k.ground(S, M.Snow, snow) -- terrain snow (item 14 step 4; was a flat Snow part)
 	part(folder, V(70, 0.4, 70), CFrame.new(o.X, o.Y + 0.2, o.Z), C(150, 205, 240), M.Ice)
 
 	-- sniper towers (platform top at 20) with a low wall, a canopy, ramps from the outside, bridge between them
@@ -595,6 +648,8 @@ builders.FrostOutpost = function(o, folder)
 		k.spawn(p[1], p[2])
 	end
 	k.spawn(-95, 0, 23); k.spawn(95, 0, 23); k.spawn(-38, 72, 12)
+	-- terrain banks along the walls: snow drifts with the odd rock (item 14 step 4)
+	k.banks(S, M.Snow, Random.new(72), 22, 9, 15, 2.5, 5, M.Rock, 5)
 	return k.Spawns
 end
 
@@ -609,7 +664,8 @@ builders.JungleTemple = function(o, folder)
 	local fire = C(255, 170, 60)
 	local rng = Random.new(33)
 	local S = 310
-	k.arena(S, 26, C(72, 132, 62), M.Grass, stone, M.Slate)
+	k.arena(S, 26, nil, nil, stone, M.Slate)
+	k.ground(S, M.Grass, C(72, 132, 62)) -- terrain grass (item 14 step 4; was a flat Grass part)
 
 	-- temple: hollow base tier (chamber, doors on every side), two solid tiers above, stairs north and south
 	local tw = 64
@@ -733,6 +789,15 @@ builders.JungleTemple = function(o, folder)
 		local x, z = rng:NextInteger(-150, 150), rng:NextInteger(-150, 150)
 		if V(x, 0, z).Magnitude > 50 and not k.nearSpawn(x, z, 6) then k.ball(x, 1, z, 3.5, C(50, 150, 60), M.Grass, false) end
 	end
+	-- terrain: leafy patches across the clearing, earth banks with mossy rocks along the walls (item 14 step 4)
+	if liveBuild then
+		local prng = Random.new(73)
+		for _ = 1, 14 do
+			local s = prng:NextNumber(14, 30)
+			k.paint(prng:NextNumber(-S / 2 + 20, S / 2 - 20), prng:NextNumber(-S / 2 + 20, S / 2 - 20), s, s * prng:NextNumber(0.6, 1), M.LeafyGrass, C(64, 120, 52))
+		end
+	end
+	k.banks(S, M.Grass, Random.new(74), 20, 9, 14, 2, 4.5, M.Slate, 4)
 	return k.Spawns
 end
 
@@ -1346,7 +1411,14 @@ function MapBuilder.Build(id)
 	local o = Config.MapOrigin
 	local folder = Instance.new("Folder")
 	folder.Name = "ActiveMap"
-	local spawns, deathY = builders[id](o, folder)
+	workspace.Terrain:Clear() -- terrain from the last map
+	pcall(function() workspace.Terrain.Decoration = Config.TerrainGrassBlades == true end)
+	liveBuild = true
+	local ok, spawns, deathY = pcall(builders[id], o, folder)
+	liveBuild = false
+	if not ok then error(spawns, 0) end
+	-- the terrain belongs to this map: clear it when the map is removed (back to the lobby, or the next map)
+	folder.Destroying:Connect(function() workspace.Terrain:Clear() end)
 	folder.Parent = workspace
 	-- optional per-map lamp strength (Config.Maps[].LightScale, default 1)
 	local scale = 1

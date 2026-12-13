@@ -376,8 +376,9 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
 - Built builds/ArenaStrike-test24.rbxlx (2026-12-13): test23 plus the rebuilt Skyline and Foundry.
 - Built builds/ArenaStrike-test25.rbxlx (2026-12-13): test24 plus the new all-indoor map, The Backrooms.
 - Built builds/ArenaStrike-test26.rbxlx (2026-12-13): test25 plus item 14 step 1 (Realistic lighting, shadows, snow fix).
+- Built builds/ArenaStrike-test27.rbxlx (2026-12-13): test26 plus item 14 step 2 (per-map screen effects) and step 4 (terrain).
 
-### Item 14: graphics quality pass (owner request 2026-12-13): step 1 (lighting) built, waiting for the son
+### Item 14: graphics quality pass (owner request 2026-12-13): steps 1, 2 and 4 built, waiting for the son (test27)
 - After all map rebuilds (including the indoor map): raise the graphics quality of every map. Suggest options before
   building: lighting technology (check what is active), shadows, richer materials / MaterialVariants, decals and
   textures, terrain instead of flat parts, atmosphere and post-processing. Keep the approved brightness; watch part
@@ -416,3 +417,26 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   - Note for the live Rojo session: the project-file change needs a Rojo reconnect to sync; I set the two values in
     the open Studio place by hand for this test. Builds (test26 on) include them.
   - Screenshots: docs/screenshots/graphics/*_before / *_after (lobby too).
+- Owner 2026-12-13: "go ahead with step 2, skip 3 and do 4 as well". Step 3 (materials and surface detail) skipped.
+- Step 2 BUILT 2026-12-13 (per-map screen effects), waiting for the son:
+  - New optional Config.Maps[].PostEffects: per-map overrides on top of Config.PostEffects (bloom, colour tint,
+    saturation). MatchService applies base + map overrides at match start and resets to the base for the lobby
+    (checked in play: lobby bloom 0.25 and white tint come back after Results).
+  - Neon Complex, Skyline, Foundry: stronger bloom so neon and lava glow again under Realistic lighting. Dustyard warm
+    tint, Frost cool tint, Jungle a bit more saturated, Backrooms faint yellow tint with soft bloom. All moderate;
+    values with comments in Config.
+- Step 4 BUILT 2026-12-13 (terrain on the outdoor maps), waiting for the son:
+  - Dustyard (sand, dirt roads painted in, dunes and sandstone along the walls), Frost Outpost (snow, drifts and rocks),
+    Jungle Temple (grass, leafy patches, earth banks with slate) now stand on Roblox terrain instead of one flat floor
+    part. The play area stays flat; banks only along the walls and kept clear of spawns. The river, waterfall and
+    ice pond stay parts (terrain water would make players swim).
+  - New kit helpers in MapBuilder: k.ground, k.paint, k.banks. Terrain is written only during MapBuilder.Build; the
+    vote-card preview gets plain floor parts instead and never touches terrain. Terrain is cleared at the start of
+    each build and when the map is destroyed (lobby return).
+  - Config.TerrainGrassBlades = true: animated grass blades on terrain grass (only Jungle Temple). False = flat grass.
+  - Smooth terrain shows its surface about 2 studs above the filled block, so fills sit 2 studs lower (floor measured
+    at y 0.02).
+  - Checks in play: every spawn on all three maps finds ground and is not blocked; build 5-8 ms; terrain cells
+    14.9k / 17.6k / 16.7k; parts per map down by one (the floor). 60 fps, worst frame about 18 ms on every map,
+    grass blades included (Studio, this PC). Log clean apart from the known DataStore and 203785492 noise.
+  - Screenshots: docs/screenshots/graphics/*_terrain*, *_step2 (compare with *_after from step 1).

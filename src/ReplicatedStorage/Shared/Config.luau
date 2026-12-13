@@ -285,36 +285,43 @@ local function atmo(color, decay, density, haze) -- Haze/Glare were 1 and 0.2 ev
 end
 Config.Maps = {
 	{Id = "Dustyard", Name = "Dustyard", Desc = "Open desert arena. Fight for the central tower.",
+		PostEffects = {ColorCorrectionEffect = {TintColor = C(255, 244, 228), Saturation = 0.2}}, -- item 14 step 2: warm desert tint
 		Ambient = "rbxassetid://9125742262", -- background loop: airy wind
 		-- old: Brightness 3, Ambient 140,130,115, OutdoorAmbient 170,160,140
 		Lighting = {ClockTime = 14, Brightness = 2.8, ExposureCompensation = 0, Ambient = C(95, 88, 78), OutdoorAmbient = C(125, 118, 103), FogEnd = 4000, Atmosphere = atmo(C(230, 205, 160), C(200, 160, 110))}},
 	{Id = "NeonComplex", Name = "Neon Complex", Desc = "Neon-lit arena with balconies and tight cover.",
+		PostEffects = {BloomEffect = {Intensity = 0.5, Threshold = 1.1}, ColorCorrectionEffect = {Saturation = 0.25}}, -- item 14 step 2: more neon glow
 		Ambient = "rbxassetid://9112777364", -- background loop: electrical rumble
 		-- darker on purpose so the neon carries the scene. Old: Brightness 3.5, Exposure 0.5, Ambient 170,165,215, OutdoorAmbient 185,180,230
 		-- prefer it brighter? try Brightness 2.8, Ambient 115,112,145, OutdoorAmbient 130,127,160
 		Lighting = {ClockTime = 15, Brightness = 2.2, ExposureCompensation = 0, Ambient = C(95, 92, 120), OutdoorAmbient = C(110, 107, 137), FogEnd = 4000, Atmosphere = atmo(C(175, 165, 240), C(130, 110, 200), 0.12)}},
 	{Id = "FrostOutpost", Name = "Frost Outpost", Desc = "Snowy container yard with sniper towers.",
+		PostEffects = {ColorCorrectionEffect = {TintColor = C(236, 244, 255), Saturation = 0.1}}, -- item 14 step 2: cool tint, calmer colours
 		Ambient = "rbxassetid://4175285709", -- background loop: blizzard
 		-- snow reflects a lot, so it gets a little less sun. Old: Brightness 3, Ambient 150,170,200, OutdoorAmbient 180,200,230, Density 0.3
 		-- item 14: Brightness 2.6 -> 2.2 and lamps at 0.4 strength so the snow is not blown out under the new lighting
 		LightScale = 0.4, -- multiplies every lamp on this map (1 = as built)
 		Lighting = {ClockTime = 11, Brightness = 2.2, ExposureCompensation = 0, Ambient = C(100, 113, 133), OutdoorAmbient = C(125, 139, 160), FogEnd = 4000, Atmosphere = atmo(C(220, 235, 250), C(180, 200, 230), 0.25)}},
 	{Id = "JungleTemple", Name = "Jungle Temple", Desc = "Overgrown ruins around a stepped temple.",
+		PostEffects = {ColorCorrectionEffect = {TintColor = C(245, 255, 240), Saturation = 0.28}}, -- item 14 step 2: lush green tint
 		Ambient = "rbxassetid://9113048424", -- background loop: jungle by day
 		-- old: Brightness 3, Ambient 120,150,110, OutdoorAmbient 150,180,130, Density 0.3
 		Lighting = {ClockTime = 15, Brightness = 2.6, ExposureCompensation = 0, Ambient = C(80, 100, 73), OutdoorAmbient = C(105, 126, 91), FogEnd = 4000, Atmosphere = atmo(C(180, 220, 170), C(120, 170, 110), 0.27)}},
 	{Id = "Skyline", Name = "Skyline", Desc = "Rooftop fights. Mind the gap and don't fall.",
+		PostEffects = {BloomEffect = {Intensity = 0.45, Threshold = 1.15}, ColorCorrectionEffect = {TintColor = C(255, 247, 238)}}, -- item 14 step 2: neon glow back, slightly warm
 		Ambient = "rbxassetid://9112758500", -- background loop: city afternoon
 		-- old: Brightness 3, Ambient 150,125,120, OutdoorAmbient 200,155,125
 		-- item 14 (shadows on): early-afternoon sun so the roofs are not in skyscraper shadow (16.3 still was). Old: ClockTime 17, Ambient 100,83,80, OutdoorAmbient 140,108,88
 		Lighting = {ClockTime = 14, Brightness = 2.6, ExposureCompensation = 0, Ambient = C(112, 94, 90), OutdoorAmbient = C(155, 122, 100), FogEnd = 4000, Atmosphere = atmo(C(255, 190, 145), C(220, 130, 90), 0.2)}},
 	{Id = "Foundry", Name = "Foundry", Desc = "Molten lava river, bridges and catwalks.",
+		PostEffects = {BloomEffect = {Intensity = 0.4, Threshold = 1.15}, ColorCorrectionEffect = {TintColor = C(255, 238, 222)}}, -- item 14 step 2: hot tint, lava glows more
 		Ambient = "rbxassetid://9112822943", -- background loop: lava rumble
 		-- darker on purpose so the lava glows. Old: Brightness 3, Exposure 0.3, Ambient 155,125,110, OutdoorAmbient 180,140,115
 		-- prefer it brighter? try Brightness 2.6, Ambient 105,85,75, OutdoorAmbient 125,98,80
 		-- item 14 (shadows on): shorter shadows and a little more fill light. Old: ClockTime 17, Ambient 85,68,60, OutdoorAmbient 100,78,64
 		Lighting = {ClockTime = 15.5, Brightness = 2.0, ExposureCompensation = 0, Ambient = C(105, 84, 74), OutdoorAmbient = C(135, 106, 87), FogEnd = 4000, Atmosphere = atmo(C(220, 140, 95), C(160, 80, 50), 0.2)}},
 	{Id = "Backrooms", Name = "The Backrooms", Desc = "Endless yellow rooms and humming lights. All indoors.",
+		PostEffects = {BloomEffect = {Intensity = 0.35, Threshold = 1.2}, ColorCorrectionEffect = {TintColor = C(255, 249, 228), Saturation = 0.05}}, -- item 14 step 2: fluorescent glow, faded colours
 		Ambient = "rbxassetid://9112825337", -- background loop: machine room hum (picked earlier for the indoor map)
 		-- indoors under a ceiling, so the sun barely matters: Ambient does most of the lighting (warm yellow), and a
 		-- thicker Atmosphere gives the damp, hazy look down long rooms. Darker, creepier: Ambient 130,118,82. Less haze: lower Density.
@@ -337,12 +344,17 @@ Config.ObbyStepHeight = 2        -- lobby obby: how much higher each pad is than
 Config.LightingQuality = {
 	GlobalShadows = true, -- sun shadows from buildings, trees and props (old false: no shadows anywhere)
 }
+-- Terrain (fix-list item 14 step 4): Dustyard, Frost Outpost and Jungle Temple now stand on Roblox terrain (sand,
+-- snow, grass) with low banks along the walls, instead of one flat floor part. Terrain is cleared when the map ends.
+Config.TerrainGrassBlades = true -- animated grass blades on terrain grass (only Jungle Temple has grass); false = flat grass
 
 -- Screen effects used in lobby and matches (were hard-coded in MatchService) ----------
 -- Bloom makes bright things glow. Threshold = how bright something must be to glow (old 1.1); Intensity old 0.35.
+-- Each map can override any of these with its own PostEffects table in Config.Maps (only the values it lists change).
+-- TintColor tints the whole screen (white = no tint). Back in the lobby everything returns to the values below.
 Config.PostEffects = {
 	BloomEffect = {Intensity = 0.25, Size = 24, Threshold = 1.3},
-	ColorCorrectionEffect = {Saturation = 0.18, Contrast = 0.1, Brightness = 0}, -- old Contrast 0.08, Brightness 0.02
+	ColorCorrectionEffect = {Saturation = 0.18, Contrast = 0.1, Brightness = 0, TintColor = C(255, 255, 255)}, -- old Contrast 0.08, Brightness 0.02
 	SunRaysEffect = {Intensity = 0.08, Spread = 0.6},
 }
 

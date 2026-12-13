@@ -27,7 +27,12 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		for k, v in props do e[k] = v end
 		e.Parent = Lighting
 	end
-	for cls, props in Config.PostEffects do fx(cls, props) end
+	-- screen effects: the shared values, then the map's own overrides (nil in the lobby)
+	local function applyEffects(overrides)
+		for cls, props in Config.PostEffects do fx(cls, props) end
+		for cls, props in overrides or {} do fx(cls, props) end
+	end
+	applyEffects(nil)
 	for k, v in Config.LightingQuality do
 		local ok, err = pcall(function() Lighting[k] = v end)
 		if not ok then warn("[Lighting] could not set " .. k .. ": " .. tostring(err)) end
@@ -155,6 +160,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		setState("Loading", 2)
 		currentMap, mapSpawns, mapOrigin, deathY = MapBuilder.Build(mapId)
 		applyLighting(mapCfg.Lighting)
+		applyEffects(mapCfg.PostEffects)
 		RS:SetAttribute("MapName", mapCfg.Name)
 		matchOver = false
 		for _, pl in Players:GetPlayers() do
@@ -206,6 +212,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		if currentMap then currentMap:Destroy() end
 		currentMap, mapSpawns, mapOrigin = nil, nil, nil
 		applyLighting(Config.LobbyLighting)
+		applyEffects(nil)
 		for _, pl in Players:GetPlayers() do
 			task.spawn(spawnPlayer, pl, false)
 			task.spawn(DataService.Save, pl)
