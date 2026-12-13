@@ -224,7 +224,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		RS:SetAttribute("MapName", mapCfg.Name)
 		matchOver = false
 		local roundTime = ModeService.Start(modeId)
-		ModeService.MatchReady(mapSpawns, mapOrigin, deathY)
+		ModeService.MatchReady(mapSpawns, mapOrigin, deathY, mapId)
 		for _, pl in Players:GetPlayers() do
 			local ls = pl:FindFirstChild("leaderstats")
 			if ls then ls.Kills.Value = 0; ls.Deaths.Value = 0 end

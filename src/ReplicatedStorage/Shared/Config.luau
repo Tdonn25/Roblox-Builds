@@ -393,6 +393,9 @@ Config.ModeVoteCount = 0        -- how many modes are offered in each vote (0 = 
 Config.FriendlyFire = false     -- team modes: can bullets and grenades hurt teammates?
 Config.TeamNames = {"Red", "Blue"}
 Config.TeamColors = {Red = C(220, 70, 70), Blue = C(70, 130, 230)}
+-- Optional objective spot per map (offset from the map's origin, like MapBuilder positions) for the capture point,
+-- golden gun and flag. Maps not listed use the spawn point nearest the middle. Example: Dustyard = V(0, 3, 0),
+Config.ObjectiveSpots = {}
 Config.Modes = {
 	{Id = "FFA", Name = "Free for All", Desc = "Everyone for themselves. First to the kill limit wins.",
 		Teams = false, MinPlayers = 1}, -- uses Config.ScoreLimit and Config.RoundTime
@@ -426,6 +429,15 @@ Config.Modes = {
 			HoldToWin = 60,         -- seconds of holding to win (owner OK); if time runs out, the longest hold wins
 			PickupDelay = 5,        -- seconds after the match starts before the flag appears
 			DropDelay = 1.5,        -- seconds a dropped flag waits before it can be picked up again
+		}},
+	{Id = "CP", Name = "Capture Point", Desc = "Red vs Blue. Stand in the circle with no enemies in it to score. First to 100 wins.",
+		Teams = true, MinPlayers = 2, RoundTime = 480,
+		ScoreLimit = 100,           -- points to win (suggestion, owner to confirm); kills do not score in this mode
+		Point = {
+			Radius = 14,            -- size of the circle (studs)
+			Height = 8,             -- how far above/below the circle still counts (studs)
+			PointsPerSecond = 1,    -- points per second while only your team is inside
+			NeutralColor = C(230, 230, 230), ContestedColor = C(255, 170, 40), -- circle colour when empty / both teams inside
 		}},
 }
 

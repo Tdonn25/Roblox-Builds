@@ -730,6 +730,8 @@ function UI.Init(ctx)
 				local parts = {}
 				for _, name in Config.TeamNames do table.insert(parts, string.upper(name) .. " " .. (sc[name] or 0)) end
 				sub = modeName .. "  -  " .. table.concat(parts, " : ") .. "  -  FIRST TO " .. limit .. "  -  YOU ARE " .. string.upper(myTeam)
+				local ps = RS:GetAttribute("PointState") -- Capture Point: who holds the circle
+				if ps then sub ..= "  -  POINT: " .. string.upper(ps) end
 			elseif player:GetAttribute("Lives") ~= nil then -- Last Stand: lives instead of a kill target
 				local lives, left = player:GetAttribute("Lives"), RS:GetAttribute("PlayersLeft") or 0
 				sub = modeName .. "  -  " .. (lives > 0 and ("LIVES: " .. lives) or "YOU'RE OUT") .. "  -  PLAYERS LEFT: " .. left

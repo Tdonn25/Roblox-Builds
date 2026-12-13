@@ -92,6 +92,7 @@ function ModeService.Stop()
 	RS:SetAttribute("ModeId", nil)
 	RS:SetAttribute("PlayersLeft", nil)
 	ModeService.ClearCarry()
+	ModeService.ClearPoint()
 	RS:SetAttribute("TeamScores", nil)
 end
 
@@ -120,6 +121,7 @@ function ModeService.OnKill(killer, personalKills)
 	if mode and mode.Teams then
 		local t = killer:GetAttribute("Team")
 		if not t or scores[t] == nil then return false end
+		if mode.Point then return false end -- Capture Point scores by holding the point, not by kills
 		scores[t] += 1
 		publish()
 		return scores[t] >= scoreLimit
@@ -135,11 +137,11 @@ function ModeService.Results(rows)
 	if mode and mode.Teams then
 		local best, bestN, tie = nil, -1, false
 		for _, name in Config.TeamNames do
-			local n = scores[name] or 0
+			local n = math.floor(scores[name] or 0)
 			if n > bestN then best, bestN, tie = name, n, false elseif n == bestN then tie = true end
 		end
 		local parts = {}
-		for _, name in Config.TeamNames do table.insert(parts, name .. " " .. (scores[name] or 0)) end
+		for _, name in Config.TeamNames do table.insert(parts, name .. " " .. math.floor(scores[name] or 0)) end
 		local winners = {}
 		for _, r in rows do
 			local pl = Players:GetPlayerByUserId(r.UserId)
@@ -198,6 +200,7 @@ end
 -- checked every half second by the match loop; true ends the match
 function ModeService.Tick()
 	if ModeService.CarryTick() then return true end
+	if ModeService.PointTick() then return true end
 	if not (mode and mode.Lives) then return false end
 	local n = #alive()
 	RS:SetAttribute("PlayersLeft", n)
@@ -289,14 +292,19 @@ local function placePickup(pos, delay)
 end
 
 -- called by MatchService once the map is built
-function ModeService.MatchReady(spawns, mapOrigin, deathY)
-	if not (mode and mode.Carry) then return end
-	-- the spawn point nearest the map's middle: always somewhere a player can reach
-	local best
-	for _, s in spawns do
-		if not best or (s - mapOrigin).Magnitude < (best - mapOrigin).Magnitude then best = s end
+function ModeService.MatchReady(spawns, mapOrigin, deathY, mapId)
+	if not (mode and (mode.Carry or mode.Point)) then return end
+	-- objective spot: the map's own one if it has one (Config.ObjectiveSpots), else the spawn point nearest the
+	-- map's middle, which is always somewhere a player can reach
+	local spot = Config.ObjectiveSpots and Config.ObjectiveSpots[mapId]
+	local best = spot and (mapOrigin + spot)
+	if not best then
+		for _, s in spawns do
+			if not best or (s - mapOrigin).Magnitude < (best - mapOrigin).Magnitude then best = s end
+		end
 	end
 	centre, killY = best - Vector3.new(0, 3, 0), deathY
+	if mode.Point then ModeService.PlacePoint(centre) return end
 	local delay = mode.Carry.PickupDelay
 	task.delay(delay, function()
 		if mode and mode.Carry and not pickup and not holder then placePickup(centre, 0) end
@@ -335,6 +343,75 @@ end
 function ModeService.ClearCarry()
 	setHolder(nil)
 	if pickup then pickup:Destroy(); pickup = nil end
+end
+
+-- Capture Point -------------------------------------------------------------------
+-- One circle. While only one team has living players inside it, that team scores (Config.Modes CP .Point).
+local point, pointTick = nil, os.clock()
+
+function ModeService.PlacePoint(pos)
+	ModeService.ClearPoint()
+	local cfg = mode.Point
+	local zone = Instance.new("Part")
+	zone.Name = "CapturePoint"
+	zone.Shape = Enum.PartType.Cylinder
+	zone.Size = Vector3.new(0.3, cfg.Radius * 2, cfg.Radius * 2)
+	zone.CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	zone.Anchored = true; zone.CanCollide = false; zone.CanTouch = false; zone.CanQuery = false
+	zone.Material = Enum.Material.Neon; zone.Transparency = 0.55
+	zone.Color = cfg.NeutralColor
+	local light = Instance.new("PointLight")
+	light.Range = cfg.Radius * 1.5; light.Brightness = 1; light.Color = zone.Color; light.Parent = zone
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(170, 30); bb.StudsOffset = Vector3.new(0, 8, 0); bb.AlwaysOnTop = true; bb.Parent = zone
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Text = "CAPTURE POINT"
+	t.Font = Enum.Font.GothamBlack; t.TextScaled = true; t.TextColor3 = Color3.new(1, 1, 1); t.TextStrokeTransparency = 0.3
+	t.Parent = bb
+	zone.Parent = workspace:FindFirstChild("ActiveMap") or workspace
+	point = zone
+	pointTick = os.clock()
+	RS:SetAttribute("PointState", "empty")
+end
+
+function ModeService.ClearPoint()
+	if point then point:Destroy(); point = nil end
+	RS:SetAttribute("PointState", nil)
+end
+
+-- every half second from the match loop; true when a team reaches the target
+function ModeService.PointTick()
+	local now = os.clock()
+	local dt = math.min(now - pointTick, 1)
+	pointTick = now
+	if not (mode and mode.Point and point) then return false end
+	local cfg = mode.Point
+	local c = point.Position
+	local inside = {}
+	for _, pl in Players:GetPlayers() do
+		local char = pl.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local t = pl:GetAttribute("Team")
+		if root and hum and hum.Health > 0 and t and pl:GetAttribute("InMatch") then
+			local d = root.Position - c
+			if Vector3.new(d.X, 0, d.Z).Magnitude <= cfg.Radius and math.abs(d.Y) <= cfg.Height then inside[t] = true end
+		end
+	end
+	local holderTeam, n = nil, 0
+	for t in inside do holderTeam = t; n += 1 end
+	local state = n == 0 and "empty" or n > 1 and "contested" or holderTeam
+	RS:SetAttribute("PointState", state)
+	local col = n == 1 and Config.TeamColors[holderTeam] or n > 1 and cfg.ContestedColor or cfg.NeutralColor
+	point.Color = col
+	point.PointLight.Color = col
+	if n ~= 1 or scores[holderTeam] == nil then return false end
+	scores[holderTeam] += cfg.PointsPerSecond * dt
+	-- show whole points only
+	local shown = {}
+	for k, v in scores do shown[k] = math.floor(v) end
+	RS:SetAttribute("TeamScores", HttpService:JSONEncode(shown))
+	return scores[holderTeam] >= scoreLimit
 end
 
 return ModeService
