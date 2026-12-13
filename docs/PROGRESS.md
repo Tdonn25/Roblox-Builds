@@ -359,4 +359,4 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   building: lighting technology (check what is active), shadows, richer materials / MaterialVariants, decals and
   textures, terrain instead of flat parts, atmosphere and post-processing. Keep the approved brightness; watch part
   counts and frame rate.
-- Not yet in the CLAUDE.md fix list: waiting for the owner to confirm it there.
+- Added to the CLAUDE.md fix list as item 14 (owner confirmed 2026-12-13).
