@@ -546,6 +546,7 @@ function UI.Init(ctx)
 	local voteCards, myVote, builtFor, voteHidden = {}, nil, nil, false
 	-- mode vote row under the map cards (fix-list item 22)
 	local modeBtns, myModeVote, modesBuiltFor = {}, nil, nil
+	local modeW = 228
 	local modeById = {}
 	for _, m in Config.Modes do modeById[m.Id] = m end
 	local modeRowY = 356 -- moved under the last row of map cards by buildVote
@@ -557,10 +558,12 @@ function UI.Init(ctx)
 		myModeVote = nil
 		local ok, opts = pcall(HttpService.JSONDecode, HttpService, optsJson)
 		if not ok then return end
+		modeW = math.min(228, math.floor(678 / math.max(1, #opts))) -- every mode fits on one row
 		for i, id in opts do
 			local m = modeById[id]
 			if m then
-				local b = Button(voteFrame, m.Name, UDim2.fromOffset(220, 40), UDim2.fromOffset(88 + (i - 1) * 228, modeRowY), function() myModeVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
+				local b = Button(voteFrame, m.Name, UDim2.fromOffset(modeW - 6, 40), UDim2.fromOffset(88 + (i - 1) * modeW, modeRowY), function() myModeVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
+				b.TextWrapped = true -- narrow buttons when there are many modes
 				b:SetAttribute("ModeId", id)
 				table.insert(modeBtns, b)
 			end
@@ -594,7 +597,7 @@ function UI.Init(ctx)
 		modeRowY = 52 + rows * (cardH + 12) -- mode vote row (item 22) sits under the cards
 		voteFrame.Size = UDim2.fromOffset(780, modeRowY + 52)
 		modeLabel.Position = UDim2.fromOffset(18, modeRowY)
-		for i, b in modeBtns do b.Position = UDim2.fromOffset(88 + (i - 1) * 228, modeRowY) end
+		for i, b in modeBtns do b.Position = UDim2.fromOffset(88 + (i - 1) * modeW, modeRowY) end
 		for i, id in opts do
 			local m = mapById[id]
 			local col, row = (i - 1) % 3, math.floor((i - 1) / 3)

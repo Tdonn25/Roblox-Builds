@@ -389,7 +389,7 @@ Config.PostEffects = {
 
 -- Game modes (fix-list item 22) ----------------------------------------------
 -- Players vote a mode next to the map. Modes needing more players than are in the server are not offered.
-Config.ModeVoteCount = 3        -- how many modes are offered in each vote
+Config.ModeVoteCount = 0        -- how many modes are offered in each vote (0 = every mode; owner asked for all)
 Config.FriendlyFire = false     -- team modes: can bullets and grenades hurt teammates?
 Config.TeamNames = {"Red", "Blue"}
 Config.TeamColors = {Red = C(220, 70, 70), Blue = C(70, 130, 230)}

@@ -26,12 +26,14 @@ function ModeService.Get(id)
 	return nil
 end
 
--- the modes offered in a vote: only those with enough players, shuffled, up to Config.ModeVoteCount
+-- the modes offered in a vote: only those with enough players. ModeVoteCount 0 = all of them in Config order,
+-- otherwise a random pick of that many
 function ModeService.Offer(playerCount)
 	local pool = {}
 	for _, m in Config.Modes do
 		if playerCount >= (m.MinPlayers or 1) then table.insert(pool, m.Id) end
 	end
+	if (Config.ModeVoteCount or 0) <= 0 or Config.ModeVoteCount >= #pool then return pool end
 	for i = #pool, 2, -1 do local j = math.random(i); pool[i], pool[j] = pool[j], pool[i] end
 	return {table.unpack(pool, 1, math.min(Config.ModeVoteCount, #pool))}
 end
