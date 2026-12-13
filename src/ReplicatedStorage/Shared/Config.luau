@@ -85,10 +85,10 @@ Config.SoundLevels = {
 	Explosion = 2.25,               -- grenade blast (was 1.5; owner wanted it louder)
 	Ambient_Lobby = 7.4, Ambient_Dustyard = 1.2, Ambient_NeonComplex = 0.6, Ambient_FrostOutpost = 0.47,
 	Ambient_JungleTemple = 12, Ambient_Skyline = 2.5, Ambient_Foundry = 0.28,
-	-- Ambient_Indoor = 14 when the indoor map exists
+	Ambient_Backrooms = 14,          -- the hum file is quiet
 }
 Config.LobbyAmbient = "rbxassetid://9112787259"  -- shopping mall, families in the distance (each map's is in Config.Maps)
--- picked for the all-indoor map (fix-list item 4, not built yet): "rbxassetid://9112825337" (machine room hum)
+Config.BackroomsOpenness = 0.3 -- Backrooms map: share of maze walls knocked through (0 = maze with dead ends, 1 = no walls)
 
 -- Recoil (camera kick per shot; each gun's Recoil stat multiplies these) ----------
 -- With these values a full AR mag from the hip climbs about 5 degrees, then the view settles back.
@@ -310,6 +310,11 @@ Config.Maps = {
 		-- darker on purpose so the lava glows. Old: Brightness 3, Exposure 0.3, Ambient 155,125,110, OutdoorAmbient 180,140,115
 		-- prefer it brighter? try Brightness 2.6, Ambient 105,85,75, OutdoorAmbient 125,98,80
 		Lighting = {ClockTime = 17, Brightness = 2.0, ExposureCompensation = 0, Ambient = C(85, 68, 60), OutdoorAmbient = C(100, 78, 64), FogEnd = 4000, Atmosphere = atmo(C(220, 140, 95), C(160, 80, 50), 0.2)}},
+	{Id = "Backrooms", Name = "The Backrooms", Desc = "Endless yellow rooms and humming lights. All indoors.",
+		Ambient = "rbxassetid://9112825337", -- background loop: machine room hum (picked earlier for the indoor map)
+		-- indoors under a ceiling, so the sun barely matters: Ambient does most of the lighting (warm yellow), and a
+		-- thicker Atmosphere gives the damp, hazy look down long rooms. Darker, creepier: Ambient 130,118,82. Less haze: lower Density.
+		Lighting = {ClockTime = 14, Brightness = 1, ExposureCompensation = 0, Ambient = C(150, 136, 94), OutdoorAmbient = C(150, 136, 94), FogEnd = 4000, Atmosphere = atmo(C(240, 225, 170), C(200, 180, 120), 0.3, 0.4)}},
 }
 -- lobby stays cheerful, just less washed out. Old: Brightness 3.5, Exposure 0.5, Ambient 165,165,210, OutdoorAmbient 185,185,230
 Config.LobbyLighting = {ClockTime = 15, Brightness = 2.8, ExposureCompensation = 0.2, Ambient = C(110, 110, 140), OutdoorAmbient = C(130, 130, 162), FogEnd = 4000, Atmosphere = atmo(C(190, 185, 240), C(140, 130, 220), 0.12)}

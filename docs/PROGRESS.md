@@ -87,7 +87,7 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
    Committed with the real ids once the son approved them (2026-12-12).
    The uncommitted files are Config, Audio, Weapons, UI, WeaponService, docs/SOUNDS.md and this file.
 4. Map size: all six maps rebuilt. Dustyard, Neon Complex, Frost Outpost, Jungle Temple approved; Skyline and Foundry
-   built 2026-12-13 (test24), waiting for the son. Still to do: the new all-indoor map. Direction 2026-12-12: "slightly larger", more detail, indoor areas, plus one new
+   built 2026-12-13 (test24), waiting for the son. New all-indoor map "The Backrooms" built 2026-12-13 (test25), waiting for the son. Direction 2026-12-12: "slightly larger", more detail, indoor areas, plus one new
    all-indoor map (see CLAUDE.md "Added 2026-12-12").
 5. Gun models: **BUILT 2026-12-13, waiting for the son's verdict in the combined test build.** Route A (procedural).
    Shapes moved to Shared/GunModels.luau: cylinders, wedges, balls and rotated parts (25-50 parts per gun, was 3-6).
@@ -259,6 +259,27 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
 - Seen in shots, not new: the lobby platform (600 up, 3000 studs away) is a small white shape on the horizon when
   you look north from a map. Same on every map; could be hidden by moving the lobby further away or with fog.
 
+### 4. New all-indoor map "The Backrooms": BUILT 2026-12-13, waiting for the son's verdict
+- Owner's direction: "make it look like 'the backrooms'". An original take on that liminal-office look: mustard
+  carpet, yellow wallpaper, a low 12-stud tiled ceiling with fluorescent panels, and an endless maze of rooms.
+- 252 x 252 studs on a 14 x 14 grid of 18-stud cells. A seeded maze generator (same layout every round) carves the
+  walls, then knocks extra holes so routes loop instead of dead-ending: Config.BackroomsOpenness (0.3; higher = more
+  open). Half the openings are doorways, half fully open. Rooms in the maze: a central pillar hall, an
+  abandoned office (desks, chairs, a computer, filing cabinets, a water cooler), a storage room with cardboard boxes on
+  pallets, a flooded room (ankle-deep murky water; bullets pass through it), a cubicle farm with mostly dead lights,
+  and a green exit sign on one wall. Damp stains on the carpet. About 4% of the lights flicker.
+- Lighting (Config.Maps Backrooms): warm Ambient 150,136,94 does most of the work under the ceiling, plus a thicker
+  hazy Atmosphere. First try was Ambient 120 -> 130, too olive in unlit corners; the comment gives the darker option.
+  Ambience: the machine-room hum already picked for this map (SoundLevels.Ambient_Backrooms 14).
+- The vote-card mini view skips the ceiling (new NoPreview part attribute, checked in BuildPreview), so the card
+  shows the maze from above.
+- Counts: about 920 parts, 23 PointLights, 25 spawns (0 blocked), build 7-12 ms. A flood-fill check found all
+  196 cells reachable; walked a diagonal route corner to corner in play (16 s at walking speed). Log clean.
+- Fixed after the first look: desks looked like wooden crates (now laminate tops on side panels), cubicle walls were
+  dark grey (now beige fabric), the flood water was glassy blue and mirrored the sky (now murky, not Glass), and the
+  carpet stains looked like rugs (now darker round blotches).
+- Screenshots: docs/screenshots/backrooms.
+
 ### Owner feedback from playing test11 (relayed via a side chat, 2026-12-12): now fix-list items 11-13 in CLAUDE.md
 1. Coins: 50 per kill (now Config.KillCoins = 20, plus HeadshotBonus, doubled for VIP, in MatchService) and an
    on-screen coin total during matches. Uses the existing Coins field, so the saved-data shape is unchanged.
@@ -353,6 +374,7 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   the left hand (one frame of travel), count 2 -> 1. No errors on server or either client. Waiting for the son.
 - Built builds/ArenaStrike-test23.rbxlx (2026-12-13): test22 plus the slimmer AR sights, louder explosion and left-arm grenade throw.
 - Built builds/ArenaStrike-test24.rbxlx (2026-12-13): test23 plus the rebuilt Skyline and Foundry.
+- Built builds/ArenaStrike-test25.rbxlx (2026-12-13): test24 plus the new all-indoor map, The Backrooms.
 
 ### Later: graphics quality pass (owner request relayed by a side chat, 2026-12-13), not started
 - After all map rebuilds (including the indoor map): raise the graphics quality of every map. Suggest options before

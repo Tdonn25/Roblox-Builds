@@ -1153,6 +1153,195 @@ builders.Foundry = function(o, folder)
 	return k.Spawns
 end
 
+---------------------------------------------------------------------------------------
+-- The all-indoor map: endless-looking yellow rooms under a low ceiling of buzzing light panels, 252 x 252.
+-- A 14 x 14 grid of 18-stud cells. A maze is carved first (so every cell is reachable), then extra walls are opened
+-- so routes loop, then five rooms are cleared: pillar hall in the middle, office (north-west), storage (north-east),
+-- flooded rooms (south-west) and a cubicle farm with half the lights out (south-east). Same seed, same map every round.
+builders.Backrooms = function(o, folder)
+	local k = kit(o, folder)
+	local N, CELL, H = 14, 18, 12 -- cells per side, cell size, ceiling height
+	local S = N * CELL
+	local carpet, paper, paper2, ceil = C(176, 152, 90), C(214, 198, 128), C(206, 190, 118), C(222, 214, 180)
+	local panelOn, panelOff = C(255, 250, 225), C(190, 186, 170)
+	local rng = Random.new(77)
+	k.arena(S, H, carpet, M.Carpet, paper, M.Plaster)
+	local function hide(p) p:SetAttribute("NoPreview", true); return p end -- keeps the vote card's mini view open-topped
+	hide(part(folder, V(S + 4, 1, S + 4), CFrame.new(o.X, o.Y + H + 0.5, o.Z), ceil, M.Plaster))
+	for n = -S / 2 + 6, S / 2 - 6, 6 do -- ceiling tile grid
+		hide(k.box(n, 0, 0.15, 0.1, S, C(170, 162, 130), M.SmoothPlastic, 0, H - 0.1)).CanCollide = false
+		hide(k.box(0, n, S, 0.1, 0.15, C(170, 162, 130), M.SmoothPlastic, 0, H - 0.1)).CanCollide = false
+	end
+
+	local function cx(i) return (i - (N - 1) / 2) * CELL end
+	-- rooms in cell coordinates {i0, i1, j0, j1}: every wall inside one is removed
+	local rooms = {hall = {5, 8, 5, 8}, office = {1, 3, 1, 3}, storage = {10, 12, 1, 2}, flood = {1, 3, 10, 12}, cubes = {9, 12, 9, 12}}
+	local function roomOf(i, j)
+		for name, r in rooms do if i >= r[1] and i <= r[2] and j >= r[3] and j <= r[4] then return name end end
+		return nil
+	end
+	-- walls: v[i][j] between cell (i,j) and (i+1,j); h[i][j] between (i,j) and (i,j+1). true = wall stays
+	local v, h = {}, {}
+	for i = 0, N - 1 do v[i], h[i] = {}, {} for j = 0, N - 1 do v[i][j], h[i][j] = true, true end end
+	-- maze (depth-first backtracker) so every cell connects
+	local seen, stack = {[0] = true}, {{0, 0}}
+	while #stack > 0 do
+		local c = stack[#stack]
+		local opts = {}
+		for _, d in {{1, 0}, {-1, 0}, {0, 1}, {0, -1}} do
+			local ni, nj = c[1] + d[1], c[2] + d[2]
+			if ni >= 0 and ni < N and nj >= 0 and nj < N and not seen[ni * N + nj] then table.insert(opts, {ni, nj, d}) end
+		end
+		if #opts == 0 then table.remove(stack) else
+			local pick = opts[rng:NextInteger(1, #opts)]
+			local d = pick[3]
+			if d[1] == 1 then v[c[1]][c[2]] = false elseif d[1] == -1 then v[pick[1]][c[2]] = false
+			elseif d[2] == 1 then h[c[1]][c[2]] = false else h[c[1]][pick[2]] = false end
+			seen[pick[1] * N + pick[2]] = true
+			table.insert(stack, {pick[1], pick[2]})
+		end
+	end
+	-- open extra walls so there are loops (an FPS maze with dead ends everywhere plays badly), then clear the rooms
+	for i = 0, N - 1 do
+		for j = 0, N - 1 do
+			if rng:NextNumber() < Config.BackroomsOpenness then v[i][j] = false end
+			if rng:NextNumber() < Config.BackroomsOpenness then h[i][j] = false end
+			local r = roomOf(i, j)
+			if r and roomOf(i + 1, j) == r then v[i][j] = false end
+			if r and roomOf(i, j + 1) == r then h[i][j] = false end
+		end
+	end
+	-- draw the walls. Open edges outside rooms are half doorways (a wall with a door-sized hole), half fully open.
+	local door = {}
+	for i = 0, N - 1 do
+		door[i] = {}
+		for j = 0, N - 1 do
+			for _, e in {{"v", i < N - 1}, {"h", j < N - 1}} do
+				if e[2] then
+					local wall = (e[1] == "v" and v or h)[i][j]
+					local a, b = roomOf(i, j), (e[1] == "v") and roomOf(i + 1, j) or roomOf(i, j + 1)
+					local holes
+					if not wall then
+						holes = false
+						if not (a and a == b) and rng:NextNumber() < 0.5 then holes = {{rng:NextInteger(-3, 3), 6, 0, 8.5}} end
+					end
+					local col = rng:NextNumber() < 0.5 and paper or paper2
+					if holes ~= false then
+						if e[1] == "v" then k.wall(cx(i) + CELL / 2, cx(j), "z", CELL, H, 1, holes, col, M.Plaster)
+						else k.wall(cx(i), cx(j) + CELL / 2, "x", CELL, H, 1, holes, col, M.Plaster) end
+						door[i][j .. e[1]] = true
+					end
+				end
+			end
+		end
+	end
+	-- a post at every inside corner a wall touches (hides the joins), and at every corner of the pillar hall
+	for a = 0, N - 2 do
+		for b = 0, N - 2 do
+			local touched = door[a][b .. "v"] or door[a][(b + 1) .. "v"] or door[a][b .. "h"] or door[a + 1][b .. "h"]
+			local hall = roomOf(a, b) == "hall" and roomOf(a + 1, b + 1) == "hall"
+			if touched or hall then
+				local w = hall and 3 or 1.4
+				k.box(cx(a) + CELL / 2, cx(b) + CELL / 2, w, H, w, hall and ceil or paper, M.Plaster)
+			end
+		end
+	end
+
+	-- light panels: one per cell; a few are dead, most of the cubicle farm is out; some flicker
+	local flicker = {}
+	for i = 0, N - 1 do
+		for j = 0, N - 1 do
+			local dead = rng:NextNumber() < (roomOf(i, j) == "cubes" and 0.6 or 0.08)
+			local p = hide(k.box(cx(i), cx(j), 6, 0.2, 3, dead and panelOff or panelOn, dead and M.SmoothPlastic or M.Neon, 0, H - 0.2))
+			p.CanCollide = false
+			if not dead and i % 3 == 1 and j % 3 == 1 then
+				local l = Instance.new("PointLight"); l.Color = C(255, 238, 190); l.Range = 26; l.Brightness = 1; l.Parent = p
+			elseif not dead and rng:NextNumber() < 0.04 then table.insert(flicker, p) end
+		end
+	end
+	for _, p in flicker do
+		task.spawn(function()
+			local r = Random.new()
+			while p.Parent do
+				task.wait(r:NextNumber(1.5, 6))
+				for _ = 1, r:NextInteger(1, 3) do
+					p.Material = M.SmoothPlastic; p.Color = panelOff
+					task.wait(r:NextNumber(0.04, 0.15))
+					p.Material = M.Neon; p.Color = panelOn
+					task.wait(r:NextNumber(0.04, 0.2))
+				end
+			end
+		end)
+	end
+
+	-- damp stains on the carpet
+	for _ = 1, 30 do
+		local x, z = rng:NextNumber(-S / 2 + 6, S / 2 - 6), rng:NextNumber(-S / 2 + 6, S / 2 - 6)
+		for _ = 1, 2 do -- two overlapping discs make a blotch
+			local st = k.cyl(x + rng:NextNumber(-2, 2), z + rng:NextNumber(-2, 2), 0.04, rng:NextNumber(3, 7), C(120, 98, 52), M.Carpet)
+			st.CanCollide = false; st.CanQuery = false; st.Transparency = 0.35
+		end
+	end
+
+	-- pillar hall: one lone chair in the middle
+	k.box(-9, 9, 2, 0.4, 2, C(120, 110, 90), M.Fabric, 0.4, 1.6)
+	k.box(-8.3, 8.3, 0.3, 2, 2, C(120, 110, 90), M.Fabric, 0.4, 2)
+	for _, d in {{-0.8, -0.8}, {0.8, -0.8}, {-0.8, 0.8}, {0.8, 0.8}} do k.box(-9 + d[1], 9 + d[2], 0.2, 1.6, 0.2, C(60, 60, 64), M.Metal) end
+
+	-- office (north-west): desks, a computer, filing cabinets, a water cooler
+	local function desk(x, z) -- laminate top on two side panels
+		k.box(x, z, 6, 0.3, 3, C(205, 196, 168), M.SmoothPlastic, 0, 2.7)
+		for _, s in {-2.85, 2.85} do k.box(x + s, z, 0.3, 2.7, 3, C(150, 142, 120), M.SmoothPlastic) end
+	end
+	local ox, oz = cx(2), cx(2)
+	for _, d in {{-14, -12}, {0, -12}, {14, -12}, {-14, 8}, {14, 8}} do
+		desk(ox + d[1], oz + d[2])
+		k.box(ox + d[1], oz + d[2] + 2.6, 1.8, 1.6, 1.8, C(60, 60, 70), M.Fabric)
+	end
+	k.box(ox, oz - 12, 2.4, 2, 2, C(205, 200, 180), M.SmoothPlastic, 0, 3)
+	k.box(ox, oz - 10.95, 1.8, 1.4, 0.1, C(80, 140, 120), M.Neon, 0, 3.3)
+	for _, z in {-4, 0, 4} do k.box(ox - 24, oz + z, 2.5, 5, 3, C(150, 154, 160), M.Metal) end
+	k.box(ox + 24, oz - 4, 2, 4, 2, C(220, 222, 226), M.SmoothPlastic)
+	k.cyl(ox + 24, oz - 4, 2, 1.8, C(150, 200, 230), M.Glass, 4).Transparency = 0.3
+
+	-- storage (north-east): stacks of cardboard boxes on pallets
+	local sx, sz = cx(11), (cx(1) + cx(2)) / 2
+	for _, b in {{-14, -8}, {-4, -10}, {8, -6}, {16, 6}, {-12, 8}, {2, 10}} do
+		k.box(sx + b[1], sz + b[2], 5, 0.5, 5, C(150, 112, 70), M.WoodPlanks)
+		local n = rng:NextInteger(1, 3)
+		for y = 0, n - 1 do k.box(sx + b[1], sz + b[2], 4.4 - y * 0.4, 2.4, 4.4 - y * 0.4, C(180, 140, 90), M.Cardboard, rng:NextNumber(-0.2, 0.2), 0.5 + y * 2.4) end
+	end
+
+	-- flooded rooms (south-west): ankle-deep murky water over darker carpet
+	local fx, fz = cx(2), cx(11)
+	k.box(fx, fz, 3 * CELL, 0.05, 3 * CELL, C(120, 104, 64), M.Carpet).CanCollide = false
+	local water = k.box(fx, fz, 3 * CELL, 0.5, 3 * CELL, C(118, 122, 92), M.SmoothPlastic) -- not Glass: Glass mirrors the outdoor sky
+	water.Transparency = 0.4; water.CanCollide = false; water.CanQuery = false -- bullets pass through
+
+	-- cubicle farm (south-east): half-height partitions in rows
+	local ux, uz = (cx(9) + cx(12)) / 2, (cx(9) + cx(12)) / 2
+	for row = -1, 1 do
+		for col = -1, 1 do
+			local x, z = ux + col * 20, uz + row * 20
+			k.box(x, z - 4, 10, 5, 0.6, C(190, 180, 150), M.Fabric)
+			k.box(x - 5, z, 0.6, 5, 8, C(190, 180, 150), M.Fabric)
+			desk(x + 1, z - 2.2)
+		end
+	end
+
+	-- an exit sign over a door that leads nowhere in particular
+	k.box(cx(13) + CELL / 2 - 0.6, cx(6), 0.3, 1, 3, C(40, 200, 90), M.Neon, 0, H - 2)
+
+	-- 26 spawns: cell centres spread across the maze, plus a few in the rooms
+	for i = 0, N - 1 do
+		for j = 0, N - 1 do
+			if (i * 5 + j * 3) % 7 == 0 and not roomOf(i, j) then k.spawn(cx(i), cx(j)) end
+		end
+	end
+	for _, p in {{cx(5) + 4, cx(5) + 4}, {cx(8) - 4, cx(8) - 4}, {ox + 7, oz}, {sx, sz}, {fx, fz}, {ux + 10, uz + 10}} do k.spawn(p[1], p[2]) end
+	return k.Spawns
+end
+
 function MapBuilder.Build(id)
 	local o = Config.MapOrigin
 	local folder = Instance.new("Folder")
@@ -1173,7 +1362,7 @@ function MapBuilder.BuildPreview(id, parent)
 	for _, d in folder:GetDescendants() do
 		if d:IsA("BasePart") then
 			local s = d.Size
-			if d.Transparency < 0.95 and math.max(s.X, s.Y, s.Z) >= Config.VotePreviewMinPartSize then
+			if d.Transparency < 0.95 and math.max(s.X, s.Y, s.Z) >= Config.VotePreviewMinPartSize and not d:GetAttribute("NoPreview") then
 				d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
 				d:ClearAllChildren()
 				d.Parent = model
