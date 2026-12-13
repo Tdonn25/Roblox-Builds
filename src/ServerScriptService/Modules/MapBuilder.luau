@@ -737,67 +737,259 @@ builders.JungleTemple = function(o, folder)
 end
 
 ---------------------------------------------------------------------------------------
+-- Rooftops: 3 x 3 roofs of 72 studs on a 100-stud grid (was 56 on 80, about +25% across). Roofs sit at three heights
+-- (30/36/42) joined by railed ramps. Helipad tower in the middle; garden, construction site, utility roof, office
+-- penthouse, billboard, pool deck, radio mast and warehouse around it. Fall below the rooftops and you're out.
 builders.Skyline = function(o, folder)
 	local k = kit(o, folder)
 	local concrete, dark, steel = C(92, 96, 110), C(40, 44, 56), C(120, 126, 140)
 	local cyan, warm, red = C(0, 230, 255), C(255, 200, 110), C(255, 50, 60)
-	local H = 36
+	local white, wood, leaf = C(230, 230, 226), C(120, 84, 54), C(70, 150, 70)
+	local yellow, orange = C(230, 180, 40), C(230, 110, 40)
+	local G, R = 100, 72 -- grid spacing and roof size
 	local rng = Random.new(5)
-	local slots = {{-18, 6}, {18, -6}, {6, 18}, {-6, -18}}
+	-- heights[i][j]: i is the column (X), j the row (Z). Neighbours always differ by 6, so every bridge is a gentle ramp.
+	local heights = {[-1] = {[-1] = 36, [0] = 30, [1] = 36}, [0] = {[-1] = 42, [0] = 36, [1] = 30}, [1] = {[-1] = 36, [0] = 42, [1] = 36}}
+	local spawns = {}
+	-- a kit whose origin is the middle of roof (i, j), at roof level, so each roof is laid out in its own coordinates
+	local function roof(i, j) return kit(V(o.X + i * G, o.Y + heights[i][j], o.Z + j * G), folder) end
+	local function keep(r) for _, s in r.Spawns do table.insert(spawns, s) end end
+	local function umbrella(r, x, z, cloth)
+		r.box(x, z, 0.4, 7, 0.4, dark, M.Metal)
+		r.cyl(x, z, 0.4, 8, cloth, M.Fabric, 7)
+		r.cyl(x, z, 2.5, 3, white, M.SmoothPlastic)
+	end
+
+	-- the buildings: window bands (top band lit), a cornice, and a parapet with a gap wherever a bridge arrives
 	for i = -1, 1 do
 		for j = -1, 1 do
-			local x, z = i * 80, j * 80
-			k.box(x, z, 56, H, 56, concrete, M.Concrete)
-			for _, sgn in {-1, 1} do
-				for _, off in {-16.5, 16.5} do
-					k.box(x + off, z + sgn * 27.5, 23, 3, 1, dark, M.Concrete, 0, H)
-					k.box(x + sgn * 27.5, z + off, 1, 3, 23, dark, M.Concrete, 0, H)
-				end
-				for y = 6, 30, 8 do
-					k.neon(x, y, z + sgn * 28.2, 46, 1.2, 0.3, rng:NextNumber() > 0.5 and cyan or warm)
-					k.neon(x + sgn * 28.2, y, z, 0.3, 1.2, 46, rng:NextNumber() > 0.5 and cyan or warm)
+			local x, z, h = i * G, j * G, heights[i][j]
+			k.box(x, z, R, h, R, concrete, M.Concrete)
+			k.box(x, z, R + 1.6, 1, R + 1.6, dark, M.Concrete, 0, h - 2.5)
+			for b, y in {h * 0.25, h * 0.5, h * 0.75} do
+				for _, s in {-1, 1} do
+					local lit = b == 3
+					local col = lit and (rng:NextNumber() > 0.5 and cyan or warm) or C(60, 80, 100)
+					local mat = lit and M.Neon or M.Glass
+					k.box(x, z + s * (R / 2 + 0.15), R - 6, 2.4, 0.3, col, mat, 0, y)
+					k.box(x + s * (R / 2 + 0.15), z, 0.3, 2.4, R - 6, col, mat, 0, y)
 				end
 			end
-			if i ~= 0 or j ~= 0 then
-				table.insert(k.Spawns, V(o.X + x + 12, o.Y + H + 3, o.Z + z + 12)); table.insert(k.Spawns, V(o.X + x - 12, o.Y + H + 3, o.Z + z - 12))
-				local a, b = slots[rng:NextInteger(1, 4)], slots[rng:NextInteger(1, 4)]
-				k.box(x + a[1], z + a[2], 7, 3.5, 5, steel, M.Metal, 0, H)
-				k.cyl(x + b[1], z + b[2], 6, 7, C(150, 110, 80), M.Wood, H + 3)
-				k.box(x + b[1], z + b[2], 1, 3, 1, dark, M.Metal, 0, H)
-				k.box(x + b[1] + 3, z + b[2], 1, 3, 1, dark, M.Metal, 0, H)
-				k.box(x - b[1] * 0.2, z + 20, 0.6, 12, 0.6, dark, M.Metal, 0, H)
-				k.lamp(x - b[1] * 0.2, H + 12.5, z + 20, red, 30, 1.5)
-			end
-			k.lamp(x, H + 6, z, C(255, 225, 160), 50, 1.5)
+			local r = roof(i, j)
+			local gap = {{0, 10, 0, 3}}
+			r.wall(0, -R / 2 + 0.5, "x", R, 3, 1, j > -1 and gap or nil, dark, M.Concrete)
+			r.wall(0, R / 2 - 0.5, "x", R, 3, 1, j < 1 and gap or nil, dark, M.Concrete)
+			r.wall(-R / 2 + 0.5, 0, "z", R - 2, 3, 1, i > -1 and gap or nil, dark, M.Concrete)
+			r.wall(R / 2 - 0.5, 0, "z", R - 2, 3, 1, i < 1 and gap or nil, dark, M.Concrete)
 		end
 	end
-	-- center annex with ramps
-	k.box(0, 0, 20, 8, 20, dark, M.Metal, 0, H)
-	k.ramp(0, 24, 8, 14, 8, 0, steel, M.DiamondPlate, H)
-	k.ramp(0, -24, 8, 14, 8, math.pi, steel, M.DiamondPlate, H)
-	for _, p in {{15, 15}, {-15, 15}, {15, -15}, {-15, -15}} do table.insert(k.Spawns, V(o.X + p[1], o.Y + H + 3, o.Z + p[2])) end
-	-- bridges between roofs
-	for i = -1, 1 do
+
+	-- bridges: steel ramps from the lower roof up to the higher one, with glowing rails on both sides
+	local function bridge(x0, z0, run, rise, yaw, low, alongX)
+		k.ramp(x0, z0, 8, run, rise, yaw, steel, M.DiamondPlate, low - 0.5)
+		for _, s in {-4.2, 4.2} do
+			k.ramp(alongX and x0 or x0 + s, alongX and z0 + s or z0, 0.3, run, rise, yaw, cyan, M.Neon, low + 1.5)
+		end
+	end
+	for i = -1, 0 do
 		for j = -1, 1 do
-			if i < 1 then
-				k.box(i * 80 + 40, j * 80, 24, 1, 8, steel, M.DiamondPlate, 0, H - 1)
-				k.neon(i * 80 + 40, H + 0.3, j * 80 - 4, 24, 0.3, 0.3, cyan); k.neon(i * 80 + 40, H + 0.3, j * 80 + 4, 24, 0.3, 0.3, cyan)
-			end
-			if j < 1 then
-				k.box(i * 80, j * 80 + 40, 8, 1, 24, steel, M.DiamondPlate, 0, H - 1)
-				k.neon(i * 80 - 4, H + 0.3, j * 80 + 40, 0.3, 0.3, 24, cyan); k.neon(i * 80 + 4, H + 0.3, j * 80 + 40, 0.3, 0.3, 24, cyan)
-			end
+			local ha, hb = heights[i][j], heights[i + 1][j]
+			local xa, xb = i * G + R / 2, (i + 1) * G - R / 2
+			if ha < hb then bridge(xa, j * G, xb - xa, hb - ha, -math.pi / 2, ha, true)
+			else bridge(xb, j * G, xb - xa, ha - hb, math.pi / 2, hb, true) end
 		end
 	end
-	-- backdrop skyscrapers
+	for i = -1, 1 do
+		for j = -1, 0 do
+			local ha, hb = heights[i][j], heights[i][j + 1]
+			local za, zb = j * G + R / 2, (j + 1) * G - R / 2
+			if ha < hb then bridge(i * G, za, zb - za, hb - ha, math.pi, ha, false)
+			else bridge(i * G, zb, zb - za, ha - hb, 0, hb, false) end
+		end
+	end
+
+	-- centre (36): two-storey control building with a helipad on its roof
+	local r = roof(0, 0)
+	r.house(0, 0, 30, 24, {floors = 2, fh = 11, color = C(70, 76, 92), mat = M.Concrete, trim = cyan, trimMat = M.Neon,
+		floorColor = C(50, 54, 66), floorMat = M.Metal, stairColor = steel, stairMat = M.DiamondPlate, doors = {N = {0}, S = {0}, E = {0}}})
+	r.cyl(0, 0, 0.3, 14, C(54, 58, 66), M.Concrete, 22)
+	for _, dx in {-2, 2} do r.neon(dx, 22.35, 0, 1, 0.1, 6, warm) end
+	r.neon(0, 22.35, 0, 3, 0.1, 1, warm)
+	r.box(-12, -10, 0.6, 5, 0.6, dark, M.Metal, 0, 22)
+	r.lamp(-12, 27.6, -10, red, 30, 1.5)
+	r.box(-26, -20, 7, 4, 5, steel, M.Metal); r.box(26, 20, 7, 4, 5, steel, M.Metal)
+	r.cyl(24, -24, 3, 3, dark, M.Metal); r.cyl(-24, 24, 3, 3, dark, M.Metal)
+	r.box(-24, 14, 2, 3.5, 10, concrete, M.Concrete); r.box(24, -14, 2, 3.5, 10, concrete, M.Concrete)
+	r.spawn(-18, -28); r.spawn(18, 28); r.spawn(0, 4)
+	keep(r)
+
+	-- north-west (36): rooftop garden with a fountain, hedges, trees in planters and a gazebo
+	r = roof(-1, -1)
+	r.cyl(0, 0, 1.2, 12, concrete, M.Concrete)
+	r.cyl(0, 0, 0.3, 10.5, C(80, 160, 220), M.Glass, 1).Transparency = 0.3
+	r.cyl(0, 0, 4, 1.5, concrete, M.Concrete, 1.2)
+	r.box(-20, -12, 16, 3, 2.5, leaf, M.Grass); r.box(12, -22, 2.5, 3, 14, leaf, M.Grass)
+	r.box(-22, 18, 2.5, 6, 14, leaf, M.Grass); r.box(20, 10, 14, 6, 2.5, leaf, M.Grass)
+	for _, p in {{-28, -28}, {28, -28}, {-28, 28}, {28, 28}} do
+		r.box(p[1], p[2], 6, 1.5, 6, concrete, M.Concrete)
+		r.tree(p[1], p[2], 0.6)
+	end
+	for _, dx in {-4, 4} do for _, dz in {-4, 4} do r.box(22 + dx, -20 + dz, 0.6, 7, 0.6, wood, M.Wood) end end
+	r.box(22, -20, 11, 0.6, 11, C(150, 60, 50), M.WoodPlanks, 0, 7)
+	r.box(22, -20, 6, 1.5, 2, wood, M.WoodPlanks)
+	r.box(0, 10, 6, 1.5, 2, wood, M.WoodPlanks); r.box(0, -10, 6, 1.5, 2, wood, M.WoodPlanks)
+	r.post(-10, 14, 9, warm)
+	r.spawn(-10, -26); r.spawn(26, -4); r.spawn(-24, 4)
+	keep(r)
+
+	-- north (42): construction site, a steel deck you can climb, a tower crane, girders and site clutter
+	r = roof(0, -1)
+	r.slab(-1, -16, 38, 16, 12, nil, steel, M.DiamondPlate)
+	for _, c in {{-19.5, -23.5}, {-1, -23.5}, {17.5, -23.5}, {-19.5, -8.5}, {-1, -8.5}} do r.box(c[1], c[2], 1.2, 11, 1.2, orange, M.Metal) end
+	for _, c in {{-19.5, -23.5}, {-1, -23.5}, {17.5, -23.5}} do r.box(c[1], c[2], 1.2, 7, 1.2, orange, M.Metal, 0, 12) end
+	r.box(-1, -23.6, 38, 3, 0.8, orange, M.Metal, 0, 12) -- girder along the back of the deck (cover up top)
+	r.box(-10, -8.6, 18, 1, 0.5, yellow, M.Metal, 0, 13) -- front rail
+	r.ramp(-34, -16, 6, 14, 12, -math.pi / 2, steel, M.DiamondPlate) -- climbs from the west edge, clear of the bridge paths
+	r.box(28, -28, 3, 56, 3, yellow, M.Metal)
+	r.box(8, -28, 64, 2, 2, yellow, M.Metal, 0, 56)
+	r.box(36, -28, 5, 4, 4, concrete, M.Concrete, 0, 52)
+	r.box(-12, -28, 0.2, 26, 0.2, dark, M.Metal, 0, 30).CanCollide = false
+	r.box(-12, -28, 10, 1, 1.5, orange, M.Metal, 0, 29)
+	r.lamp(28, 57.5, -28, red, 30, 1.5)
+	r.box(-22, 15, 14, 1, 1.5, orange, M.Metal); r.box(-22, 17, 14, 1, 1.5, orange, M.Metal); r.box(-22, 16, 14, 1, 1.5, orange, M.Metal, 0, 1)
+	r.box(-8, 24, 5, 3, 4, C(200, 195, 180), M.Fabric)
+	r.box(22, 18, 4, 2, 6, yellow, M.Metal); r.ball(22, 4, 18, 5, orange, M.Metal)
+	r.box(-28, 28, 4, 8, 4, C(50, 110, 200), M.SmoothPlastic)
+	r.box(14, 26, 10, 3, 1, orange, M.SmoothPlastic); r.box(-10, 6, 10, 3, 1, orange, M.SmoothPlastic)
+	r.box(8, 4, 2, 7, 10, C(190, 150, 100), M.WoodPlanks)
+	r.post(-28, -6, 9, warm)
+	r.spawn(-10, -16); r.spawn(-10, -16, 15); r.spawn(-16, 28)
+	keep(r)
+
+	-- north-east (36): utility roof, wooden water tower, air-con units, solar panels and a maintenance shed
+	r = roof(1, -1)
+	for _, dx in {-6, 6} do for _, dz in {-6, 6} do r.box(18 + dx, -18 + dz, 1.2, 20, 1.2, C(110, 80, 60), M.Wood) end end
+	r.box(18, -18, 14, 0.6, 14, C(110, 80, 60), M.WoodPlanks, 0, 20)
+	r.cyl(18, -18, 12, 13, C(150, 110, 80), M.WoodPlanks, 20.6)
+	for _, y in {24, 28} do r.cyl(18, -18, 0.5, 13.6, dark, M.Metal, y) end
+	r.cyl(18, -18, 2, 9, dark, M.Metal, 32.6)
+	r.lamp(18, 19, -18, warm, 40, 1.5)
+	for _, p in {{-22, -24}, {-10, -24}, {-22, -12}, {-10, -12}} do
+		r.box(p[1], p[2], 7, 5, 5, C(170, 174, 180), M.Metal)
+		r.cyl(p[1], p[2], 0.6, 4, dark, M.Metal, 5)
+	end
+	r.pipe(-30, -28, -30, 8, 2, 1.6)
+	for _, x in {-24, -14} do
+		for _, z in {10, 22} do
+			r.ramp(x, z, 8, 4, 2, 0, C(30, 40, 80), M.Glass, 1.5)
+			for _, dx in {-3.5, 3.5} do r.box(x + dx, z - 0.4, 0.4, 1.5, 0.4, dark, M.Metal); r.box(x + dx, z - 3.6, 0.4, 3.5, 0.4, dark, M.Metal) end
+		end
+	end
+	r.house(16, 14, 16, 18, {floors = 1, fh = 10, color = C(150, 156, 166), mat = M.Metal, trim = yellow, trimMat = M.Metal,
+		floorColor = C(90, 96, 104), floorMat = M.Metal, stairColor = steel, stairMat = M.DiamondPlate, doors = {S = {2}, N = {2}}})
+	r.spawn(-2, -26); r.spawn(26, 4); r.spawn(-20, 30); r.spawn(19, 14)
+	keep(r)
+
+	-- west (30): two-storey office penthouse with desks, and a terrace with umbrellas and planters
+	r = roof(-1, 0)
+	r.house(0, 0, 36, 28, {floors = 2, fh = 11, color = C(215, 220, 228), mat = M.SmoothPlastic, trim = dark, trimMat = M.Metal,
+		floorColor = C(120, 110, 100), floorMat = M.Fabric, stairColor = steel, stairMat = M.DiamondPlate, doors = {E = {-6, 6}, N = {6}, S = {6}}})
+	for _, p in {{0, -6}, {0, 6}, {8, -6}, {8, 6}} do r.box(p[1], p[2], 5, 3, 3, C(140, 100, 70), M.Wood) end
+	r.lamp(4, 9.5, 0, warm, 26, 1)
+	for n, p in {{-26, -26}, {26, -26}, {-26, 26}, {26, 26}} do umbrella(r, p[1], p[2], n % 2 == 0 and C(200, 70, 60) or C(60, 140, 200)) end
+	r.box(-30, 0, 2, 3, 14, leaf, M.Grass)
+	r.spawn(-28, -12); r.spawn(24, -18); r.spawn(4, 0); r.spawn(-4, 0, 14); r.spawn(22, 18)
+	keep(r)
+
+	-- east (42): giant billboard with a sniper catwalk in front of it, a small rooftop bar, crates
+	r = roof(1, 0)
+	for _, z in {-20, -7, 7, 20} do r.box(31, z, 1.5, 26, 1.5, dark, M.Metal) end
+	r.box(31.5, 0, 1, 14, 46, C(250, 120, 70), M.SmoothPlastic, 0, 12)
+	r.box(30.9, 0, 0.2, 3, 40, C(255, 230, 120), M.SmoothPlastic, 0, 20)
+	r.box(30.9, -8, 0.2, 2, 22, C(60, 50, 80), M.SmoothPlastic, 0, 15)
+	for _, y in {12, 26} do r.neon(30.8, y, 0, 0.3, 0.5, 46, warm) end
+	for _, z in {-23, 23} do r.neon(30.8, 19, z, 0.3, 14, 0.5, warm) end
+	r.lamp(29, 28, 0, warm, 40, 1.5)
+	r.box(26, -3, 5, 1, 50, steel, M.DiamondPlate, 0, 7)
+	for _, z in {-26, -3, 20} do r.box(26, z, 0.8, 7, 0.8, dark, M.Metal) end
+	r.box(23.7, 1, 0.4, 2.5, 42, steel, M.Metal, 0, 8) -- waist-high wall along the catwalk (cover for snipers)
+	r.ramp(8, -26, 5, 15.5, 8, -math.pi / 2, steel, M.DiamondPlate)
+	r.house(-16, 16, 18, 18, {floors = 1, fh = 10, color = C(60, 40, 60), mat = M.Brick, trim = C(255, 0, 200), trimMat = M.Neon,
+		floorColor = C(60, 50, 50), floorMat = M.WoodPlanks, stairColor = steel, stairMat = M.DiamondPlate, doors = {N = {0}, E = {0}}})
+	r.neon(-16, 14.5, 7, 10, 1.5, 0.4, C(255, 0, 200))
+	r.lamp(-16, 8.5, 18, C(255, 0, 200), 22, 1)
+	r.box(-20, -20, 7, 5, 5, steel, M.Metal)
+	r.crates(6, -16, 4, 0.3, 2); r.barrel(10, -12); r.crates(14, 24, 4, 0.5)
+	r.spawn(26, 10, 11); r.spawn(-26, -6); r.spawn(-14, 16); r.spawn(0, 22)
+	keep(r)
+
+	-- south-west (36): pool deck with a raised pool, loungers, a hot tub and a cabana
+	r = roof(-1, 1)
+	r.box(-16, -21.5, 25, 1.5, 1, white, M.Concrete); r.box(-16, -6.5, 25, 1.5, 1, white, M.Concrete)
+	r.box(-28.5, -14, 1, 1.5, 14, white, M.Concrete); r.box(-3.5, -14, 1, 1.5, 14, white, M.Concrete)
+	r.box(-16, -14, 24, 0.2, 14, C(90, 180, 230), M.SmoothPlastic)
+	local water = r.box(-16, -14, 24, 1.1, 14, C(60, 150, 230), M.Glass, 0, 0.2)
+	water.Transparency = 0.45; water.CanCollide = false
+	r.box(-16, -24, 2, 2, 2, concrete, M.Concrete); r.box(-16, -21, 2, 0.4, 6, white, M.SmoothPlastic, 0, 2)
+	for _, x in {-24, -16, -8} do r.box(x, 3, 2.5, 1, 6, white, M.Fabric) end
+	umbrella(r, -20, 3, C(240, 200, 60)); umbrella(r, -12, 3, C(60, 180, 160))
+	r.cyl(18, -18, 2, 10, white, M.Concrete)
+	r.cyl(18, -18, 0.3, 9, C(80, 170, 220), M.Glass, 1.6).Transparency = 0.3
+	r.house(-20, 22, 16, 18, {floors = 1, fh = 10, color = C(235, 225, 200), mat = M.WoodPlanks, trim = C(60, 150, 200), trimMat = M.Wood,
+		floorColor = C(150, 110, 76), floorMat = M.WoodPlanks, doors = {N = {0}, E = {0}}})
+	r.box(16, 20, 10, 3.5, 3, C(140, 100, 70), M.Wood)
+	r.tree(24, -26, 0.7); r.tree(26, 26, 0.7)
+	r.post(6, -26, 9, warm)
+	r.spawn(-24, -28); r.spawn(8, 24); r.spawn(-17, 22); r.spawn(24, -6)
+	keep(r)
+
+	-- south (30): radio mast, satellite dishes, generators and a two-storey equipment building
+	r = roof(0, 1)
+	r.box(20, 16, 6, 3, 6, concrete, M.Concrete)
+	for n = 0, 4 do r.box(20, 16, 2, 10, 2, n % 2 == 0 and white or red, M.Metal, 0, 3 + n * 10) end
+	r.lamp(20, 53.6, 16, red, 30, 1.5)
+	local base = V(o.X, o.Y + heights[0][1], o.Z + G)
+	for _, d in {{-22, -22, 0.6}, {-28, 8, 2.4}} do
+		r.box(d[1], d[2], 1, 4, 1, dark, M.Metal)
+		part(folder, V(0.6, 7, 7), CFrame.new(base + V(d[1], 5.5, d[2])) * CFrame.Angles(0, d[3], 0) * CFrame.Angles(0, 0, math.rad(-55)),
+			C(230, 230, 230), M.SmoothPlastic, {Shape = Enum.PartType.Cylinder})
+	end
+	r.house(-12, 20, 20, 20, {floors = 2, fh = 11, color = C(110, 116, 126), mat = M.Concrete, trim = yellow, trimMat = M.Metal,
+		floorColor = C(90, 96, 104), floorMat = M.Metal, stairColor = steel, stairMat = M.DiamondPlate, doors = {N = {0}, E = {0}}})
+	r.box(8, -20, 6, 4, 4, yellow, M.Metal); r.box(-8, -20, 6, 4, 4, yellow, M.Metal)
+	r.box(16, -6, 10, 3.5, 2, concrete, M.Concrete)
+	r.post(2, 8, 9, warm)
+	r.spawn(22, -22); r.spawn(-12, 20); r.spawn(6, 26); r.spawn(26, -4)
+	keep(r)
+
+	-- south-east (36): brick warehouse, a walk-through container, crates, pallets and a forklift
+	r = roof(1, 1)
+	r.house(14, 14, 28, 20, {floors = 2, fh = 11, color = C(150, 90, 70), mat = M.Brick, trim = C(70, 60, 55), trimMat = M.Concrete,
+		doors = {N = {0}, S = {0}, E = {0}}})
+	r.lamp(14, 9.5, 14, warm, 28, 1.2)
+	r.container(-16, -20, "x", C(50, 100, 170), true)
+	r.crates(14, -20, 5, 0.2, 2); r.crates(22, -14, 4, 0.5); r.crates(-22, 14, 5, 0, 2); r.crates(-14, 24, 4, 0.4)
+	r.box(6, -28, 5, 0.5, 5, C(150, 110, 70), M.WoodPlanks); r.crates(6, -28, 3, 0.1, 1)
+	r.box(24, -26, 4, 3, 6, yellow, M.Metal); r.box(24, -29.5, 3, 6, 0.5, dark, M.Metal)
+	for _, dx in {-1.6, 1.6} do r.box(24 + dx, -24, 0.3, 3, 0.3, dark, M.Metal, 0, 3) end
+	r.box(24, -24.5, 3.6, 0.4, 3.6, dark, M.Metal, 0, 6)
+	r.spawn(-20, 4); r.spawn(16, 12); r.spawn(28, -4); r.spawn(-24, 28)
+	keep(r)
+
+	-- the city far below (you die before you reach it) and a ring of skyscrapers around the edge
+	part(folder, V(900, 1, 900), CFrame.new(o.X, o.Y - 0.5, o.Z), C(50, 52, 58), M.Asphalt)
+	for _, n in {-50, 50} do
+		k.box(n, 0, 0.8, 0.1, 420, C(220, 190, 60), M.SmoothPlastic)
+		k.box(0, n, 420, 0.1, 0.8, C(220, 190, 60), M.SmoothPlastic)
+	end
 	for n = 1, 22 do
 		local a = n / 22 * math.pi * 2
-		local w, h = rng:NextInteger(26, 44), rng:NextInteger(70, 150)
-		local x, z = math.cos(a) * 215, math.sin(a) * 215
+		local w, h = rng:NextInteger(30, 50), rng:NextInteger(70, 160)
+		local x, z = math.cos(a) * 280, math.sin(a) * 280
 		k.box(x, z, w, h, w, concrete, M.Concrete, -a)
-		for y = 10, h - 4, 12 do k.neon(x - math.cos(a) * (w / 2 + 0.2), y, z - math.sin(a) * (w / 2 + 0.2), 1, 1.5, w * 0.8, rng:NextNumber() > 0.5 and cyan or warm).CFrame = CFrame.new(o.X + x - math.cos(a) * (w / 2 + 0.2), o.Y + y, o.Z + z - math.sin(a) * (w / 2 + 0.2)) * CFrame.Angles(0, -a, 0) end
+		for y = 10, h - 4, 12 do k.neon(0, 0, 0, 1, 1.5, w * 0.8, rng:NextNumber() > 0.5 and cyan or warm).CFrame = CFrame.new(o.X + x - math.cos(a) * (w / 2 + 0.2), o.Y + y, o.Z + z - math.sin(a) * (w / 2 + 0.2)) * CFrame.Angles(0, -a, 0) end
 	end
-	return k.Spawns, o.Y + 10 -- fall below the rooftops and you're out
+	return spawns, o.Y + 10 -- fall below the rooftops and you're out
 end
 
 ---------------------------------------------------------------------------------------
