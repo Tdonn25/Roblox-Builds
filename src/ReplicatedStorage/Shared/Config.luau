@@ -300,6 +300,7 @@ Config.LobbyLighting = {ClockTime = 15, Brightness = 2.8, ExposureCompensation =
 -- They used to be 2.5-3 bright with ranges up to 70 and overlapped so much the lobby turned white a few seconds in.
 Config.LobbyLightBrightness = 0.7   -- brightness of every lobby light (was 2.5 on neon, 3 on lamp posts)
 Config.LobbyLightRangeScale = 0.65  -- multiplies each light's reach (1 = old ranges of 40-70 studs)
+Config.ObbyStepHeight = 2        -- lobby obby: how much higher each pad is than the last (bigger = harder)
 
 -- Screen effects used in lobby and matches (were hard-coded in MatchService) ----------
 -- Bloom makes bright things glow. Threshold = how bright something must be to glow (old 1.1); Intensity old 0.35.

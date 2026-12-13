@@ -59,7 +59,9 @@ function Lobby.Build()
 	em.Rate = 25; em.Lifetime = NumberRange.new(1.5, 2.5); em.Speed = NumberRange.new(2, 5); em.SpreadAngle = Vector2.new(180, 180)
 	em.Size = NumberSequence.new(0.5, 0); em.LightEmission = 1; em.Color = ColorSequence.new(C(120, 255, 255)); em.Parent = core
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(300, 60); bb.StudsOffset = V(0, 8, 0); bb.AlwaysOnTop = false; bb.Parent = core
+	bb.Size = UDim2.fromOffset(300, 60); bb.StudsOffset = V(0, 8, 0); bb.AlwaysOnTop = false
+	bb.MaxDistance = 160 -- only inside the lobby (it used to show in the sky over every match map)
+	bb.Parent = core
 	local bt = Instance.new("TextLabel")
 	bt.Size = UDim2.fromScale(1, 1); bt.BackgroundTransparency = 1; bt.Text = "LOADOUT  -  SHOP  -  VOTE"
 	bt.TextScaled = true; bt.Font = Enum.Font.GothamBlack; bt.TextColor3 = C(255, 255, 255); bt.TextStrokeTransparency = 0.4; bt.Parent = bb
@@ -76,17 +78,44 @@ function Lobby.Build()
 	part(V(104, 1.5, 28), V(0, 0.75, -66), C(80, 88, 124), M.Metal)
 	part(V(88, 1.5, 18), V(0, 2.25, -70), C(100, 110, 150), M.Metal)
 	neonBar(V(104, 0.4, 0.5), V(0, 1.6, -52)); neonBar(V(88, 0.4, 0.5), V(0, 3.1, -61))
-	local sign = part(V(70, 26, 2), V(0, 28, -84), C(30, 34, 54), M.Metal)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Back; gui.Parent = sign
-	local t1 = Instance.new("TextLabel")
-	t1.Size = UDim2.fromScale(1, 0.65); t1.BackgroundTransparency = 1; t1.Text = Config.GameName
-	t1.TextScaled = true; t1.Font = Enum.Font.GothamBlack; t1.TextColor3 = C(255, 190, 40); t1.Parent = gui
-	local t2 = Instance.new("TextLabel")
-	t2.Size = UDim2.fromScale(1, 0.25); t2.Position = UDim2.fromScale(0, 0.68); t2.BackgroundTransparency = 1
-	t2.Text = "Build your loadout. Vote a map. Win the match."; t2.TextScaled = true
-	t2.Font = Enum.Font.GothamBold; t2.TextColor3 = C(225, 230, 250); t2.Parent = gui
-	neonBar(V(72, 0.8, 0.8), V(0, 41.4, -84), 50); neonBar(V(72, 0.8, 0.8), V(0, 14.6, -84))
+	-- signs mounted on the pillars, facing the middle (fix-list item 6; the old big sign hid behind two pillars)
+	local function sign(pos, size, lines, colors)
+		local p = part(size, pos, C(30, 34, 54), M.Metal)
+		p.CFrame = CFrame.lookAt(o + pos, o + V(0, pos.Y, 0))
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front; gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; gui.PixelsPerStud = 30; gui.Parent = p
+		for i, text in lines do
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.fromScale(0.92, 0.9 / #lines); t.Position = UDim2.fromScale(0.04, 0.05 + (i - 1) * 0.9 / #lines)
+			t.BackgroundTransparency = 1; t.Text = text; t.TextScaled = true
+			t.Font = i == 1 and Enum.Font.GothamBlack or Enum.Font.GothamBold
+			t.TextColor3 = colors[i] or C(225, 230, 250); t.Parent = gui
+		end
+		for _, dy in {size.Y / 2 + 0.3, -size.Y / 2 - 0.3} do -- glowing trim above and below
+			local bar = neonBar(V(size.X + 0.4, 0.5, 0.5), pos)
+			bar.CFrame = p.CFrame * CFrame.new(0, dy, 0)
+		end
+		return p
+	end
+	local function onPillar(i, y, size, lines, colors)
+		local a = i / 8 * math.pi * 2 + 0.39
+		local r = 80 - 2.5 - size.Z / 2 -- on the pillar's inner face
+		return sign(V(math.cos(a) * r, y, math.sin(a) * r), size, lines, colors)
+	end
+	onPillar(5, 20, V(22, 11, 0.8), {Config.GameName, "FREE FOR ALL"}, {C(255, 190, 40), C(0, 230, 255)})
+	onPillar(6, 20, V(22, 11, 0.8), {"BUILD YOUR LOADOUT", "Vote a map. Win the match.", "M = menu"}, {C(255, 190, 40)})
+	onPillar(2, 12, V(12, 6, 0.6), {"OBBY", "this way!"}, {C(80, 255, 120)})
+	onPillar(1, 12, V(12, 6, 0.6), {"OBBY", "this way!"}, {C(80, 255, 120)})
+	for k, i in {3, 4, 7, 8} do -- banners on the pillars without signs
+		local a = i / 8 * math.pi * 2 + 0.39
+		local pos = V(math.cos(a) * 77.2, 17, math.sin(a) * 77.2)
+		local b = part(V(5, 16, 0.3), pos, k % 2 == 0 and C(255, 170, 40) or C(40, 170, 255), M.Fabric)
+		b.CFrame = CFrame.lookAt(o + pos, o + V(0, pos.Y, 0))
+		local stripe = neonBar(V(5.2, 0.6, 0.4), pos)
+		stripe.CFrame = b.CFrame * CFrame.new(0, 5, -0.1)
+		local tip = part(V(3.5, 3.5, 0.3), pos, b.Color, M.Fabric, {CFrame = b.CFrame * CFrame.new(0, -8, 0) * CFrame.Angles(0, 0, math.rad(45))})
+		tip.CanCollide = false
+	end
 
 	-- pillars, light poles, benches, planters
 	for i = 1, 8 do
@@ -117,6 +146,51 @@ function Lobby.Build()
 		part(V(7, 7, 7), V(p[1] + 4, 11, p[2] + 2), C(70, 220, 175), M.SmoothPlastic, {Shape = Enum.PartType.Ball})
 	end
 
+
+	-- Obby (fix-list item 6): a rising course along the back corner while you wait. Green pads are checkpoints
+	-- (step on the start pad to go back to your last one), the gold pad at the top is the finish.
+	-- The client (ClientModules/Obby) handles touches, sounds and teleports; nothing here gives rewards.
+	local course = Instance.new("Folder"); course.Name = "Obby"
+	local function obPart(size, pos, color, mat, kind, index)
+		local p = part(size, pos, color, mat or M.SmoothPlastic)
+		if kind then p:SetAttribute("Obby", kind); p:SetAttribute("Index", index or 0) end
+		p.Parent = course
+		return p
+	end
+	local route = {} -- {x, z, width, depth}: along the back wall, then down the left wall
+	for i = 0, 6 do table.insert(route, {-12 - i * 11.5, 88}) end
+	for i = 1, 8 do table.insert(route, {-88, 88 - i * 11}) end
+	local nCP = 0
+	for i, r in route do
+		local y = 1.5 + i * Config.ObbyStepHeight
+		local pos = V(r[1], y, r[2])
+		local last = i == #route
+		if last then
+			obPart(V(12, 1, 12), pos, C(255, 200, 40), M.Neon, "Finish")
+			local cup = part(V(1.6, 3, 1.6), pos + V(0, 2, 0), C(255, 210, 60), M.Metal, {CanCollide = false})
+			cup.Parent = course
+		elseif i % 5 == 0 then
+			nCP += 1
+			obPart(V(7, 1, 7), pos, C(60, 230, 110), M.Neon, "Checkpoint", nCP)
+		else
+			local hue = (i / #route) * 0.8
+			local narrow = i % 3 == 2 -- every third pad is a thin beam
+			local size = narrow and (i <= 7 and V(9, 1, 2) or V(2, 1, 9)) or V(5, 1, 5)
+			obPart(size, pos, Color3.fromHSV(hue, 0.55, 1), M.SmoothPlastic, "Step", i)
+		end
+	end
+	-- start pad and arch
+	obPart(V(10, 0.6, 8), V(-2, 0.6, 88), C(60, 230, 110), M.Neon, "Start", 0)
+	part(V(1.5, 12, 1.5), V(-8, 6.3, 92), C(70, 78, 112), M.Metal).Parent = course
+	part(V(1.5, 12, 1.5), V(4, 6.3, 92), C(70, 78, 112), M.Metal).Parent = course
+	local arch = part(V(14, 3, 1.5), V(-2, 13.8, 92), C(30, 34, 54), M.Metal)
+	arch.Parent = course
+	local ag = Instance.new("SurfaceGui"); ag.Face = Enum.NormalId.Front; ag.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; ag.PixelsPerStud = 30; ag.Parent = arch
+	local at = Instance.new("TextLabel")
+	at.Size = UDim2.fromScale(1, 1); at.BackgroundTransparency = 1; at.Text = "OBBY  >>"; at.TextScaled = true
+	at.Font = Enum.Font.GothamBlack; at.TextColor3 = C(80, 255, 120); at.Parent = ag
+	arch.CFrame = CFrame.lookAt(arch.Position, arch.Position + V(0, 0, -1)) -- text faces into the lobby
+	course.Parent = f
 	-- invisible containment
 	for _, s in {-1, 1} do
 		part(V(198, 120, 2), V(0, 60, s * 98), C(0, 0, 0), M.SmoothPlastic, {Transparency = 1})

@@ -27,6 +27,7 @@ require(Mods.UI).Init(ctx)
 require(Mods.Movement).Init(ctx)
 require(Mods.Poses).Init(ctx)
 require(Mods.Weapons).Init(ctx)
+require(Mods.Obby).Init(ctx)
 
 task.spawn(function() -- profile loads server-side after join; retry until it's ready
 	while not ctx.Profile do
