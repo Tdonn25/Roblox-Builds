@@ -408,6 +408,18 @@ Config.Attachments = {
 	ExtMag = {Name = "Extended Mag", Cat = "Mag", Price = 450, Mods = {Mag = 1.5}},
 	FastMag = {Name = "Fast Mags", Cat = "Mag", Price = 450, Mods = {Reload = 0.7}},
 }
+-- Gun look (item 28). Materials per kind of part; colours still come from the skin. "Skin" = use the skin's
+-- material for that kind. Details = small extra parts (grip panels and ridges, screws, magazine ribs).
+Config.GunLook = {
+	Materials = {
+		barrel = "Metal",   -- barrels, muzzles, shotgun magazine tube
+		metal = "Metal",    -- screws, pins, sniper scope
+		grip = "Rubber",    -- grips and grip panels
+		pad = "Rubber",     -- butt pads
+	},
+	Details = true,
+}
+
 -- Red dot look (item 29). Reticle: "Dot", "CircleDot" (dot in a ring), "Chevron" (^ whose tip is the aim
 -- point) or "Cross" (four short bars round a dot). Sizes are in studs on the glass; the old dot was 0.012.
 Config.Optics = {

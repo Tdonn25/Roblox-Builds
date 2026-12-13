@@ -98,7 +98,12 @@ function GunBuilder.Build(weaponId, skinId, attach, anchored)
 	-- shape: nil (box), "Cyl" (lying along Z, size = {width, height, length}), "Ball" or "Wedge"; rot in degrees
 	local function add(size, off, role, matOverride, colorOverride, shape, rot, transparency)
 		local color = colorOverride or (role == "accent" and skin.Accent) or (role == "dark" and skin.Dark) or skin.Main
-		local matName = matOverride or (role == "accent" and (skin.AccentMaterial or skin.Material)) or skin.Material
+		local matName = matOverride
+		if matName and matName:sub(1, 1) == "@" then -- a part type (item 28): Config.GunLook.Materials, "Skin" = skin's
+			local look = Config.GunLook.Materials[matName:sub(2)]
+			matName = look ~= "Skin" and look or nil
+		end
+		matName = matName or (role == "accent" and (skin.AccentMaterial or skin.Material)) or skin.Material
 		local cf = CFrame.new(off)
 		if rot then cf *= CFrame.Angles(math.rad(rot.X), math.rad(rot.Y), math.rad(rot.Z)) end
 		if shape == "Cyl" then -- Roblox cylinders lie along X: turn it to lie along Z
@@ -121,6 +126,9 @@ function GunBuilder.Build(weaponId, skinId, attach, anchored)
 	local function has(cat) return table.find(w.Categories, cat) ~= nil end
 
 	for _, d in GunModels[weaponId] or w.Parts do add(d[1], d[2], d[3], d[6], d[7], d[4], d[5]) end
+	if Config.GunLook.Details then -- small detail parts (item 28)
+		for _, d in GunModels.Details[weaponId] or {} do add(d[1], d[2], d[3], d[6], d[7], d[4], d[5]) end
+	end
 
 	-- optics. SightY is the eye height when aiming (Weapons lines the camera up with it).
 	local rail = w.Rail

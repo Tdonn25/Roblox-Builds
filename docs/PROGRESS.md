@@ -799,3 +799,10 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   request; the turret no longer hangs into the view. Sniper unchanged. Config.Optics.Scope4x: Fov, EyeRelief,
   RingThickness, Reticle (Cross/Chevron/Dot), ReticleColor, LineWidth, LensTint, LensTransparency. Tested solo:
   AR aimed and firing, SMG aimed, hip view; log clean. Pictures before_4x_*.jpg, after_4x_*.jpg.
+- Item 28, gun textures (option A): built, waiting for the son. Materials now go by kind of part: barrels and
+  muzzles Metal, grips and butt pads Rubber, sniper scope Metal; the rest still use the skin's material, and all
+  colours still come from the skin (checked Default, Desert, Toxic, Gold Rush, Inferno). New detail parts: grip
+  panels with ridges, screw and pin heads, ribs on the magazines, checkering on the shotgun wrist. Config.GunLook:
+  Materials (barrel, metal, grip, pad; "Skin" = use the skin's) and Details (on/off). No uploads. Parts are tagged
+  "@grip" etc. in GunModels; the details list is GunModels.Details. Tested: lineup of all six guns, first person
+  in a match; log clean. Pictures before_textures_*.jpg, after_textures_*.jpg.
