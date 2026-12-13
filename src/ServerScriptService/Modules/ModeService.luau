@@ -93,6 +93,7 @@ function ModeService.Stop()
 	RS:SetAttribute("PlayersLeft", nil)
 	ModeService.ClearCarry()
 	ModeService.ClearPoint()
+	ModeService.ClearFlags()
 	RS:SetAttribute("TeamScores", nil)
 end
 
@@ -121,7 +122,7 @@ function ModeService.OnKill(killer, personalKills)
 	if mode and mode.Teams then
 		local t = killer:GetAttribute("Team")
 		if not t or scores[t] == nil then return false end
-		if mode.Point then return false end -- Capture Point scores by holding the point, not by kills
+		if mode.Point or mode.Flags then return false end -- objective team modes: kills do not score
 		scores[t] += 1
 		publish()
 		return scores[t] >= scoreLimit
@@ -200,6 +201,7 @@ end
 -- checked every half second by the match loop; true ends the match
 function ModeService.Tick()
 	if ModeService.CarryTick() then return true end
+	if ModeService.FlagTick() then return true end
 	if ModeService.PointTick() then return true end
 	if not (mode and mode.Lives) then return false end
 	local n = #alive()
@@ -293,6 +295,7 @@ end
 
 -- called by MatchService once the map is built
 function ModeService.MatchReady(spawns, mapOrigin, deathY, mapId)
+	if mode and mode.Flags then ModeService.PlaceFlags(spawns, mapOrigin, deathY, mapId) return end
 	if not (mode and (mode.Carry or mode.Point)) then return end
 	-- objective spot: the map's own one if it has one (Config.ObjectiveSpots), else the spawn point nearest the
 	-- map's middle, which is always somewhere a player can reach
@@ -412,6 +415,190 @@ function ModeService.PointTick()
 	for k, v in scores do shown[k] = math.floor(v) end
 	RS:SetAttribute("TeamScores", HttpService:JSONEncode(shown))
 	return scores[holderTeam] >= scoreLimit
+end
+
+-- Capture the Flag ----------------------------------------------------------------
+-- Each team has a flag at its base. Take the enemy flag to your own base while yours is at home to score.
+-- A dropped flag goes home when a teammate touches it, or by itself after a while (Config.Modes CTF .Flags).
+local flags = {}      -- team name -> {Home, Model, Carrier, DroppedAt, Mark}
+local bases = {}      -- team name -> base position
+local flagKillY = -1e9
+
+local function makeFlag(team)
+	local cfg = mode.Flags
+	local col = Config.TeamColors[team]
+	local model = Instance.new("Model")
+	model.Name = team .. "Flag"
+	local pole = Instance.new("Part")
+	pole.Name = "Pole"
+	pole.Size = Vector3.new(0.4, 7, 0.4); pole.Material = Enum.Material.Metal; pole.Color = Color3.fromRGB(200, 200, 205)
+	local cloth = Instance.new("Part")
+	cloth.Name = "Cloth"
+	cloth.Size = Vector3.new(0.2, 2.2, 3.2); cloth.Material = Enum.Material.Neon; cloth.Color = col
+	cloth.CFrame = pole.CFrame * CFrame.new(0, 2.3, 1.7)
+	for _, p in {pole, cloth} do
+		p.Anchored = true; p.CanCollide = false; p.CanTouch = false; p.CanQuery = false; p.Massless = true
+		p.Parent = model
+	end
+	local w = Instance.new("WeldConstraint"); w.Part0 = pole; w.Part1 = cloth; w.Parent = pole
+	local light = Instance.new("PointLight"); light.Color = col; light.Range = 14; light.Brightness = 1.2; light.Parent = cloth
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(150, 28); bb.StudsOffset = Vector3.new(0, 5, 0); bb.AlwaysOnTop = true
+	bb.MaxDistance = cfg.LabelDistance; bb.Parent = pole
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Text = string.upper(team) .. " FLAG"
+	t.Font = Enum.Font.GothamBlack; t.TextScaled = true; t.TextColor3 = col; t.TextStrokeTransparency = 0.3; t.Parent = bb
+	model.PrimaryPart = pole
+	model.Parent = workspace:FindFirstChild("ActiveMap") or workspace
+	return model
+end
+
+local function setFlagAt(team, pos)
+	local f = flags[team]
+	local pole = f.Model.PrimaryPart
+	for _, c in pole:GetChildren() do if c.Name == "CarryWeld" then c:Destroy() end end
+	for _, p in f.Model:GetChildren() do if p:IsA("BasePart") then p.Anchored = true end end
+	f.Model:PivotTo(CFrame.new(pos + Vector3.new(0, 3.5, 0)))
+end
+
+local function publishFlags()
+	local st = {}
+	for team, f in flags do
+		st[team] = f.Carrier and ("taken by " .. f.Carrier.Name) or f.DroppedAt and "dropped" or "home"
+	end
+	RS:SetAttribute("FlagState", HttpService:JSONEncode(st))
+end
+
+local function clearMark(f)
+	if f.Mark then f.Mark:Destroy(); f.Mark = nil end
+end
+
+local function returnHome(team, why)
+	local f = flags[team]
+	clearMark(f)
+	f.Carrier, f.DroppedAt = nil, nil
+	setFlagAt(team, f.Home)
+	publishFlags()
+	if why then Remotes.Notify:FireAllClients(why, true) end
+end
+
+local function pickUp(team, pl)
+	local f = flags[team]
+	f.Carrier, f.DroppedAt = pl, nil
+	local root = pl.Character.HumanoidRootPart
+	-- carry it on the back
+	for _, p in f.Model:GetChildren() do if p:IsA("BasePart") then p.Anchored = false end end
+	f.Model:PivotTo(root.CFrame * CFrame.new(0, 1.5, 1.2))
+	local w = Instance.new("WeldConstraint"); w.Name = "CarryWeld"; w.Part0 = f.Model.PrimaryPart; w.Part1 = root; w.Parent = f.Model.PrimaryPart
+	local hl = Instance.new("Highlight")
+	hl.FillColor = Config.TeamColors[team]; hl.FillTransparency = 0.7; hl.OutlineColor = Config.TeamColors[team]
+	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; hl.Adornee = pl.Character; hl.Parent = pl.Character
+	f.Mark = hl
+	publishFlags()
+	Remotes.Notify:FireAllClients(pl.Name .. " took the " .. team .. " flag!", false)
+end
+
+-- the carrier died or left: the flag lies where they were (or goes home if that was off the map)
+local function dropFlag(team, pos)
+	local f = flags[team]
+	clearMark(f)
+	f.Carrier = nil
+	if not pos or pos.Y < flagKillY + 5 then returnHome(team, "The " .. team .. " flag went home.") return end
+	f.DroppedAt = os.clock()
+	setFlagAt(team, pos - Vector3.new(0, 3, 0))
+	publishFlags()
+	Remotes.Notify:FireAllClients("The " .. team .. " flag was dropped!", true)
+end
+
+function ModeService.PlaceFlags(spawns, mapOrigin, deathY, mapId)
+	ModeService.ClearFlags()
+	flagKillY = deathY
+	ModeService._spawns = spawns
+	-- bases: the map's own (Config.FlagBases[mapId]) or the two spawn points farthest apart
+	local fixed = Config.FlagBases and Config.FlagBases[mapId]
+	local a, b
+	if fixed then
+		a, b = mapOrigin + fixed[Config.TeamNames[1]], mapOrigin + fixed[Config.TeamNames[2]]
+	else
+		local far = -1
+		for i = 1, #spawns do
+			for j = i + 1, #spawns do
+				local d = (spawns[i] - spawns[j]).Magnitude
+				if d > far then far, a, b = d, spawns[i], spawns[j] end
+			end
+		end
+	end
+	bases[Config.TeamNames[1]], bases[Config.TeamNames[2]] = a - Vector3.new(0, 3, 0), b - Vector3.new(0, 3, 0)
+	for _, team in Config.TeamNames do
+		flags[team] = {Home = bases[team], Model = makeFlag(team)}
+		setFlagAt(team, bases[team])
+	end
+	publishFlags()
+end
+
+-- Capture the Flag: spawn in the half of the spawn points nearest your own base
+function ModeService.SpawnPool(pl)
+	if not (mode and mode.Flags) then return nil end
+	local base = bases[pl:GetAttribute("Team") or ""]
+	if not base or not ModeService._spawns then return nil end
+	local list = table.clone(ModeService._spawns)
+	table.sort(list, function(x, y) return (x - base).Magnitude < (y - base).Magnitude end)
+	return {table.unpack(list, 1, math.max(1, math.ceil(#list * mode.Flags.OwnSideShare)))}
+end
+
+-- every half second from the match loop; true when a team reaches the capture target
+function ModeService.FlagTick()
+	if not (mode and mode.Flags) or not next(flags) then return false end
+	local cfg = mode.Flags
+	for team, f in flags do
+		if f.Carrier and (not f.Carrier.Parent or not f.Carrier:GetAttribute("InMatch")) then dropFlag(team, nil) end
+		if f.DroppedAt and os.clock() - f.DroppedAt >= cfg.ReturnTime then returnHome(team, "The " .. team .. " flag went home.") end
+	end
+	for _, pl in Players:GetPlayers() do
+		local char = pl.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local mine = pl:GetAttribute("Team")
+		if root and hum and hum.Health > 0 and mine and pl:GetAttribute("InMatch") then
+			for team, f in flags do
+				local near = not f.Carrier and (f.Model.PrimaryPart.Position - Vector3.new(0, 3.5, 0) - root.Position).Magnitude <= cfg.TouchRadius
+				if near and team ~= mine then
+					local carrying = false
+					for _, g in flags do if g.Carrier == pl then carrying = true end end
+					if not carrying then pickUp(team, pl) end
+				elseif near and team == mine and f.DroppedAt then
+					returnHome(team, pl.Name .. " returned the " .. team .. " flag!")
+				end
+			end
+			-- capture: carrying the enemy flag, at your own base, with your own flag at home
+			for team, f in flags do
+				local own = flags[mine]
+				if f.Carrier == pl and own and not own.Carrier and not own.DroppedAt
+					and (root.Position - own.Home).Magnitude <= cfg.TouchRadius + 3 then
+					scores[mine] += 1
+					publish()
+					returnHome(team, pl.Name .. " captured the " .. team .. " flag for " .. mine .. "!")
+					if scores[mine] >= scoreLimit then return true end
+				end
+			end
+		end
+	end
+	return false
+end
+
+function ModeService.FlagCarrierDied(pl, char)
+	for team, f in flags do
+		if f.Carrier == pl then
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			dropFlag(team, root and root.Position)
+		end
+	end
+end
+
+function ModeService.ClearFlags()
+	for _, f in flags do clearMark(f); if f.Model then f.Model:Destroy() end end
+	flags, bases = {}, {}
+	RS:SetAttribute("FlagState", nil)
 end
 
 return ModeService

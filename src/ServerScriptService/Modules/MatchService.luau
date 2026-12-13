@@ -54,8 +54,9 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 
 	local function pickSpawn(player)
 		local best, bestScore
+		local pool = ModeService.SpawnPool(player) or mapSpawns -- Capture the Flag: spawns on your own side
 		for _ = 1, 6 do
-			local s = mapSpawns[math.random(#mapSpawns)]
+			local s = pool[math.random(#pool)]
 			local minD = 1e9
 			for _, other in Players:GetPlayers() do
 				local r = other ~= player and other:GetAttribute("InMatch") and not ModeService.SameTeam(player, other) and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
@@ -70,6 +71,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	local function onDied(player, char)
 		WeaponService.Clear(player)
 		ModeService.HolderDied(player, char) -- Golden Shot: the gun drops here
+		ModeService.FlagCarrierDied(player, char) -- Capture the Flag: the flag drops here
 		local canRespawn = ModeService.CanPlay(player) -- out players who die in the lobby stay out
 		if player:GetAttribute("InMatch") and (state == "Match" or state == "Starting") then
 			canRespawn = ModeService.OnDeath(player) -- Last Stand: false once out of lives

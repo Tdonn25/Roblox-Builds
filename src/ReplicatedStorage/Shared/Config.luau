@@ -396,6 +396,9 @@ Config.TeamColors = {Red = C(220, 70, 70), Blue = C(70, 130, 230)}
 -- Optional objective spot per map (offset from the map's origin, like MapBuilder positions) for the capture point,
 -- golden gun and flag. Maps not listed use the spawn point nearest the middle. Example: Dustyard = V(0, 3, 0),
 Config.ObjectiveSpots = {}
+-- Optional flag bases per map for Capture the Flag, e.g. Dustyard = {Red = V(-150, 3, 0), Blue = V(150, 3, 0)}.
+-- Maps not listed use the two spawn points farthest apart.
+Config.FlagBases = {}
 Config.Modes = {
 	{Id = "FFA", Name = "Free for All", Desc = "Everyone for themselves. First to the kill limit wins.",
 		Teams = false, MinPlayers = 1}, -- uses Config.ScoreLimit and Config.RoundTime
@@ -438,6 +441,15 @@ Config.Modes = {
 			Height = 8,             -- how far above/below the circle still counts (studs)
 			PointsPerSecond = 1,    -- points per second while only your team is inside
 			NeutralColor = C(230, 230, 230), ContestedColor = C(255, 170, 40), -- circle colour when empty / both teams inside
+		}},
+	{Id = "CTF", Name = "Capture the Flag", Desc = "Red vs Blue. Grab the enemy flag and bring it to your base while your own flag is home. First to 3.",
+		Teams = true, MinPlayers = 2, RoundTime = 480,
+		ScoreLimit = 3,             -- captures to win (suggestion, owner to confirm); kills do not score in this mode
+		Flags = {
+			TouchRadius = 5,        -- how close you must get to a flag or base to grab, return or capture (studs)
+			ReturnTime = 20,        -- a dropped flag goes home by itself after this many seconds
+			OwnSideShare = 0.5,     -- you respawn in this share of the spawn points nearest your own base
+			LabelDistance = 400,    -- how far away the "RED FLAG" / "BLUE FLAG" labels show (studs)
 		}},
 }
 
