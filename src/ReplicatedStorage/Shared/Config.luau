@@ -33,6 +33,17 @@ Config.Afk = {
 	WarnTime = 10,    -- a "going AFK in ..." countdown shows for this many seconds before that
 	ReturnGrace = 1,  -- seconds after going AFK when input is ignored (so the click on the AFK button doesn't end it)
 }
+
+-- Lean / peek around corners (fix-list item 20): hold Q to lean left, E to lean right (in matches).
+-- The server tilts your upper body, so other players see it and your hitbox moves with it; your view moves
+-- exactly as far as your head does, so you can't see more than you show.
+Config.Lean = {
+	Enabled = true,
+	Angle = 25,       -- degrees the upper body tilts at the waist (25 = the head moves about 0.9 stud sideways)
+	CameraRoll = 8,   -- degrees your view tilts while leaning (looks only)
+	Speed = 10,       -- how fast you lean in and out (higher = snappier)
+	MoveSpeed = 0.8,  -- walk speed multiplier while leaning (1 = no slow-down)
+}
 Config.HeadshotBonus = 10
 Config.WinBonus = 150
 Config.KillXP = 25

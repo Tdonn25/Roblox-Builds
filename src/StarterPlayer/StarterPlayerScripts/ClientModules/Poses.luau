@@ -71,7 +71,7 @@ function Poses.Init(ctx)
 	end
 	local armsSrc, ARMS -- recompiled whenever Config.GunArmPose is replaced, so it can be tuned while playing
 	local rigs = {} -- character -> {j = joints by name, crouch, slide, pitch, baseHip, animator}
-	local lastSent, lastStance, lastPitch, lastPitchAt = nil, nil, nil, 0
+	local lastSent, lastStance, lastPitch, lastPitchAt, lastLean = nil, nil, nil, 0, nil
 	local HOLD = {} -- stance name -> gun offset from the pivot, rebuilt when Config.GunHold changes
 	local holdSrc
 	local function holdFor(stance)
@@ -90,7 +90,7 @@ function Poses.Init(ctx)
 		if not r then
 			r = {j = {}, crouch = 0, slide = 0, pitch = 0, baseHip = hum.HipHeight, animator = hum:FindFirstChildOfClass("Animator"), hold = nil, follow = 1}
 			rigs[char] = r
-			if char == player.Character then lastSent = nil; lastStance = nil; lastPitch = nil end
+			if char == player.Character then lastSent = nil; lastStance = nil; lastPitch = nil; lastLean = nil end
 			-- body parts can be swapped after spawning (smooth bodies, item 15), which replaces joints: find them again
 			local function mark(d) if d:IsA("AnimationConstraint") then r.dirty = true end end
 			char.DescendantAdded:Connect(mark)
@@ -212,9 +212,10 @@ function Poses.Init(ctx)
 					local drop = Config.CrouchDrop * r.crouch + Config.SlideDrop * r.slide
 					hum.HipHeight = r.baseHip - drop
 					St.PoseDrop = drop
-					if pose ~= lastSent or stance ~= lastStance then
-						lastSent, lastStance = pose, stance
-						ctx.Remotes.Pose:FireServer(pose, stance)
+					local lean = St.LeanTarget or 0 -- -1 left, 0, 1 right (Movement; the server tilts the body, item 20)
+					if pose ~= lastSent or stance ~= lastStance or lean ~= lastLean then
+						lastSent, lastStance, lastLean = pose, stance, lean
+						ctx.Remotes.Pose:FireServer(pose, stance, lean)
 					end
 					local look = workspace.CurrentCamera.CFrame.LookVector.Y
 					local pitch = math.deg(math.asin(math.clamp(look, -1, 1)))

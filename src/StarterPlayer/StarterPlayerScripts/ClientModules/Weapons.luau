@@ -195,7 +195,6 @@ function Weapons.Init(ctx)
 		elseif i.KeyCode == Enum.KeyCode.R then tryReload()
 		elseif i.KeyCode == Enum.KeyCode.One then switchTo(1)
 		elseif i.KeyCode == Enum.KeyCode.Two then switchTo(2)
-		elseif i.KeyCode == Enum.KeyCode.Q then switchTo(cur == 1 and 2 or 1)
 		elseif i.KeyCode == Enum.KeyCode.G and (player:GetAttribute("Grenades") or 0) > 0 and os.clock() - throwStart > Config.Grenade.ThrowAnimTime then
 			throwStart = os.clock() -- plays the toss in step(); the server lets go after Config.Grenade.ReleaseDelay
 			Remotes.Grenade:FireServer(getCam().CFrame.LookVector) -- the server checks the count and throws it
@@ -303,6 +302,8 @@ function Weapons.Init(ctx)
 		recoilP *= decay; recoilY *= decay
 		cam.CFrame = cam.CFrame * CFrame.Angles(math.rad(recoilP - appliedP), math.rad(recoilY - appliedY), 0)
 		appliedP, appliedY = recoilP, recoilY
+		-- lean (item 20): tilt the view; the default camera drops roll every frame, so the whole tilt goes on each frame
+		if St.Lean and St.Lean ~= 0 then cam.CFrame = cam.CFrame * CFrame.Angles(0, 0, -math.rad(Config.Lean.CameraRoll) * St.Lean) end
 
 		local wantADS = adsHeld and not St.Sprinting and not reloading
 		adsA += ((wantADS and 1 or 0) - adsA) * math.min(dt * 12, 1)

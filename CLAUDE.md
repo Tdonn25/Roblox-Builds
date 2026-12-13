@@ -193,7 +193,7 @@ Aiming at someone doesn't look like aiming; running looks like the gun is stuck 
 and a gun that follows the body. Propose options first: real animations (Studio animation generation, Animation
 Editor, an Animation Graph driven by parameters) versus better joint.Transform poses. Needs the two-player test.
 
-### 20. Lean / peek around corners
+### 20. Lean / peek around corners — built 2026-12-13, awaiting the son (test35)
 For example Q/E, so players can shoot around cover. Keep hits server-checked.
 
 ### 21. AFK mode — built 2026-12-13, awaiting the son (test34)

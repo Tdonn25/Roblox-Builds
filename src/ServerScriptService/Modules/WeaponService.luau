@@ -90,6 +90,13 @@ function WeaponService.Init(remotes, dataService)
 		if not hum or hum.Health <= 0 or not myHead or not root then return end
 		if (origin - myHead.Position).Magnitude > 10 then origin = myHead.Position end
 		dir = dir.Unit
+		-- the shot must start where the shooter can really see from: nothing solid between their body and the
+		-- claimed origin (stops shooting from a camera pushed through a wall, e.g. while leaning, item 20)
+		local losParams = RaycastParams.new()
+		losParams.FilterType = Enum.RaycastFilterType.Exclude
+		losParams.FilterDescendantsInstances = {char}
+		local neck = root.Position + Vector3.new(0, 1.5, 0)
+		if workspace:Raycast(neck, origin - neck, losParams) then origin = myHead.Position end
 
 		local w = st.Weapons[st.Current]
 		local now = os.clock()

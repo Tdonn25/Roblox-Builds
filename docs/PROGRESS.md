@@ -601,3 +601,19 @@ when item 22 starts.
   intermission went back to Waiting; Space -> back, intermission restarted; idle in a match -> countdown, then
   moved to the lobby as AFK; key -> rejoined the running match. Log clean. Not checked: the results-screen rule
   (needs a full match) and how another player sees the tag (two players).
+
+### Item 20: lean / peek: built 2026-12-13, awaiting the son (test35)
+- Controls: hold Q to lean left, E to lean right (matches only). Q no longer switches weapons; 1 / 2 and the mouse
+  wheel still do. Leaning stops a sprint, isn't possible while sliding, and slows walking (Config.Lean.MoveSpeed 0.8).
+- How (values in Config.Lean): the server tilts the upper body 25 degrees at the waist (it turns the waist joint's
+  attachment, which replicates), so other players see the lean and the server's own copy of the body, the one
+  shots are checked against, leans too. Your camera swings around the waist by exactly as much as your head
+  moves (about 0.9 stud), so you can't see more than you show. The view tilts 8 degrees (looks only).
+- Server check added in WeaponService: a shot only starts from the claimed camera position if nothing solid is
+  between the shooter's body and it; otherwise it starts from the shooter's head. This also closes the old
+  10-stud allowance for shooting from behind a wall.
+- Checked in Studio (test corner, red target hidden behind a wall edge): before, the target can't be seen; holding
+  E shows it. Camera moved 0.87 stud, server head 0.91; roll 8; walk speed 12. A shot from the leaned camera
+  reached the target; a faked origin behind the wall was moved back to the head. Q leans left; letting go returns
+  the body exactly upright. Log clean.
+- Still to check with two players: how the lean looks on another player and hitting a leaning player.
