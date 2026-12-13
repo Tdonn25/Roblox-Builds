@@ -205,9 +205,11 @@ Horde) with a mode vote showing every mode and its rule; all approved by the son
 1v1, 2v2, 3v3, Capture Point, Capture the Flag, Zombie Horde. Needs teams and per-mode rules; start with the simpler
 modes and confirm each one's rules with us.
 
-### 23. Ranked — ON HOLD until the owner decides
+### 23. Ranked — DONE 2026-12-13
+Closed: Elo rating in FFA/TDM/LMS/CP/CTF (2+ real players), tiers, results +/- rating; two-player test passed; approved by the son (see docs/PROGRESS.md).
 Needs a saved rating, which changes the saved-data shape in DataService (ground rule: owner must OK it first).
 
-### 24. Ability spins (regular and paid "lucky" spin) — ON HOLD until the owner decides
+### 24. Ability spins (regular and paid "lucky" spin) — DONE 2026-12-13
+Closed: six abilities (F), daily free spin, 25 Robux lucky spin with odds shown and PolicyService check; approved by the son. Owner creates the Lucky Spin product when publishing (see docs/PROGRESS.md).
 Touches the Robux code (ground rule: owner OK first). Paid random items need PolicyService checks and visible % odds
 for every prize (Roblox policy).

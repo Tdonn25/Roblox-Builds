@@ -709,7 +709,7 @@ before game modes).
 Son approved Zombie Horde and the new vote screen (2026-12-13). Item 22 is done: all 8 modes approved.
 Final master merge: master had nothing new after 088b8d5. Branch claude/game-modes-60d6e5 is ready to merge into master.
 
-### Items 23 (Ranked) and 24 (ability spins): built 2026-12-13, awaiting the son and a two-player test
+### Items 23 (Ranked) and 24 (ability spins): DONE 2026-12-13, approved by the son
 - Owner said "yes to all" to docs/RANKED_SPINS_PROPOSAL.md (Q1-Q10), including the six new saved fields:
   Rating, RankedGames, PeakRating, Abilities, Ability, LastFreeSpin (new fields only; old saves get the defaults).
 - New: RankedService (Elo, Config.Ranked), AbilityService (abilities, spins, PolicyService check),
