@@ -812,7 +812,7 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   to access Asset", also for public images, even signed in and after a restart), so they're not tested and left
   empty. Known bug for the coordinator: asset downloads fail in Studio on this account.
 
-### Items 30, 31, 33: hits, awards, death screen, branch claude/hits-and-awards-d6785b (built 2026-12-13, awaiting the son; test37-hits)
+### Items 30, 31, 33: hits, awards, death screen, branch claude/hits-and-awards-d6785b: APPROVED by the son 2026-12-13 (test37-hits)
 - Plan: docs/HITS_AWARDS_PLAN.md. Screenshots: docs/screenshots/hits-awards/. Build: builds/ArenaStrike-test37-hits.rbxlx.
 - Item 30 (commit 66fc099): damage numbers over whoever you hit, shooter only, from the server's real damage
   (white body, gold HEADSHOT, red KILL, orange grenade; quick hits stack). Config.DamageNumbers. Red screen-edge
@@ -832,7 +832,7 @@ the Rojo plugin isn't used; master's port 34872 untouched).
 - Two-player local test run by the owner 2026-12-13, "all looked right", logs clean (server and both clients): only
   the shooter sees numbers, player-vs-player hurt glow, no health bar over
   the other player, grenade numbers on a player, seeing the other player's body fall and shooting through it,
-  spectating a real player, Last Stand out-of-lives spectating. Still waiting for the son's verdict on the look.
+  spectating a real player, Last Stand out-of-lives spectating. Approved by the son 2026-12-13.
 - Notes for later: Studio screen_capture doesn't draw BillboardGuis (damage numbers); use a desktop screenshot. The
   execute_luau tool resets a Scriptable camera, so the death cam can look off right after a test script runs.
   Daily goals for awards only sketched (would change saved data; needs the owner's OK).
