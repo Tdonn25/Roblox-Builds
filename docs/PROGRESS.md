@@ -307,3 +307,8 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   Thick, Stem, Post, Guard); AR set slimmer (ring 0.03 -> 0.015, opening 0.035 -> 0.042, post 0.022 -> 0.015,
   stem 0.1 -> 0.045, guards 0.02 -> 0.012). Still centred. docs/screenshots/guns/ar_slim_before/after.jpg.
   The dark gun body under the sight (charging handle, top rail, stock) is unchanged; next step if still too bulky.
+- Owner (via side chat): grenade louder and a visible throw. Config.SoundLevels.Explosion 1.5 -> 2.25. Pressing G
+  now plays a throw: first person, the gun dips and a forearm winds back and throws (grenade in hand until release);
+  other players see the right arm wind back and swing (Config.ThrowPose, via the "ThrowAt" character attribute).
+  The server lets go after Config.Grenade.ReleaseDelay (0.2 s) from the right hand (head if a wall is in the way).
+  First person checked solo, no errors. Third person needs the two-player test restarted.

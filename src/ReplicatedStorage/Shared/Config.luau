@@ -82,7 +82,7 @@ Config.SoundLevels = {
 	SniperShot = 4, RevolverShot = 1.2, PistolShot = 0.65,   -- sniper file is quiet; pistol shouldn't beat the AR
 	PistolReload = 2, SMGReload = 1.3, ShotSilenced = 0.6, Switch = 5, Click = 1.5,
 	Headshot = 0.75, Slide = 2.4,   -- headshot sits between hit and kill; slide file is quiet
-	Explosion = 1.5,                -- grenade blast
+	Explosion = 2.25,               -- grenade blast (was 1.5; owner wanted it louder)
 	Ambient_Lobby = 7.4, Ambient_Dustyard = 1.2, Ambient_NeonComplex = 0.6, Ambient_FrostOutpost = 0.47,
 	Ambient_JungleTemple = 12, Ambient_Skyline = 2.5, Ambient_Foundry = 0.28,
 	-- Ambient_Indoor = 14 when the indoor map exists
@@ -105,6 +105,11 @@ Config.RecoilRecoveryDelay = 0.12  -- seconds after a shot before the fast settl
 Config.CrouchDrop = 1.2       -- studs the body lowers when crouching
 Config.SlideDrop = 1.6        -- studs the body lowers while sliding
 Config.PoseBlendSpeed = 10    -- how fast the body moves into and out of a pose (higher = snappier)
+-- Grenade throw seen by other players: the right arm winds back, then swings forward to release (degrees, like GunArmPose)
+Config.ThrowPose = {
+	Back = {RightShoulder = {150, 0, -15}, RightElbow = {95, 0, 0}},
+	Release = {RightShoulder = {105, 0, -10}, RightElbow = {10, 0, 0}},
+}
 -- Joint bends in degrees: {forward/back, twist, sideways}. Positive first number bends that joint forwards.
 -- Sideways: a positive third number swings a LEFT arm in across the body; a RIGHT arm needs a negative one.
 Config.CrouchPose = {
@@ -145,6 +150,8 @@ Config.Grenade = {
 	KillRadius = 4,     -- this close to the centre (or a direct hit) kills instantly
 	MaxDamage = 90,     -- damage just outside the kill radius
 	SelfDamage = 0.5,   -- your own grenade hurts you this much (0.5 = half); never counts as a kill
+	ReleaseDelay = 0.2, -- seconds from pressing G to the grenade leaving the hand (matches the throw motion)
+	ThrowAnimTime = 0.5, -- length of the throw motion, first and third person
 }
 -- Weapons ------------------------------------------------------------------
 -- Gun shapes are in Shared/GunModels. Guns point toward -Z. Rail, Muzzle, GripPos, MagPos: where attachments go.

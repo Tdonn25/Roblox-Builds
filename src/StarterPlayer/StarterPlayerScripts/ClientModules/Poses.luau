@@ -19,6 +19,16 @@ function Poses.Init(ctx)
 	local Config, St = ctx.Config, ctx.State
 	local player = Players.LocalPlayer
 	local CROUCH, SLIDE = compile(Config.CrouchPose), compile(Config.SlidePose)
+	local THROW_BACK, THROW_REL = compile(Config.ThrowPose.Back), compile(Config.ThrowPose.Release)
+	-- grenade throw (item 13): 0-40% wind back, 40-65% swing forward (the grenade leaves here), then back to the gun
+	local function throwPose(name, base, t)
+		local b, r = THROW_BACK[name], THROW_REL[name]
+		if not b then return base end
+		base = base or ID
+		if t < 0.4 then return base:Lerp(b, t / 0.4) end
+		if t < 0.65 then return b:Lerp(r, (t - 0.4) / 0.25) end
+		return r:Lerp(base, (t - 0.65) / 0.35)
+	end
 	local armsSrc, ARMS -- recompiled whenever Config.GunArmPose is replaced, so it can be tuned while playing
 	local rigs = {} -- character -> {j = joints by name, crouch, slide, pitch, baseHip, animator}
 	local lastSent, lastPitch, lastPitchAt = nil, nil, 0
@@ -68,8 +78,11 @@ function Poses.Init(ctx)
 
 				-- while the engine skips animating a far-away rig, Transform isn't reset, so layering would pile up
 				if not (r.animator and r.animator.EvaluationThrottled) then
+					local throwT = (workspace:GetServerTimeNow() - (char:GetAttribute("ThrowAt") or -99)) / Config.Grenade.ThrowAnimTime
+					local throwing = not mine and throwT >= 0 and throwT < 1
 					for name, j in r.j do
 						local c, s, a, t = CROUCH[name], SLIDE[name], armed and ARMS[name], tilt and tilt[name]
+						if throwing and THROW_BACK[name] then a = throwPose(name, a or nil, throwT) end
 						if c or s or a or t then
 							local off = t or CFrame.identity -- tilt first, in the body's frame, so the arm pose rides on it
 							if c and r.crouch > 0.001 then off *= ID:Lerp(c, r.crouch) end

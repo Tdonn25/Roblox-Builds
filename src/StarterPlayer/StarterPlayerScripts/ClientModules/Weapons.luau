@@ -22,6 +22,7 @@ function Weapons.Init(ctx)
 	local recoilP, recoilY, kick, adsA, sprintA, switchA = 0, 0, 0, 0, 0, 0
 	local appliedP, appliedY, lastShot = 0, 0, 0 -- recoil already added to the camera, so each frame applies only the change
 	local swayX, swayY, bobT = 0, 0, 0
+	local throwStart = -99 -- when G was last pressed (grenade toss)
 	local scoped = false
 	local hipCF = CFrame.new(0.95, -0.85, -1.6)
 	local sprintCF = CFrame.new(0.55, -1.0, -1.3) * CFrame.Angles(math.rad(-12), math.rad(40), math.rad(-8))
@@ -193,7 +194,8 @@ function Weapons.Init(ctx)
 		elseif i.KeyCode == Enum.KeyCode.One then switchTo(1)
 		elseif i.KeyCode == Enum.KeyCode.Two then switchTo(2)
 		elseif i.KeyCode == Enum.KeyCode.Q then switchTo(cur == 1 and 2 or 1)
-		elseif i.KeyCode == Enum.KeyCode.G and (player:GetAttribute("Grenades") or 0) > 0 then
+		elseif i.KeyCode == Enum.KeyCode.G and (player:GetAttribute("Grenades") or 0) > 0 and os.clock() - throwStart > Config.Grenade.ThrowAnimTime then
+			throwStart = os.clock() -- plays the toss in step(); the server lets go after Config.Grenade.ReleaseDelay
 			Remotes.Grenade:FireServer(getCam().CFrame.LookVector) -- the server checks the count and throws it
 			ctx.Audio.Play("Switch")
 		end
@@ -207,6 +209,56 @@ function Weapons.Init(ctx)
 	end)
 
 	-- per-frame ----------------------------------------------------------------
+
+	-- first-person grenade toss (item 13): the gun dips away while the right forearm winds back and throws
+	local toss
+	local function tossModel()
+		if toss then return toss end
+		local function bit(size, color, shape)
+			local p = Instance.new("Part")
+			p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
+			p.Size = size; p.Color = color; p.Material = Enum.Material.SmoothPlastic
+			if shape then p.Shape = shape end
+			return p
+		end
+		toss = {arm = bit(Vector3.new(0.3, 1.3, 0.3), handColor()), hand = bit(Vector3.new(0.36, 0.36, 0.36), handColor()),
+			nade = bit(Vector3.new(0.3, 0.3, 0.3), Color3.fromRGB(60, 80, 50), Enum.PartType.Ball)}
+		return toss
+	end
+	local KEYS = { -- {time, camera-space CFrame of the hand}; the forearm hangs below the hand
+		{0, CFrame.new(0.75, -1.6, -0.8) * CFrame.Angles(math.rad(-20), 0, 0)},
+		{0.6, CFrame.new(0.6, -0.4, -0.6) * CFrame.Angles(math.rad(25), 0, math.rad(-10))},    -- wound back
+		{1, CFrame.new(0.3, -0.3, -1.4) * CFrame.Angles(math.rad(-75), 0, 0)},                 -- release
+		{1.6, CFrame.new(0.2, -1, -1.1) * CFrame.Angles(math.rad(-120), 0, 0)},                -- follow through
+		{2.5, CFrame.new(0.75, -1.8, -0.8) * CFrame.Angles(math.rad(-20), 0, 0)},
+	}
+	local function tossStep(cam, now)
+		local G = Config.Grenade
+		local t = (now - throwStart) / G.ThrowAnimTime
+		local m = toss
+		if t < 0 or t >= 1 then
+			if m and m.arm.Parent then m.arm.Parent = nil; m.hand.Parent = nil; m.nade.Parent = nil end
+			return 0
+		end
+		m = tossModel()
+		local u = t * G.ThrowAnimTime / G.ReleaseDelay -- 1 = the moment the grenade leaves the hand
+		local key = KEYS[#KEYS][2]
+		for i = 1, #KEYS - 1 do
+			local a, b = KEYS[i], KEYS[i + 1]
+			if u < b[1] then
+				local k = (u - a[1]) / (b[1] - a[1])
+				key = a[2]:Lerp(b[2], k * k * (3 - 2 * k))
+				break
+			end
+		end
+		local handCF = cam.CFrame * key
+		m.hand.CFrame = handCF
+		m.arm.CFrame = handCF * CFrame.new(0, -0.75, 0)
+		m.nade.CFrame = handCF * CFrame.new(0, 0.25, -0.1)
+		m.arm.Parent = cam; m.hand.Parent = cam
+		m.nade.Parent = u < 1 and cam or nil
+		return t < 0.15 and t / 0.15 or (t > 0.8 and (1 - t) / 0.2 or 1) -- how far the gun is dipped
+	end
 	local function step(dt)
 		local cam = getCam()
 		local char = player.Character
@@ -297,6 +349,8 @@ function Weapons.Init(ctx)
 			cf = cf * CFrame.new(0, -0.5 * dip, 0.1 * dip) * CFrame.Angles(math.rad(-25 * dip), 0, math.rad(18 * dip))
 		end
 		if switchA > 0 then cf = cf * CFrame.new(0, -switchA, 0.3 * switchA) * CFrame.Angles(math.rad(-40 * switchA), 0, 0) end
+		local tossDip = tossStep(cam, now)
+		if tossDip > 0 then cf = cf * CFrame.new(-0.2 * tossDip, -0.7 * tossDip, 0.2 * tossDip) * CFrame.Angles(math.rad(-30 * tossDip), 0, math.rad(15 * tossDip)) end
 		w.Model:PivotTo(cam.CFrame * cf)
 	end
 

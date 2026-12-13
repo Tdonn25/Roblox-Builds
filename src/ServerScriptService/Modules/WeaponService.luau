@@ -203,14 +203,27 @@ function WeaponService.Init(remotes, dataService)
 		st.Grenades -= 1
 		st.LastThrow = now
 		player:SetAttribute("Grenades", st.Grenades)
+		char:SetAttribute("ThrowAt", workspace:GetServerTimeNow()) -- every client plays the throwing arm (Poses)
 
+		-- let go when the arm comes forward, from the right hand (unless a wall is between head and hand)
+		task.wait(G.ReleaseDelay)
+		if hum.Health <= 0 or not head.Parent or player.Character ~= char then return end
+		local hand = char:FindFirstChild("RightHand")
+		local from = head.Position + look.Unit * 1.5
+		if hand then
+			local handPos = hand.Position + look.Unit * 1
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = {char}
+			if not workspace:Raycast(head.Position, handPos - head.Position, params) then from = handPos end
+		end
 		local dir = (look.Unit + Vector3.new(0, G.ThrowLift, 0)).Unit
 		local nade = Instance.new("Part")
 		nade.Name = "Grenade"; nade.Shape = Enum.PartType.Ball; nade.Size = Vector3.one * 0.6
 		nade.Color = Color3.fromRGB(60, 80, 50); nade.Material = Enum.Material.Metal
 		nade.CustomPhysicalProperties = PhysicalProperties.new(2, 0.6, 0.3)
 		nade.CanTouch = true; nade.CanQuery = false
-		nade.CFrame = CFrame.new(head.Position + look.Unit * 2)
+		nade.CFrame = CFrame.new(from)
 		local light = Instance.new("PointLight"); light.Color = Color3.fromRGB(255, 80, 40); light.Range = 6; light.Brightness = 2; light.Parent = nade
 		nade.Parent = workspace
 		nade:SetNetworkOwner(nil) -- the server runs its physics, not the thrower
