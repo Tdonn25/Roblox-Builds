@@ -222,7 +222,10 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
 ### Owner feedback from playing test11 (relayed via a side chat, 2026-12-12): not on the CLAUDE.md fix list yet
 1. Coins: 50 per kill (now Config.KillCoins = 20, plus HeadshotBonus, doubled for VIP, in MatchService) and an
    on-screen coin total during matches. Uses the existing Coins field, so the saved-data shape is unchanged.
-2. Grenades: new feature. To ask: key, how many per life, damage and radius, fuse time, cook/throw arc,
+2. Grenades: new feature. Owner decided (relayed 2026-12-12): G throws; 2 per life, refilled on respawn; a direct
+   hit or the blast centre kills instantly, damage falls off with distance; I pick a Roblox-licensed explosion
+   sound from the Creator Store and balance it in Config.SoundLevels. Mine to choose, in Config with comments:
+   blast radius, fuse time, throw strength. Was going to ask: key, how many per life, damage and radius, fuse time, cook/throw arc,
    whether they cost coins. Server decides throws and explosions (validated remote), same as guns.
 3. BUG (regression on item 9): other players still can't be seen holding guns. Code reading so far: the server
    builds WorldGun in WeaponService.attachWorld and welds it to RightHand (GunBuilder.AttachToCharacter); the only
