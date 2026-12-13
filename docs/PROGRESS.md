@@ -128,7 +128,13 @@ Two-player local test (2026-12-13, Local Server + 2 players): vote offered TDM a
 Red/Blue, limit 15. Shots at a teammate (Player2 set to Red for the check): no damage. Shots at the enemy: kill,
 Red 1, top bar "Team Deathmatch - RED 1 : BLUE 0 - FIRST TO 15 - YOU ARE BLUE". Played to 15: match ended,
 results "RED TEAM WINS Red 15 - Blue 0", back in the lobby teams cleared. Server and client logs: known noise only.
-Waiting for: the son's look at it, and the owner on 15/25/35, the Last Stand time-out and the names.
+Son approved step 1 (2026-12-13).
+Step 2 Last Stand built (Config.Modes LMS, Lives = 2). Out players go to the lobby until the next match (no
+spectating yet); time-out: most lives, then kills (default, owner to confirm). Two-player test: vote offered
+LMS/TDM/FFA, 2 lives each, after one death Player2 bar "Last Stand - LIVES: 1 - PLAYERS LEFT: 2", second death
+ended the match at once, results "LAST ONE STANDING: Player1" (screenshots/modes/last_stand_results.jpg). Logs: known
+noise only. Waiting for the son.
+Still open with the owner: 15/25/35, the Last Stand time-out, the names.
 Note: a newly opened Studio's Rojo plugin auto-connects to the last port (34872 = master); repoint it to 34873.
 
 ## Decisions
