@@ -96,7 +96,7 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
 10. Loadout menu categories (new 2026-12-12, relayed from the owner via a side chat): items should show in their proper
     categories. Not yet specified which. Likely: the weapon list mixes primaries and secondaries in one list (only a
     small "PRIMARY"/"SECONDARY" tag per row). Attachments already group by Optic/Barrel/Grip/Mag. Confirm with owner.
-    Not on the CLAUDE.md fix list yet (waiting for the owner to OK that edit).
+    Added to the CLAUDE.md fix list as item 10 (owner OK 2026-12-12).
 Sound request extended 2026-12-12: ambient loops per map/lobby and obby sounds added to docs/SOUNDS.md.
 Sound source changed 2026-12-12: owner chose Creator Store sounds instead of uploading their own, each gun type with
 its own sound. 90 free candidates (2-4 per slot) were all loaded and confirmed playable in Studio. Owner and son pick in

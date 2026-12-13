@@ -132,3 +132,9 @@ Crouch and slide only lower the camera; the body stays standing, so other player
 R15 characters now use AnimationConstraint joints (Avatar Joint Upgrade), so poses are set through joint.Transform,
 not C0. The same change breaks GunBuilder.AttachToCharacter (shoulder.C0 is read-only): other players never see a
 gun in your hand ("[Weapon] world gun failed" in the log). Fix both together.
+
+### 10. Loadout menu categories (added 2026-12-12)
+Items should show up in their proper categories in the loadout menus. Which items are wrong is not yet confirmed.
+What the code does now (UI.luau renderLoadout): all six weapons sit in one list with only a small PRIMARY/SECONDARY
+tag per row; attachments are already grouped by Optic/Barrel/Grip/Mag per Config.Weapons[id].Categories; skins are
+one list. Likely fix: split the weapon list into Primary and Secondary sections. Confirm with the owner first.
