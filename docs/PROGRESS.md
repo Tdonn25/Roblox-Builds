@@ -300,3 +300,10 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   lines slide in and fade out (max 6), death overlay fades in. Config.UIAnimSpeed, KillFeedTime, KillFeedMax.
 - Seen in passing: one Jungle Temple spawn put the player on a high green block next to a big cyan neon part.
   Not investigated.
+- 2026-12-13 two-player test (owner started it): gun kill gave +50 coins (750 -> 800) and the +25 heal (Roblox's
+  own slow regen adds a little on top); grenade direct hit killed Player2, kill feed "Player1 [Grenade] Player2",
+  kill counted, 1 grenade left. No errors on server or either client.
+- Owner (via side chat): AR sights too beefy. Ring sights now take optional sizes in Config.Weapons[id].Iron (Hole,
+  Thick, Stem, Post, Guard); AR set slimmer (ring 0.03 -> 0.015, opening 0.035 -> 0.042, post 0.022 -> 0.015,
+  stem 0.1 -> 0.045, guards 0.02 -> 0.012). Still centred. docs/screenshots/guns/ar_slim_before/after.jpg.
+  The dark gun body under the sight (charging handle, top rail, stock) is unchanged; next step if still too bulky.

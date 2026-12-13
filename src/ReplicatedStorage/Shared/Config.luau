@@ -150,13 +150,15 @@ Config.Grenade = {
 -- Gun shapes are in Shared/GunModels. Guns point toward -Z. Rail, Muzzle, GripPos, MagPos: where attachments go.
 -- Sight: eye height when aiming with iron sights (studs above the gun centre).
 -- Iron: iron sights, {Rear = z, Front = z, Style = "Ring" or "Notch"} (z positions along the gun; front is negative).
+--   Ring sights can also set their sizes (studs): Hole (half the opening), Thick (ring), Stem, Post (front post), Guard.
+--   Smaller = slimmer sights that block less of the view. Leave them out for the default sizes.
 Config.WeaponOrder = {"AR", "SMG", "Shotgun", "Sniper", "Pistol", "Revolver"}
 Config.Weapons = {
 	AR = {
 		Name = "VX-12 Rifle", Slot = "Primary", Price = 0, Desc = "Balanced full-auto rifle.",
 		Damage = 22, Head = 1.7, RPM = 650, Mag = 30, Reserve = 150, Reload = 2.1, Spread = 1.6, ADSSpread = 0.3,
 		Recoil = 1.0, Range = 350, Pellets = 1, Auto = true, ADSFov = 55, SpeedMod = 0,
-		Rail = V(0, 0.19, -0.1), Sight = 0.34, Iron = {Rear = 0.5, Front = -1.5, Style = "Ring"}, Muzzle = V(0, 0.06, -1.98), GripPos = V(0, -0.3, -0.85), MagPos = V(0, -0.8, -0.05),
+		Rail = V(0, 0.19, -0.1), Sight = 0.34, Iron = {Rear = 0.5, Front = -1.5, Style = "Ring", Hole = 0.042, Thick = 0.015, Stem = 0.045, Post = 0.015, Guard = 0.012}, Muzzle = V(0, 0.06, -1.98), GripPos = V(0, -0.3, -0.85), MagPos = V(0, -0.8, -0.05),
 		Categories = {"Optic", "Barrel", "Grip", "Mag"},
 		ShotSound = "rbxassetid://113450029049580", ReloadSound = "rbxassetid://140069224599018", -- semi auto rifle shot / assault rifle reload
 	},

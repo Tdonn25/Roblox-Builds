@@ -75,23 +75,26 @@ function GunBuilder.Build(weaponId, skinId, attach, anchored)
 	elseif w.Iron then
 		-- iron sights: the top of the front post sits in the middle of the rear ring/notch, at the eye height
 		local S, base, rz, fz = w.Sight, rail.Y, w.Iron.Rear, w.Iron.Front
-		if w.Iron.Style == "Ring" then
-			local h, t = 0.035, 0.03 -- hole half-size, ring thickness
+		local I = w.Iron
+		if I.Style == "Ring" then
+			local h, t = I.Hole or 0.035, I.Thick or 0.03 -- hole half-size, ring thickness
+			local gw = I.Guard or 0.02 -- front post guard width
 			add(V(2 * (h + t), t, 0.04), V(0, S + h + t / 2, rz), "dark")
 			add(V(2 * (h + t), t, 0.04), V(0, S - h - t / 2, rz), "dark")
 			add(V(t, 2 * h, 0.04), V(h + t / 2, S, rz), "dark")
 			add(V(t, 2 * h, 0.04), V(-h - t / 2, S, rz), "dark")
 			local stem = S - h - t - base
-			if stem > 0.01 then add(V(0.1, stem, 0.06), V(0, base + stem / 2, rz), "dark") end
-			add(V(0.02, S + 0.02 - base, 0.03), V(0.05, (S + 0.02 + base) / 2, fz), "dark")   -- front post guards
-			add(V(0.02, S + 0.02 - base, 0.03), V(-0.05, (S + 0.02 + base) / 2, fz), "dark")
+			if stem > 0.01 then add(V(I.Stem or 0.1, stem, 0.06), V(0, base + stem / 2, rz), "dark") end
+			add(V(gw, S + 0.02 - base, 0.03), V(0.05, (S + 0.02 + base) / 2, fz), "dark")   -- front post guards
+			add(V(gw, S + 0.02 - base, 0.03), V(-0.05, (S + 0.02 + base) / 2, fz), "dark")
 		else -- "Notch": two rear posts with a gap, tops level with the front post
 			local nb = S - 0.04
 			if nb - base > 0.01 then add(V(0.16, nb - base, 0.05), V(0, (nb + base) / 2, rz), "dark") end
 			add(V(0.05, 0.04, 0.05), V(0.05, S - 0.02, rz), "dark")
 			add(V(0.05, 0.04, 0.05), V(-0.05, S - 0.02, rz), "dark")
 		end
-		add(V(0.022, S - base, 0.022), V(0, (S + base) / 2, fz), "accent", "Neon", Color3.fromRGB(255, 120, 40)) -- front post
+		local pw = I.Post or 0.022
+		add(V(pw, S - base, pw), V(0, (S + base) / 2, fz), "accent", "Neon", Color3.fromRGB(255, 120, 40)) -- front post
 	end
 	model:SetAttribute("SightY", sightY)
 
