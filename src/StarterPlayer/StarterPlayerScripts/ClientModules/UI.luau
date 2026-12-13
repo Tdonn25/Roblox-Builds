@@ -90,16 +90,26 @@ function UI.Init(ctx)
 		table.insert(hmLines, New("Frame", {Parent = hm, Size = UDim2.fromOffset(2, 26), AnchorPoint = Vector2.new(0.5, 0.5), Rotation = rot, BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1)}))
 	end
 	local hmToken = 0
-	function self.Hitmarker(head, kill)
+	local hmScale = New("UIScale", {Parent = hm})
+	function self.Hitmarker(head, kill) -- pops in a little big, then shrinks and fades (item 8)
 		hmToken += 1
 		local tok = hmToken
-		for _, l in hmLines do l.BackgroundColor3 = kill and T.Bad or (head and T.Accent or Color3.new(1, 1, 1)) end
+		local dur = (kill and 0.3 or 0.15) * Config.UIAnimSpeed
+		for _, l in hmLines do
+			l.BackgroundColor3 = kill and T.Bad or (head and T.Accent or Color3.new(1, 1, 1))
+			l.BackgroundTransparency = 0
+			TweenService:Create(l, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {BackgroundTransparency = 1}):Play()
+		end
+		hmScale.Scale = kill and 1.6 or 1.3
+		TweenService:Create(hmScale, TweenInfo.new(dur * 0.6, Enum.EasingStyle.Back), {Scale = 1}):Play()
 		hm.Visible = true
-		task.delay(kill and 0.3 or 0.12, function() if hmToken == tok then hm.Visible = false end end)
+		task.delay(dur, function() if hmToken == tok then hm.Visible = false end end)
 	end
 
 	local hpBack = New("Frame", {Parent = hud, Size = UDim2.fromOffset(280, 18), Position = UDim2.new(0, 24, 1, -44), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.3})
 	Corner(hpBack, 6)
+	-- pale "damage taken" bar behind the health bar: it catches up a moment after you get hit (item 8)
+	local hpLag = New("Frame", {Parent = hpBack, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 0.9, 0.85), BackgroundTransparency = 0.35, BorderSizePixel = 0}); Corner(hpLag, 6)
 	local hpFill = New("Frame", {Parent = hpBack, Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Good, BorderSizePixel = 0}); Corner(hpFill, 6)
 	local hpText = Label(hud, "100", UDim2.fromOffset(280, 24), UDim2.new(0, 24, 1, -72), 20)
 
@@ -121,7 +131,7 @@ function UI.Init(ctx)
 
 	local ammoText = Label(hud, "", UDim2.fromOffset(260, 48), UDim2.new(1, -284, 1, -86), 40, {TextXAlignment = RIGHT})
 	local wpnText = Label(hud, "", UDim2.fromOffset(260, 22), UDim2.new(1, -284, 1, -112), 16, {TextXAlignment = RIGHT, TextColor3 = T.Accent})
-	local nadeText = Label(hud, "", UDim2.fromOffset(260, 20), UDim2.new(1, -284, 1, -134), 14, {TextXAlignment = RIGHT, TextColor3 = T.Dim})
+	local nadeText = Label(hud, "", UDim2.fromOffset(260, 20), UDim2.new(1, -284, 1, -134), 14, {TextXAlignment = RIGHT, TextColor3 = T.Dim, TextStrokeTransparency = 0.4}) -- outline: readable on snow
 	local function showNades() local n = player:GetAttribute("Grenades") or 0; nadeText.Text = "GRENADES  " .. string.rep("● ", n) .. (n == 0 and "-" or ""); nadeText.TextColor3 = n > 0 and T.Text or T.Dim end
 	player:GetAttributeChangedSignal("Grenades"):Connect(showNades)
 	showNades()
@@ -151,7 +161,11 @@ function UI.Init(ctx)
 		local hum = char:WaitForChild("Humanoid")
 		local function upd()
 			local h = math.max(0, hum.Health)
-			hpFill.Size = UDim2.fromScale(h / hum.MaxHealth, 1)
+			local size = UDim2.fromScale(h / hum.MaxHealth, 1)
+			TweenService:Create(hpFill, TweenInfo.new(0.15 * Config.UIAnimSpeed), {Size = size}):Play()
+			-- the pale bar waits a moment, then slides down (healing just moves it up at once)
+			if size.X.Scale >= hpLag.Size.X.Scale then hpLag.Size = size
+			else TweenService:Create(hpLag, TweenInfo.new(0.5 * Config.UIAnimSpeed, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.35 * Config.UIAnimSpeed), {Size = size}):Play() end
 			hpFill.BackgroundColor3 = h < 30 and T.Bad or T.Good
 			hpText.Text = tostring(math.ceil(h))
 		end
@@ -164,13 +178,27 @@ function UI.Init(ctx)
 	-- kill feed
 	local lastKiller
 	local feed = New("Frame", {Parent = hud, Size = UDim2.fromOffset(360, 220), Position = UDim2.new(1, -380, 0, 20), BackgroundTransparency = 1})
-	New("UIListLayout", {Parent = feed, Padding = UDim.new(0, 3), HorizontalAlignment = Enum.HorizontalAlignment.Right})
+	New("UIListLayout", {Parent = feed, Padding = UDim.new(0, 3), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder})
+	local feedN = 0
 	Remotes.KillFeed.OnClientEvent:Connect(function(killer, victim, weapon, head)
 		local mine = killer == player.Name or victim == player.Name
-		local l = Label(feed, killer .. "  [" .. weapon .. (head and " HS" or "") .. "]  " .. victim, UDim2.new(1, 0, 0, 22), nil, 14, {
+		-- each line slides in from the right and fades out (item 8); the oldest goes when there are too many
+		feedN += 1
+		local row = New("Frame", {Parent = feed, Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, LayoutOrder = feedN})
+		local l = Label(row, killer .. "  [" .. weapon .. (head and " HS" or "") .. "]  " .. victim, UDim2.new(1, 0, 1, 0), UDim2.fromOffset(380, 0), 14, {
 			BackgroundColor3 = mine and T.Accent or T.Bg, BackgroundTransparency = 0.3, TextColor3 = mine and Color3.new(0, 0, 0) or T.Text, TextXAlignment = RIGHT})
 		Corner(l, 4)
-		task.delay(5, function() l:Destroy() end)
+		TweenService:Create(l, TweenInfo.new(0.25 * Config.UIAnimSpeed, Enum.EasingStyle.Quart), {Position = UDim2.new()}):Play()
+		local rows = {}
+		for _, c in feed:GetChildren() do if c:IsA("Frame") then table.insert(rows, c) end end
+		table.sort(rows, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+		for i = 1, #rows - Config.KillFeedMax do rows[i]:Destroy() end
+		task.delay(Config.KillFeedTime, function()
+			if not row.Parent then return end
+			local fade = TweenInfo.new(0.4 * Config.UIAnimSpeed)
+			TweenService:Create(l, fade, {BackgroundTransparency = 1, TextTransparency = 1}):Play()
+			task.delay(0.4 * Config.UIAnimSpeed, function() row:Destroy() end)
+		end)
 		if victim == player.Name then lastKiller = killer end
 	end)
 
@@ -628,6 +656,10 @@ function UI.Init(ctx)
 			local char = player.Character
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
 			local dead = not hum or hum.Health <= 0
+			if dead and not death.Visible then -- fade the dark overlay in instead of snapping (item 8)
+				death.BackgroundTransparency = 1
+				TweenService:Create(death, TweenInfo.new(0.4 * Config.UIAnimSpeed), {BackgroundTransparency = 0.6}):Play()
+			end
 			death.Visible = dead
 			if dead then deathText.Text = lastKiller and ("ELIMINATED BY " .. lastKiller) or "ELIMINATED" end
 		end

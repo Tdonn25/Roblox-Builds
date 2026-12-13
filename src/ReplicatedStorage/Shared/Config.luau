@@ -129,6 +129,11 @@ Config.AimPitchMax = 80       -- degrees up or down other players can see you ai
 Config.AimSendStep = 3        -- only tell the server when your aim has moved this many degrees (less network)
 
 
+-- HUD feel (fix-list item 8)
+Config.UIAnimSpeed = 1     -- length of HUD animations (health bar, hit marker, kill feed, death fade). 0.5 = twice as fast, 2 = slower
+Config.KillFeedTime = 5    -- seconds a kill feed line stays before fading out
+Config.KillFeedMax = 6     -- most kill feed lines shown at once (oldest goes first)
+
 -- Grenades (fix-list item 13). Press G to throw. Free; refilled every time you respawn.
 Config.Grenade = {
 	PerLife = 2,        -- grenades you get each life
