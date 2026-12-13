@@ -24,6 +24,7 @@ local function apply(pl, delta)
 	local p = DataService.Get(pl)
 	if not p then return 0 end
 	delta = math.round(delta)
+	print(string.format("[Ranked] %s %d -> %d (%+d)", pl.Name, p.Rating, math.max(0, p.Rating + delta), delta))
 	p.Rating = math.max(0, p.Rating + delta)
 	p.RankedGames += 1
 	p.PeakRating = math.max(p.PeakRating, p.Rating)
