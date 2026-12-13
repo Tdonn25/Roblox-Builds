@@ -68,7 +68,8 @@ The audio code is wired up and called (Shot, ShotSilenced, Reload, Hit, Headshot
 - Preload the sounds so the first shot is not silent or late, and vary pitch slightly from shot to shot so automatic fire does not sound mechanical.
 - The game uses Sound instances. Check the current Roblox audio docs before building on that, in case a newer API is now preferred.
 
-### 4. Maps are too small and too empty
+### 4. Maps are too small and too empty — six maps rebuilt; Skyline and Foundry await the son (test24); indoor map to do
+Status 2026-12-13: Dustyard, Neon Complex, Frost Outpost, Jungle Temple approved; Skyline and Foundry built, pending review (see docs/PROGRESS.md).
 What I found in MapBuilder:
 - Arenas are 200 to 260 studs square (Skyline is a 3 by 3 grid of 56-stud rooftops). At the 23 studs per second sprint, that is about ten seconds wall to wall.
 - Size is not one number. Walls, towers, ramps and spawn rings are hard-coded offsets, so enlarging a map means laying it out again, not changing the `arena()` argument.

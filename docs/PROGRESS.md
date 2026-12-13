@@ -86,7 +86,8 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
    Not tested yet (needs 2 players or real ids): enemy shot sounds and the one-bang shotgun rule, Purchase.
    Committed with the real ids once the son approved them (2026-12-12).
    The uncommitted files are Config, Audio, Weapons, UI, WeaponService, docs/SOUNDS.md and this file.
-4. Map size: not started. Direction changed 2026-12-12: "slightly larger", more detail, indoor areas, plus one new
+4. Map size: all six maps rebuilt. Dustyard, Neon Complex, Frost Outpost, Jungle Temple approved; Skyline and Foundry
+   built 2026-12-13 (test24), waiting for the son. Still to do: the new all-indoor map. Direction 2026-12-12: "slightly larger", more detail, indoor areas, plus one new
    all-indoor map (see CLAUDE.md "Added 2026-12-12").
 5. Gun models: **BUILT 2026-12-13, waiting for the son's verdict in the combined test build.** Route A (procedural).
    Shapes moved to Shared/GunModels.luau: cylinders, wedges, balls and rotated parts (25-50 parts per gun, was 3-6).
@@ -228,6 +229,36 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
 - Ground "after" shot from 13 studs south of the before spot (a crate stack now sits in front of the old one).
 - Screenshots: docs/screenshots/jungle.
 
+### 4. Skyline rebuilt: BUILT 2026-12-13, waiting for the son's verdict (owner said "finish them without me")
+- Size: 3 x 3 roofs of 72 studs on a 100-stud grid (was 56 on 80, about +25% across). Roofs sit at three heights
+  (30/36/42); every bridge is a railed ramp (6 up over 28). Fall below the rooftops (deathY 10) and you're out, as before.
+- Each roof has its own theme: helipad control building (two storeys) in the middle; rooftop garden with fountain,
+  hedges and gazebo; construction site with a climbable steel deck and a tower crane; utility roof with a wooden water
+  tower, air-con units, solar panels and a shed; two-storey office penthouse with desks and a terrace; giant billboard
+  with a sniper catwalk and a small rooftop bar; pool deck with a cabana and hot tub; radio mast with dishes and a
+  two-storey equipment building; brick warehouse with a walk-through container and a forklift. City streets far below.
+- Counts: parts 534 -> 1180, lights 17 -> 12, spawns 20 -> 34 (0 blocked), build 6.8 -> 13 ms.
+- Walked in play: centre -> bridge -> billboard roof -> catwalk ramp onto the catwalk; west ramp onto the construction
+  deck; off an edge (eliminated). Fixed after the first look: two low walls on the centre roof stood in front of the
+  east and west bridges, and the construction ramp crossed the east bridge path (moved to the west edge).
+- Before shots are the approved brightness-pass shots (same layout). Screenshots: docs/screenshots/skyline.
+
+### 4. Foundry rebuilt: BUILT 2026-12-13, waiting for the son's verdict
+- Size 240 -> 300 studs (+25%). Designed layout replaces 30 random crates: lava river across the middle (kept, still
+  kills) with a casting island under a yellow gantry and a ladle pouring into a glowing crucible; side bridges; high
+  catwalks along the east and west walls (top at 14) crossing the river, ramps at both ends. North: two-storey casting
+  hall with glowing moulds, conveyor belts with hot ingots, a press you walk under, ore yard with piles, a hopper and
+  mine carts on rails. South: storage racks (full-height cover), forklift, one-storey pattern shop, control room on
+  stilts with windows over the river (ramp at the back), tank farm with pipes and a pump house. Roof trusses on the
+  walls, steel coil stacks, girder piles, chimneys in the corners. Kept darker so the lava carries the scene.
+- Counts: parts 102 -> 461, lights 13 -> 12, spawns 14 -> 28 (0 blocked, none on lava), build 1.5 -> 6 ms.
+- Walked in play: ramp -> control room through its door; east catwalk south ramp -> over the river -> north ramp;
+  across the island; casting hall door -> stairs -> upper floor; into the lava (killed). Fixed after the first look:
+  the console screen blocked the control-room windows, and the ladle's pour stream did not line up with its lip.
+- Screenshots: docs/screenshots/foundry.
+- Seen in shots, not new: the lobby platform (600 up, 3000 studs away) is a small white shape on the horizon when
+  you look north from a map. Same on every map; could be hidden by moving the lobby further away or with fog.
+
 ### Owner feedback from playing test11 (relayed via a side chat, 2026-12-12): now fix-list items 11-13 in CLAUDE.md
 1. Coins: 50 per kill (now Config.KillCoins = 20, plus HeadshotBonus, doubled for VIP, in MatchService) and an
    on-screen coin total during matches. Uses the existing Coins field, so the saved-data shape is unchanged.
@@ -321,3 +352,4 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   (docs/screenshots/grenades/tp_left_windup.jpg, tp_left_release.jpg). Real throw: grenade appeared 2.2 studs from
   the left hand (one frame of travel), count 2 -> 1. No errors on server or either client. Waiting for the son.
 - Built builds/ArenaStrike-test23.rbxlx (2026-12-13): test22 plus the slimmer AR sights, louder explosion and left-arm grenade throw.
+- Built builds/ArenaStrike-test24.rbxlx (2026-12-13): test23 plus the rebuilt Skyline and Foundry.
