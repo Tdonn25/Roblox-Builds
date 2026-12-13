@@ -218,3 +218,14 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
   the N door, across a bridge and up both tree houses, watch house and archive to the roof.
 - Ground "after" shot from 13 studs south of the before spot (a crate stack now sits in front of the old one).
 - Screenshots: docs/screenshots/jungle.
+
+### Owner feedback from playing test11 (relayed via a side chat, 2026-12-12): not on the CLAUDE.md fix list yet
+1. Coins: 50 per kill (now Config.KillCoins = 20, plus HeadshotBonus, doubled for VIP, in MatchService) and an
+   on-screen coin total during matches. Uses the existing Coins field, so the saved-data shape is unchanged.
+2. Grenades: new feature. To ask: key, how many per life, damage and radius, fuse time, cook/throw arc,
+   whether they cost coins. Server decides throws and explosions (validated remote), same as guns.
+3. BUG (regression on item 9): other players still can't be seen holding guns. Code reading so far: the server
+   builds WorldGun in WeaponService.attachWorld and welds it to RightHand (GunBuilder.AttachToCharacter); the only
+   client code that hides it is Weapons.luau for your own character (LocalTransparencyModifier, local only).
+   So the cause is not visible from reading; it needs a real two-player test (Studio Test > Clients and Servers,
+   2 players) to see whether the gun replicates, is welded somewhere wrong, or is hidden on the other client.
