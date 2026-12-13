@@ -170,6 +170,25 @@ Config.GunArmPose = { -- how other players see you hold your gun: rifle up at th
 Config.AimPitchSplit = {Waist = 0.4, Shoulders = 0.6, Neck = 0.6}
 Config.AimPitchMax = 80       -- degrees up or down other players can see you aim
 Config.AimSendStep = 3        -- only tell the server when your aim has moved this many degrees (less network)
+-- Holding a gun (fix-list item 19). Other players see your gun held in both hands, pointing where you look. Each
+-- frame the arms are worked out from the gun (IK): the right hand on the grip, the left hand on the front. The
+-- running animation still moves the legs, but no longer swings the arms (that used to throw the gun into the sky).
+-- Positions are in studs from the Pivot, seen from behind the player: x = right, y = up, z = back (forward is -z).
+-- Rot is the gun's turn in degrees {down/up, left/right, roll}.
+Config.GunHold = {
+	Enabled = true,          -- false = the old arm pose (GunArmPose) layered on the default animations
+	Pivot = V(0.45, 0.4, 0), -- point near the right shoulder (from the chest centre) the gun swings around when you look up/down
+	Ready = {Pos = V(-0.25, -0.35, -1.0), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -25},      -- normal: gun at chest height, pointing ahead
+	Aim = {Pos = V(-0.4, 0.6, -0.9), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -30},        -- aiming down sights: raised so the sights are at the eye
+	Sprint = {Pos = V(-0.45, -0.75, -0.7), Rot = {-35, 35, 0}, PitchFollow = 0.3, Twist = -10}, -- sprinting: angled down across the body
+	-- Twist: degrees the shoulders turn toward the gun (negative = left shoulder forward, like a real rifle stance);
+	-- the head turns back so it still faces ahead
+	ElbowR = V(1, -1, 0.5),  -- which way the right elbow points (x right, y up, z back)
+	ElbowL = V(-0.7, -1, 0.3), -- which way the left elbow points
+	LeftHandRot = {0, 0, 0}, -- turn of the left hand where it holds the front of the gun
+	LeftSlide = true,        -- if the left hand can't reach the front of a long gun, it slides back along the gun until it can
+	Blend = 12,              -- how fast the gun moves between stances (higher = snappier)
+}
 
 
 -- HUD feel (fix-list item 8)

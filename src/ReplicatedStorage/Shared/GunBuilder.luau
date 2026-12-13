@@ -97,6 +97,7 @@ function GunBuilder.Build(weaponId, skinId, attach, anchored)
 		add(V(pw, S - base, pw), V(0, (S + base) / 2, fz), "accent", "Neon", Color3.fromRGB(255, 120, 40)) -- front post
 	end
 	model:SetAttribute("SightY", sightY)
+	model:SetAttribute("WeaponId", weaponId) -- other clients use it to find where the left hand goes (Config HandL)
 
 	-- barrel
 	local muzzle = w.Muzzle

@@ -565,3 +565,22 @@ when item 22 starts.
 - Still to check with two players: the flash on a real other player while they shoot.
 - Note: a second Studio window (the game-modes session's) can stop this window from rendering; screenshots came
   back white until it was back in front.
+
+### Item 19: character poses: built 2026-12-13, awaiting the son (test33)
+- Owner chose "A: code poses" (joint.Transform, no uploaded animations).
+- Before (item19_before_*): standing, the gun hung low and sideways at the hip with the left hand in the air;
+  running, the arm swing pointed the rifle at the sky ("stuck to the hand").
+- Now (Poses.luau, values in Config.GunHold): the gun is placed first, in front of the chest, facing where the
+  player looks, and both arms are solved onto it (two-bone IK; Roblox's IKControl had no effect on these rigs).
+  Right hand on the grip, left hand on the front of the gun, sliding back along it if the arm can't reach
+  (LeftSlide). Shoulders turn a little toward the gun (Twist) and the head turns back to face ahead.
+  Three stances, blended (GunHold.Blend):
+  - Ready: gun at chest height, pointing ahead, follows looking up and down.
+  - Aim (right mouse): raised to the eye; sights measured 0.1 stud below and in line with the eye.
+  - Sprint: gun angled down across the body; the legs keep running, the gun no longer swings with the arms.
+  Your stance is sent to the server with the existing Pose remote (validated against Ready/Aim/Sprint) so other
+  players see it. Crouch and slide keep working on top; the grenade throw still uses the left arm.
+- Checked in Studio on a test pad: AR ready, aim, sprint, walk, crouch; pistol held two-handed. Log clean (the
+  rbxassetid 203785492 type message was already there). Frame rate not measurable here (Studio unfocused = 15 fps
+  cap); the cost is two small arm solves per player per frame.
+- Still to check with two players: how another player's pose looks while they aim, run and shoot.

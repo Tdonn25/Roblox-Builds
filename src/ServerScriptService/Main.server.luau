@@ -45,10 +45,12 @@ end)
 -- crouch/slide pose, so other players' clients can draw it. Looks only: the hitbox shrinks because the owning
 -- client lowers its own character, which it already controls.
 local POSES = {Stand = true, Crouch = true, Slide = true}
-Remotes.Pose.OnServerEvent:Connect(function(player, pose)
+local STANCES = {Ready = true, Aim = true, Sprint = true} -- how the gun is held (item 19); looks only
+Remotes.Pose.OnServerEvent:Connect(function(player, pose, stance)
 	if type(pose) ~= "string" or not POSES[pose] then return end
 	local char = player.Character
 	if char and char:GetAttribute("Pose") ~= pose then char:SetAttribute("Pose", pose) end
+	if type(stance) == "string" and STANCES[stance] and char and char:GetAttribute("Stance") ~= stance then char:SetAttribute("Stance", stance) end
 end)
 
 -- where a player is looking up/down, so other clients can tilt their gun and body. Looks only, never used for hits.
