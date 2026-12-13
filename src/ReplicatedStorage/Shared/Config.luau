@@ -480,6 +480,8 @@ Config.ObbyStepHeight = 2        -- lobby obby: how much higher each pad is than
 -- Lighting quality (fix-list item 14, step 1) ------------------------------------------
 -- Two settings only Studio can change (game scripts aren't allowed), so they live in default.project.json under
 -- "Lighting" and go into every build: LightingStyle "Realistic" (old "Soft") and PrioritizeLightingQuality true
+-- (default.project.json also marks Lighting as already migrated: without that, Studio re-runs its lighting
+-- migration when it opens a built file and silently switches back to Soft with quality off. Fixed 2026-12-13.)
 -- (old false). Realistic = proper sun shadows and lamps that light nearby walls; Soft = the old flat look.
 -- This one scripts can set; it's applied when the server starts:
 Config.LightingQuality = {

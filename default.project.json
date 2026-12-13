@@ -24,7 +24,11 @@
       "$className": "Lighting",
       "$properties": {
         "LightingStyle": "Realistic",
-        "PrioritizeLightingQuality": true
+        "PrioritizeLightingQuality": true,
+        "Attributes": {
+          "RBX_LightingCompatibilityMigrated": { "Bool": true },
+          "RBX_LightingTechnologyUnifiedMigration": { "Bool": true }
+        }
       }
     }
   }

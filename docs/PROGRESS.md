@@ -742,3 +742,11 @@ Final master merge: master had nothing new after 088b8d5. Branch claude/game-mod
   Replaced by four legs leaning in from the platform to a crown block, with two cross braces (derrick_before.jpg vs
   derrick_after.jpg, seen in a test place built from this branch).
 Son approved both (2026-12-13).
+
+### Built place files opened with Soft lighting (found 2026-12-13, owner OK'd the fix)
+Every place built with `rojo build` (including builds/ArenaStrike-final.rbxlx) opened in Studio as LightingStyle Soft
+with PrioritizeLightingQuality off, so the item 14 Realistic lighting never showed in them (it only showed when Rojo
+synced live). Game scripts can't set these ("lacking capability PluginOrOpenCloud"). Cause: on opening a file Studio
+runs a one-time lighting migration unless Lighting carries its "already migrated" attributes. default.project.json now
+sets RBX_LightingCompatibilityMigrated and RBX_LightingTechnologyUnifiedMigration on Lighting. A fresh build opens as
+Realistic with quality on; the match log confirms it (screenshots/dustyard_fix/fort_after_realistic.jpg).
