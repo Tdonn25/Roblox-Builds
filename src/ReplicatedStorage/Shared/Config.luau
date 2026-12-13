@@ -105,10 +105,11 @@ Config.RecoilRecoveryDelay = 0.12  -- seconds after a shot before the fast settl
 Config.CrouchDrop = 1.2       -- studs the body lowers when crouching
 Config.SlideDrop = 1.6        -- studs the body lowers while sliding
 Config.PoseBlendSpeed = 10    -- how fast the body moves into and out of a pose (higher = snappier)
--- Grenade throw seen by other players: the right arm winds back, then swings forward to release (degrees, like GunArmPose)
+-- Grenade throw seen by other players: the LEFT arm (the gun stays in the right hand) winds back, then swings forward
+-- to release (degrees, like GunArmPose; the left arm uses the opposite sideways sign)
 Config.ThrowPose = {
-	Back = {RightShoulder = {150, 0, -15}, RightElbow = {95, 0, 0}},
-	Release = {RightShoulder = {105, 0, -10}, RightElbow = {10, 0, 0}},
+	Back = {LeftShoulder = {150, 0, 15}, LeftElbow = {95, 0, 0}},
+	Release = {LeftShoulder = {105, 0, 10}, LeftElbow = {10, 0, 0}},
 }
 -- Joint bends in degrees: {forward/back, twist, sideways}. Positive first number bends that joint forwards.
 -- Sideways: a positive third number swings a LEFT arm in across the body; a RIGHT arm needs a negative one.

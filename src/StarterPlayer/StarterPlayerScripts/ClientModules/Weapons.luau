@@ -210,7 +210,7 @@ function Weapons.Init(ctx)
 
 	-- per-frame ----------------------------------------------------------------
 
-	-- first-person grenade toss (item 13): the gun dips away while the right forearm winds back and throws
+	-- first-person grenade toss (item 13): the gun dips away while the left forearm winds back and throws
 	local toss
 	local function tossModel()
 		if toss then return toss end
@@ -226,11 +226,11 @@ function Weapons.Init(ctx)
 		return toss
 	end
 	local KEYS = { -- {time, camera-space CFrame of the hand}; the forearm hangs below the hand
-		{0, CFrame.new(0.75, -1.6, -0.8) * CFrame.Angles(math.rad(-20), 0, 0)},
-		{0.6, CFrame.new(0.6, -0.4, -0.6) * CFrame.Angles(math.rad(25), 0, math.rad(-10))},    -- wound back
-		{1, CFrame.new(0.3, -0.3, -1.4) * CFrame.Angles(math.rad(-75), 0, 0)},                 -- release
-		{1.6, CFrame.new(0.2, -1, -1.1) * CFrame.Angles(math.rad(-120), 0, 0)},                -- follow through
-		{2.5, CFrame.new(0.75, -1.8, -0.8) * CFrame.Angles(math.rad(-20), 0, 0)},
+		{0, CFrame.new(-0.75, -1.6, -0.8) * CFrame.Angles(math.rad(-20), 0, 0)},
+		{0.6, CFrame.new(-0.6, -0.4, -0.6) * CFrame.Angles(math.rad(25), 0, math.rad(10))},    -- wound back
+		{1, CFrame.new(-0.3, -0.3, -1.4) * CFrame.Angles(math.rad(-75), 0, 0)},                -- release
+		{1.6, CFrame.new(-0.2, -1, -1.1) * CFrame.Angles(math.rad(-120), 0, 0)},               -- follow through
+		{2.5, CFrame.new(-0.75, -1.8, -0.8) * CFrame.Angles(math.rad(-20), 0, 0)},
 	}
 	local function tossStep(cam, now)
 		local G = Config.Grenade
@@ -350,7 +350,7 @@ function Weapons.Init(ctx)
 		end
 		if switchA > 0 then cf = cf * CFrame.new(0, -switchA, 0.3 * switchA) * CFrame.Angles(math.rad(-40 * switchA), 0, 0) end
 		local tossDip = tossStep(cam, now)
-		if tossDip > 0 then cf = cf * CFrame.new(-0.2 * tossDip, -0.7 * tossDip, 0.2 * tossDip) * CFrame.Angles(math.rad(-30 * tossDip), 0, math.rad(15 * tossDip)) end
+		if tossDip > 0 then cf = cf * CFrame.new(0.2 * tossDip, -0.7 * tossDip, 0.2 * tossDip) * CFrame.Angles(math.rad(-30 * tossDip), 0, math.rad(-15 * tossDip)) end
 		w.Model:PivotTo(cam.CFrame * cf)
 	end
 

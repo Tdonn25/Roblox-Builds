@@ -20,14 +20,15 @@ function Poses.Init(ctx)
 	local player = Players.LocalPlayer
 	local CROUCH, SLIDE = compile(Config.CrouchPose), compile(Config.SlidePose)
 	local THROW_BACK, THROW_REL = compile(Config.ThrowPose.Back), compile(Config.ThrowPose.Release)
-	-- grenade throw (item 13): 0-40% wind back, 40-65% swing forward (the grenade leaves here), then back to the gun
+	-- grenade throw (item 13): wind back, swing forward until the grenade leaves (Config.Grenade.ReleaseDelay), then back
 	local function throwPose(name, base, t)
 		local b, r = THROW_BACK[name], THROW_REL[name]
 		if not b then return base end
 		base = base or ID
-		if t < 0.4 then return base:Lerp(b, t / 0.4) end
-		if t < 0.65 then return b:Lerp(r, (t - 0.4) / 0.25) end
-		return r:Lerp(base, (t - 0.65) / 0.35)
+		local R = Config.Grenade.ReleaseDelay / Config.Grenade.ThrowAnimTime -- fraction of the throw where it leaves the hand
+		if t < 0.6 * R then return base:Lerp(b, t / (0.6 * R)) end
+		if t < R then return b:Lerp(r, (t - 0.6 * R) / (0.4 * R)) end
+		return r:Lerp(base, (t - R) / (1 - R))
 	end
 	local armsSrc, ARMS -- recompiled whenever Config.GunArmPose is replaced, so it can be tuned while playing
 	local rigs = {} -- character -> {j = joints by name, crouch, slide, pitch, baseHip, animator}

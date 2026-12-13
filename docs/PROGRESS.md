@@ -312,3 +312,7 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   other players see the right arm wind back and swing (Config.ThrowPose, via the "ThrowAt" character attribute).
   The server lets go after Config.Grenade.ReleaseDelay (0.2 s) from the right hand (head if a wall is in the way).
   First person checked solo, no errors. Third person needs the two-player test restarted.
+- Two-player check of the throw (Player1 watching Player2): with the right arm the welded rifle swung over the head
+  (docs/screenshots/grenades/tp_v1_windup_right_arm.jpg). Switched the throw to the LEFT arm (gun stays in the right
+  hand; first-person toss mirrored to the left, grenade leaves the left hand) and fixed the timing so the grenade
+  leaves at the end of the forward swing, not at the top of the wind-up. Needs one more two-player look.

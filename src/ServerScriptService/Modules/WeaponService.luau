@@ -205,10 +205,10 @@ function WeaponService.Init(remotes, dataService)
 		player:SetAttribute("Grenades", st.Grenades)
 		char:SetAttribute("ThrowAt", workspace:GetServerTimeNow()) -- every client plays the throwing arm (Poses)
 
-		-- let go when the arm comes forward, from the right hand (unless a wall is between head and hand)
+		-- let go when the arm comes forward, from the left hand (unless a wall is between head and hand)
 		task.wait(G.ReleaseDelay)
 		if hum.Health <= 0 or not head.Parent or player.Character ~= char then return end
-		local hand = char:FindFirstChild("RightHand")
+		local hand = char:FindFirstChild("LeftHand")
 		local from = head.Position + look.Unit * 1.5
 		if hand then
 			local handPos = hand.Position + look.Unit * 1
