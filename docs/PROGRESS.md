@@ -377,6 +377,9 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
 - Built builds/ArenaStrike-test25.rbxlx (2026-12-13): test24 plus the new all-indoor map, The Backrooms.
 - Built builds/ArenaStrike-test26.rbxlx (2026-12-13): test25 plus item 14 step 1 (Realistic lighting, shadows, snow fix).
 - Built builds/ArenaStrike-test27.rbxlx (2026-12-13): test26 plus item 14 step 2 (per-map screen effects) and step 4 (terrain).
+- Built builds/ArenaStrike-test28.rbxlx (2026-12-13): test27 plus item 15 (smooth bodies). Note: the test27 file had
+  been saved over from Studio with the old Soft lighting; test28 is fresh and has Realistic lighting. Don't save
+  over files in builds/ (use File > Save As to another name).
 
 ### Item 14: graphics quality pass (owner request 2026-12-13): steps 1, 2 and 4 built, waiting for the son (test27)
 - After all map rebuilds (including the indoor map): raise the graphics quality of every map. Suggest options before
@@ -440,3 +443,23 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
     14.9k / 17.6k / 16.7k; parts per map down by one (the floor). 60 fps, worst frame about 18 ms on every map,
     grass blades included (Studio, this PC). Log clean apart from the known DataStore and 203785492 noise.
   - Screenshots: docs/screenshots/graphics/*_terrain*, *_step2 (compare with *_after from step 1).
+
+### Item 15: smooth bodies (owner request 2026-12-13): built, waiting for the son (test28)
+- Owner asked for smoother, less blocky characters; offered (A) swap blocky bodies for a free smooth Roblox body,
+  (B) a custom Blender character, (C) leave avatars alone. Owner chose A.
+- Found: the game spawns each player as their own Roblox avatar (plain LoadCharacter). The owner's avatar uses
+  Roblox's free "Man" body, which is the blocky look.
+- Built: MatchService spawns through a new loadCharacter helper. It reads the player's avatar once per visit; if the
+  body is blocky (no body parts, or the Man/Woman bodies in Config.BlockyBodies) it swaps the five body parts for
+  Config.SmoothBodies.Body (default ROBLOX Boy) and spawns with LoadCharacterWithHumanoidDescriptionAsync. Head,
+  face, hair, clothes, accessories and skin colour are kept. Any failure falls back to the plain avatar with a
+  "[Avatar]" warning. Config.SmoothBodies (Enabled, Body, OnlyBlocky) and Config.BodyPresets (RobloxBoy,
+  RobloxGirl, Man, Woman; part ids read from Roblox bundles 109, 108, 238, 239).
+- Checked in play: lobby and match characters get the ROBLOX Boy body; still R15 with 15 AnimationConstraint joints
+  (no Motor6D), so item 9/11 poses work: gun held, crouch kneels and keeps aiming. Shirt, pants and hair kept.
+  Log clean. Character box about 3.6 x 5.3 x 2.0 studs (the Boy body is a little slimmer than Man).
+- Not checked: the slide pose (same joints as crouch), and how other players see it (needs the two-player test).
+- Idea for later, if the son wants: a rounder head (players currently keep their own head; the owner's is the
+  classic square one).
+- Screenshots: docs/screenshots/bodies (lineup_* = Man / ROBLOX Boy / ROBLOX Girl on the owner's avatar;
+  before_after_foundry = left new Boy body, right old Man body; after_* = in a match).

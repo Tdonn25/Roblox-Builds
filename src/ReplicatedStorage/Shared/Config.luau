@@ -100,6 +100,25 @@ Config.RecoilRecoverySpeed = 6     -- how fast the view settles back after you s
 Config.RecoilRecoveryFiring = 0.8  -- how fast it settles while you are still shooting (low = recoil builds up)
 Config.RecoilRecoveryDelay = 0.12  -- seconds after a shot before the fast settle starts
 
+-- Smooth bodies (fix-list item 15). Players spawn as their own Roblox avatar; this swaps blocky body parts for a
+-- rounder free Roblox body. Each player keeps their own head, face, hair, clothes, accessories and skin colour.
+-- The skeleton stays standard R15, so poses, hitboxes and the held gun work the same.
+Config.SmoothBodies = {
+	Enabled = true,      -- false = everyone spawns exactly as their own avatar (the old behaviour)
+	Body = "RobloxBoy",  -- which body from Config.BodyPresets below
+	OnlyBlocky = true,   -- true = only replace blocky bodies (Config.BlockyBodies); a player who picked another body
+	                     -- keeps it. false = everyone gets the body above.
+}
+-- Free Roblox bodies (asset ids of the five body parts). Add more from any body bundle the same way.
+Config.BodyPresets = {
+	RobloxBoy = {Torso = 376532000, LeftArm = 376530220, RightArm = 376531012, LeftLeg = 376531300, RightLeg = 376531703},
+	RobloxGirl = {Torso = 376547767, LeftArm = 376547633, RightArm = 376547341, LeftLeg = 376546668, RightLeg = 376547092},
+	Man = {Torso = 86500008, LeftArm = 86500054, RightArm = 86500036, LeftLeg = 86500064, RightLeg = 86500078},
+	Woman = {Torso = 86499666, LeftArm = 86499716, RightArm = 86499698, LeftLeg = 86499753, RightLeg = 86499793},
+}
+-- Bodies that count as blocky: no body (the classic blocks) plus Roblox's plain Man and Woman bodies.
+Config.BlockyBodies = {"Man", "Woman"}
+
 -- Crouch and slide poses (fix-list item 9). The body really lowers, so crouching or sliding makes you a smaller
 -- target: the server checks hits against the lowered body. A standing player's hitbox is about 4.9 studs tall.
 Config.CrouchDrop = 1.2       -- studs the body lowers when crouching

@@ -164,3 +164,8 @@ coin cost) unless the owner says otherwise. Server validates throws and explosio
 Raise the graphics quality of every map. Suggest options before building, for example: lighting technology (check
 what is active), shadows, richer materials / MaterialVariants, decals and textures, terrain instead of flat parts,
 atmosphere and post-processing. Keep the approved brightness, and report part counts and frame rate before and after.
+
+### 15. Smooth bodies (added 2026-12-13, owner) — built, awaiting the son (test28)
+Players spawn as their own Roblox avatar, and blocky ones look like stacked boxes. Owner chose option A: swap blocky
+bodies for a free smooth Roblox body (Config.SmoothBodies, default ROBLOX Boy), keeping each player's head, face,
+clothes and colours. The rig stays R15 so poses, hitboxes and the held gun keep working.

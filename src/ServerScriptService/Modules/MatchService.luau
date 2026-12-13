@@ -78,11 +78,45 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		end)
 	end
 
+	-- Smooth bodies (fix-list item 15): spawn with a rounder body in place of a blocky one (Config.SmoothBodies).
+	-- The player's own avatar is read once per visit; head, face, clothes, accessories and colours are kept.
+	local avatarCache = {}
+	Players.PlayerRemoving:Connect(function(pl) avatarCache[pl] = nil end)
+	local function isBlocky(desc)
+		if desc.Torso == 0 then return true end
+		for _, name in Config.BlockyBodies or {} do
+			local b = Config.BodyPresets[name]
+			if b and b.Torso == desc.Torso then return true end
+		end
+		return false
+	end
+	local function loadCharacter(player)
+		local sb = Config.SmoothBodies
+		local body = sb and sb.Enabled and Config.BodyPresets and Config.BodyPresets[sb.Body]
+		if body then
+			local base = avatarCache[player]
+			if base == nil then
+				local ok, d = false, nil
+				if player.UserId > 0 then ok, d = pcall(Players.GetHumanoidDescriptionFromUserIdAsync, Players, player.UserId) end
+				base = ok and d or false -- false: no avatar to read (local test players), use a plain one
+				avatarCache[player] = base
+			end
+			local desc = base and base:Clone() or Instance.new("HumanoidDescription")
+			if not sb.OnlyBlocky or isBlocky(desc) then
+				for k, v in body do desc[k] = v end
+				local ok, err = pcall(player.LoadCharacterWithHumanoidDescriptionAsync, player, desc)
+				if ok and player.Character then return end
+				warn("[Avatar] smooth body failed, using the normal avatar: " .. tostring(err))
+			end
+		end
+		player:LoadCharacter()
+	end
+
 	spawnPlayer = function(player, inMatch)
 		if not player.Parent or not DataService.Get(player) then return end
 		if inMatch and not mapSpawns then inMatch = false end
 		player:SetAttribute("InMatch", inMatch)
-		player:LoadCharacter()
+		loadCharacter(player)
 		local char = player.Character
 		if not char then return end
 		local hum = char:WaitForChild("Humanoid", 5)
