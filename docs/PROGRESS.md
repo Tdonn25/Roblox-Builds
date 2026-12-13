@@ -1,6 +1,6 @@
 # Arena Strike: progress log
 
-Read this at the start of every session. Fix list and rules live in CLAUDE.md.
+Read this at the start of every session. Rules live in CLAUDE.md; the fix list, status board and phases in docs/MASTER_PLAN.md.
 
 ## Setup
 - [x] Rokit 1.2.0 installed (`~/.rokit/bin`). Pinned in rokit.toml: Rojo 7.7.1, StyLua 2.6.0, Selene 0.33.0, luau-lsp 1.70.1 (latest stable releases on GitHub, 2026-12-12).

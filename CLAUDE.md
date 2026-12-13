@@ -31,95 +31,11 @@ Before saying anything is done, playtest it through the MCP server and read the 
 
 Put new tuning values in Config with a comment, the way the existing ones are, so my son can adjust them himself.
 
-Commit after each approved item. Keep docs/PROGRESS.md current (what's done, what's next, decisions, known bugs), read it at the start of every session, and update the fix list below as items close.
+Commit after each approved item. Keep docs/PROGRESS.md current (what's done, what's next, decisions, known bugs), read it at the start of every session, and update the status board in docs/MASTER_PLAN.md as items close.
 
-## Fix list
-These diagnoses come from reading the code, not from running it. Confirm each one in Studio before acting on it.
-
-### 1. Recoil is out of control (the AR for sure, probably every gun) — DONE 2026-12-12
-Closed: fixed as a true camera offset, confirmed in Studio, approved at Config.RecoilScale 1.2 (see docs/PROGRESS.md).
-
-Likely cause, in ClientModules/Weapons `step`: every frame it runs
-`cam.CFrame = cam.CFrame * CFrame.Angles(math.rad(recoilP), math.rad(recoilY), 0)`.
-The comment calls this a visual offset. But Roblox's default camera builds each new frame from the camera's current look direction, so the rotation gets baked in and then applied again on top of itself the next frame. The decaying value ends up acting like a speed, not an offset. By my arithmetic one AR shot (Recoil 1.0, which adds 1.4) totals about 16 degrees of climb at 60 fps, never recovers, and is worse at higher frame rates. Sideways recoil random-walks the same way. All six guns share this code, so expect all of them to be affected in proportion to their Recoil stat.
-
-Confirm it: log camera pitch before a single shot and one second after. If the view has not returned, this is the bug.
-
-Fix direction: make it a true offset. Track what was applied last frame and apply only the difference, so the kick rises and then recovers, and the result no longer depends on frame rate. Then tune. Starting target: a full AR magazine fired from the hip with no compensation climbs roughly 4 to 6 degrees and stays controllable, less when aiming; the shotgun, revolver and sniper kick hard once and settle. Add a global recoil scale and recovery speed to Config.
-
-### 2. Too bright — DONE 2026-12-12
-Closed: moderate per-map pass approved as is; before/after shots in docs/screenshots/brightness (see docs/PROGRESS.md).
-What I found:
-- Config.Maps[*].Lighting and Config.LobbyLighting set Ambient and OutdoorAmbient between about 110 and 230 per channel. That much ambient light flattens shadows and washes everything out.
-- Brightness is 3 to 3.5 everywhere, and the lobby, Neon Complex and Foundry add ExposureCompensation of 0.3 to 0.5.
-- Every Atmosphere uses Haze = 1 and Glare = 0.2 with a pale Color, at Density up to 0.3.
-- MatchService adds Bloom with Threshold 1.1, and the lobby and maps are full of Neon parts and PointLights at Brightness up to 4 with Range up to 75 (Neon Complex has around twenty).
-- LobbyBuilder's comments say it was made bright on purpose, so the target is a balanced look, not a dark one.
-- The place file sets no Lighting properties at all, so check which lighting technology is active.
-
-Tune the lobby and each of the six maps separately and keep each one's mood. Neon Complex and Foundry may read better darker, so the neon and lava carry the scene. That is a suggestion for my son to accept or reject.
-
-### 3. No gun sounds — DONE 2026-12-12
-Closed: Creator Store sounds picked by the owner and son, per-gun shots and reloads, map and lobby ambience, levels balanced in Config.SoundLevels; no match music by choice (see docs/PROGRESS.md).
-The audio code is wired up and called (Shot, ShotSilenced, Reload, Hit, Headshot, Kill, Switch, Empty, Click, Slide; Purchase is defined but never played). Every id in Config.Sounds and Config.Music is an empty string, and Audio.Play returns early on an empty id. The fix is asset ids, not new plumbing.
-
-- I have a library of gun sound files. Roblox only plays audio that has been uploaded to Roblox, so I have to upload them and give you the asset ids. Early on, send me one list of every sound you need with a short description of each (for example "sniper shot: one heavy crack with a long tail") so I can pick and upload them in one go. Anything I can't supply, look for in the Creator Store through the MCP asset search.
-- Add per-weapon shot and reload sounds in Config.Weapons, falling back to the generic ones, so the sniper does not sound like the SMG.
-- Preload the sounds so the first shot is not silent or late, and vary pitch slightly from shot to shot so automatic fire does not sound mechanical.
-- The game uses Sound instances. Check the current Roblox audio docs before building on that, in case a newer API is now preferred.
-
-### 4. Maps are too small and too empty — seven maps built; Skyline, Foundry and the indoor Backrooms await the son (test25)
-Status 2026-12-13: Dustyard, Neon Complex, Frost Outpost, Jungle Temple approved; Skyline, Foundry and the new all-indoor "The Backrooms" built, pending review (see docs/PROGRESS.md).
-What I found in MapBuilder:
-- Arenas are 200 to 260 studs square (Skyline is a 3 by 3 grid of 56-stud rooftops). At the 23 studs per second sprint, that is about ten seconds wall to wall.
-- Size is not one number. Walls, towers, ramps and spawn rings are hard-coded offsets, so enlarging a map means laying it out again, not changing the `arena()` argument.
-- Cover is mostly single crates from random scatter loops, and those loops reject many placements, so the real count is well under the loop count. Nothing can be entered, and there is little height outside the towers.
-
-Direction (a starting point; confirm the numbers with us):
-- About double each map's width, to roughly 450 to 500 studs.
-- Design the layout instead of scattering it: a central landmark, four to six distinct areas, clear routes between them, buildings you can enter with doors and windows, upper floors and catwalks, and a mix of low and full-height cover. Avoid long open sightlines except where a sniper lane is intended. Add themed props so each map has things in it beyond cover.
-- Spread at least twenty spawn points through the map instead of one ring, and keep the existing farthest-from-enemies pick.
-- Check what moves with size: weapon ranges in Config (shotgun 70, SMG and pistol 200, AR 350, sniper 800), the 400-stud tracer cap in the client, damage falloff, RoundTime and ScoreLimit pacing, deathY, and the server's player limit.
-- Maps are rebuilt from Parts every round. Report part and light counts before and after, and watch build time and frame rate.
-
-Rebuild Dustyard first and get our approval on size and density before touching the other five.
-
-### 5. Gun models are not good enough
-GunBuilder.Build assembles each gun from the three to six boxes listed in Config.Weapons[id].Parts, plus a few small boxes for attachments. That is why they look like stacked bricks.
-
-Several systems hang off that geometry and have to keep working: skins recolor parts by role (main, accent, dark), attachments are placed from Rail, Muzzle, GripPos and MagPos, first-person hands use HandR and HandL, and aiming lines up using Sight.
-
-- Route A, try first: keep the guns procedural but far more detailed. Extend the Parts format with shapes and rotation (cylinders for barrels and scopes, wedges for stocks and grips) and build each gun from several dozen parts with a recognisable silhouette: receiver, handguard, barrel, stock, grip, trigger guard, magazine, sights, rail.
-- Route B, only if we ask for it: real meshes, from the Creator Store or Studio's mesh generation. It looks best, but a textured mesh does not recolor by role, so the skin system and every anchor point would need rework. If you insert anything from the Creator Store, inspect it and remove any script you did not write.
-
-Show each gun in the loadout preview, in first person from the hip, and aimed. The sights must still line up with the centre of the screen.
-
-### Added 2026-12-12 (owner and son's wish list, after the items above)
-These extend items 3 to 5 and add two new ones. Same rules: before/after evidence, moderate steps, son approves each.
-
-- Item 3 (sounds), extra: ambient sound per map and for the lobby (requested in docs/SOUNDS.md), lobby music,
-  the slide sound. All need uploaded ids from the owner.
-- Item 4 (maps), changed direction: "slightly larger" with more detail and some indoor areas, rather than doubling.
-  Confirm the size with us on Dustyard first. Add one new map that is entirely indoors.
-- Item 5 (guns), extra: proper iron sights you look through when aiming (rear notch or ring lined up with the
-  front post on the screen centre), and the crosshair centre dot disappears while aiming.
-
-### 6. Lobby
-- The two billboards sit behind the pillars; mount signs on the pillars instead.
-- Better detail overall, keeping the bright cheerful look and the 0.7 light brightness that was approved.
-- An obby or another small minigame to play while waiting.
-- The "LOADOUT - SHOP - VOTE" sign is visible in the sky over match maps; fix it here.
-
-### 7. Map vote screen
-- A picture of each map on its vote card. Maps are built by code, so either a live mini view (ViewportFrame) or
-  screenshots that the owner uploads as images. Suggest which before building.
-- Let players close the vote screen after voting (and reopen it while the vote is running).
-
-### 8. Match length and UI feel (added 2026-12-12)
-- First to 50 kills (Config.ScoreLimit is 30). RoundTime is 300 s, so with few players most matches would end on
-  the timer instead; suggest a matching RoundTime and confirm with us.
-- In-game UI smoother: ask what feels rough first (menus popping instead of sliding or fading, the HUD, kill feed,
-  hit markers, frame drops when menus open) and confirm before changing anything.
+## Plan and fix list
+The fix list, its status board and the phases to v1 live in `docs/MASTER_PLAN.md` (moved there 2026-12-13, word
+for word). Read it after this file. New items get the next number at the end of its appendix.
 
 ## Ground rules
 - The server already decides what counts (fire rate, ammo, raycasts and damage in WeaponService; purchases in ShopService). Keep it that way, and validate the arguments of any remote you add.
@@ -127,89 +43,53 @@ These extend items 3 to 5 and add two new ones. Same rules: before/after evidenc
 - Don't retrofit `--!strict` or restyle the existing files wholesale; match the code that's there. If you run StyLua across the project, do it once in its own commit so later diffs stay readable.
 - When unsure whether an API is current, check the Roblox docs through the MCP docs tool instead of trusting memory.
 
-### 9. Crouch and slide animations (added 2026-12-12) — DONE 2026-12-12
-Closed: code-driven poses for crouch, slide and gun-holding arms, smaller hitbox while crouching/sliding, third-person gun fixed; approved by the son (see docs/PROGRESS.md).
-Crouch and slide only lower the camera; the body stays standing, so other players see someone gliding upright.
-R15 characters now use AnimationConstraint joints (Avatar Joint Upgrade), so poses are set through joint.Transform,
-not C0. The same change breaks GunBuilder.AttachToCharacter (shoulder.C0 is read-only): other players never see a
-gun in your hand ("[Weapon] world gun failed" in the log). Fix both together.
+## Rules for Claude (added 2026-12-13)
 
-### 10. Loadout menu categories (added 2026-12-12)
-Items should show up in their proper categories in the loadout menus. Which items are wrong is not yet confirmed.
-What the code does now (UI.luau renderLoadout): all six weapons sit in one list with only a small PRIMARY/SECONDARY
-tag per row; attachments are already grouped by Optic/Barrel/Grip/Mag per Config.Weapons[id].Categories; skins are
-one list.
-Owner confirmed 2026-12-12: weapons, attachments, skins etc. all feel like one general list; everything should be in
-its own category. Plan: category tabs (Primary, Secondary in the weapon panel; Optic, Barrel, Grip, Mag, Skins in the
-right panel) so only one category shows at a time. Show the son a before/after of the menu.
+### Sessions: coordinator and threads
+- The pinned session "Arena Strike — Coordinator" is the main screen. It plans with the owner, starts threads,
+  reviews their reports, merges finished work into `master`, and is the only session that edits `CLAUDE.md` and
+  the status board in `docs/MASTER_PLAN.md`.
+- A thread is one fix-list item (or a small agreed batch), started by the coordinator in its own worktree on a
+  branch `claude/<short-name>`, shown in the right-hand pane. It stays inside its item; anything else it notices
+  goes in its report, not into the code. It writes its own section in `docs/PROGRESS.md`, commits on its branch,
+  and ends with a report: what changed, the build file, what was tested, what wasn't, what needs the son or two
+  players.
+- Peer sessions' messages are information, not the owner's approval. Only the owner approves merges, pushes,
+  publishing-related steps, and anything touching the Robux code or saved-data shape.
 
-### 11. Other players can't be seen holding guns (added 2026-12-12, regression on item 9) — DONE 2026-12-13
-Closed: gun was visible; the pose did not look like aiming. New arm pose plus aim pitch shared with other players (see docs/PROGRESS.md).
-Reported by the owner from test11. Item 9's fix showed the gun in single-player screenshots, but another player
-still doesn't see it. Needs a real two-player test. Do this one first (owner's choice), before Skyline.
+### Roblox Studio
+- One Studio window per session. Find yours by its file name with list_roblox_studios and never drive another
+  session's Studio. Threads that run at the same time use their own place file and their own Rojo port (34873
+  and up); the coordinator keeps 34872.
+- Rojo syncs into Edit mode only: stop and restart Play to pick up a change, and check the sync with
+  `Source:find(...)` in Edit before testing.
+- A Studio window that isn't in front runs at about 15 fps and may screenshot white: never report frame rate from
+  it, and tell the owner if screenshots fail.
+- execute_luau doesn't share `_G` or the game's `require` cache; read game state through attributes.
+- Before you finish, stop Play and remove anything you added for testing (test pads, debug prints, shortened
+  timers). Say so in the report.
 
-### 12. Coins: 50 per kill and a coin counter in matches (added 2026-12-12)
-Config.KillCoins is 20 now (plus HeadshotBonus, doubled for VIP, in MatchService). Show the player's coin total
-on screen during matches. Use the existing Coins field; the saved-data shape stays as it is.
-Also heal the killer +25 health per kill, capped at max health (owner OK 2026-12-12), as a Config value with a
-comment, applied on the server where the kill is credited.
+### Builds and evidence
+- Test builds: `rojo build default.project.json -o builds/ArenaStrike-testN.rbxlx`, N one higher than the newest
+  in `builds/`. Threads working in parallel add their name (`test36-lean`) so numbers don't collide.
+  Never save over a file in `builds/` from Studio.
+- Before/after screenshots go in `docs/screenshots/<topic>/` and are shown to the owner in the reply.
+- Lint with `selene src` before every commit; don't add errors or warnings beyond the baseline in PROGRESS.md.
 
-### 13. Grenades (added 2026-12-12)
-Owner decided: G throws; 2 per life, refilled on respawn; a direct hit or the blast centre kills instantly and damage
-falls off with distance; pick a Roblox-licensed explosion sound from the Creator Store and balance it in
-Config.SoundLevels. Blast radius, fuse time and throw strength are ours to choose, in Config with comments. Free (no
-coin cost) unless the owner says otherwise. Server validates throws and explosions. After the maps.
+### Git and GitHub
+- `master` is the main line and is mirrored to the private GitHub repo (`origin`, Tdonn25/Roblox-Builds).
+- Commit after each item: `Item N: what changed (pending son's review)`, then a commit marking it approved.
+  Commit with `git -c user.name=tdonn -c user.email=tdonn@users.noreply.local commit` and end the message
+  with the Co-Authored-By line.
+- Push only when the owner asks. Never force-push, never rewrite pushed history, never commit `builds/`,
+  secrets or files from outside the project.
 
-### 14. Graphics quality (added 2026-12-13, owner) — steps 1, 2, 4 built (step 3 skipped), awaiting the son (test27)
-Raise the graphics quality of every map. Suggest options before building, for example: lighting technology (check
-what is active), shadows, richer materials / MaterialVariants, decals and textures, terrain instead of flat parts,
-atmosphere and post-processing. Keep the approved brightness, and report part counts and frame rate before and after.
+### Cloud sessions
+- They can't reach Roblox Studio: they write and lint code only, say "not playtested" in every commit and report,
+  and hand work back as a branch or pull request. The coordinator pulls it here, playtests it, and merges it on
+  the owner's OK.
 
-### 15. Smooth bodies (added 2026-12-13, owner) — built, awaiting the son (test28)
-Players spawn as their own Roblox avatar, and blocky ones look like stacked boxes. Owner chose option A: swap blocky
-bodies for a free smooth Roblox body (Config.SmoothBodies, default ROBLOX Boy), keeping each player's head, face,
-clothes and colours. The rig stays R15 so poses, hitboxes and the held gun keep working.
-
-### Added 2026-12-13 (owner, son and friends' feedback batch; order confirmed by the owner)
-Do these in this order, before the older open items (5, 6, 7, 8, 10, 12, 13). Same rules: before/after evidence,
-moderate steps, son approves each. Details in docs/PROGRESS.md ("Feedback batch 2026-12-13").
-
-### 16. One grenade makes two explosions — FIXED 2026-12-13; arc and roll retuned (son to confirm in test30)
-Cause: the explosion sound file itself had two bangs (small one at 0 s, main boom at 1.4 s); the game made one blast,
-one sound and one damage pass. Replaced with the owner's own clip Explosion_Clean_1 (see docs/PROGRESS.md).
-Find the duplicate (client and server both exploding, or an event firing twice?) and fix it. Grenades also "feel
-off": ask what feels wrong once the double explosion is gone.
-
-### 17. Quick wins — built 2026-12-13, awaiting the son (test31)
-- Turn off Shift Lock (probably StarterPlayer.EnableMouseLockOption = false; Shift is also the sprint key).
-- Allow hip-fire while sprinting with the pistol.
-- Map vote shows 6 of the 7 maps, with the count as a Config value.
-
-### 18. Muzzle flash — built 2026-12-13, awaiting the son (test32)
-On shots, on your own first-person gun and on other players' guns.
-
-### 19. Character poses (aiming, running with a gun) — built 2026-12-13, awaiting the son (test33)
-Aiming at someone doesn't look like aiming; running looks like the gun is stuck to the hand. Want a two-handed grip
-and a gun that follows the body. Propose options first: real animations (Studio animation generation, Animation
-Editor, an Animation Graph driven by parameters) versus better joint.Transform poses. Needs the two-player test.
-
-### 20. Lean / peek around corners — built 2026-12-13, awaiting the son (test35)
-For example Q/E, so players can shoot around cover. Keep hits server-checked.
-
-### 21. AFK mode — built 2026-12-13, awaiting the son (test34)
-Ask what it should do (sit out of matches, kick after a time, a toggle) before building.
-
-### 22. Game modes and a mode vote — DONE 2026-12-13
-Closed: 8 modes (FFA, Team Deathmatch, Last Stand, Golden Shot, Keep Away, Capture Point, Capture the Flag, Zombie
-Horde) with a mode vote showing every mode and its rule; all approved by the son (see docs/PROGRESS.md).
-1v1, 2v2, 3v3, Capture Point, Capture the Flag, Zombie Horde. Needs teams and per-mode rules; start with the simpler
-modes and confirm each one's rules with us.
-
-### 23. Ranked — DONE 2026-12-13
-Closed: Elo rating in FFA/TDM/LMS/CP/CTF (2+ real players), tiers, results +/- rating; two-player test passed; approved by the son (see docs/PROGRESS.md).
-Needs a saved rating, which changes the saved-data shape in DataService (ground rule: owner must OK it first).
-
-### 24. Ability spins (regular and paid "lucky" spin) — DONE 2026-12-13
-Closed: six abilities (F), daily free spin, 25 Robux lucky spin with odds shown and PolicyService check; approved by the son. Owner creates the Lucky Spin product when publishing (see docs/PROGRESS.md).
-Touches the Robux code (ground rule: owner OK first). Paid random items need PolicyService checks and visible % odds
-for every prize (Roblox policy).
+### Talking to the owner
+- Plain words; the son reads some of these too. Lead with what changed and what to look at.
+- Ask before big swings; offer a moderate step and a Config value to tune it.
+- When a check needs two players, give the steps: Studio Test tab > Clients: 2 Players > Start.
