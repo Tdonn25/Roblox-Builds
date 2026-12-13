@@ -134,7 +134,17 @@ spectating yet); time-out: most lives, then kills (default, owner to confirm). T
 LMS/TDM/FFA, 2 lives each, after one death Player2 bar "Last Stand - LIVES: 1 - PLAYERS LEFT: 2", second death
 ended the match at once, results "LAST ONE STANDING: Player1" (screenshots/modes/last_stand_results.jpg). Logs: known
 noise only. Waiting for the son.
-Still open with the owner: 15/25/35, the Last Stand time-out, the names.
+Son approved Last Stand (2026-12-13).
+Vote now shows every mode (owner asked; Config.ModeVoteCount 0 = all), buttons shrink to fit one row
+(screenshots/modes/vote_all_modes.jpg).
+Step 3 Golden Shot built (Config.Modes GOLD): gold pistol (Pistol + GoldRush skin, Damage 1000) appears 5 s in at the
+spawn nearest the map middle; holder gets only that gun (switch refused on the server), gold outline through walls,
+"GOLDEN GUN" label, toast to all; drops where the holder dies (1.5 s before it can be taken), back to the middle if
+they fall off or leave. Kills to win 25 (suggestion). Two-player test on Skyline: vote showed all 4 modes, pickup
+gave Player1 the gun, one body shot killed Player2, Player1 died and the gun dropped 1 stud away, Player2 picked it
+up and was marked, Player1 respawned with his normal rifle (screenshots/modes/golden_shot_holder.jpg). Logs: known
+noise only. Note: the MCP screen_capture does not draw BillboardGui labels; the real window does. Waiting for the son.
+Still open with the owner: 15/25/35, the Last Stand time-out, Golden Shot 25 kills, the names.
 Note: a newly opened Studio's Rojo plugin auto-connects to the last port (34872 = master); repoint it to 34873.
 
 ## Decisions
