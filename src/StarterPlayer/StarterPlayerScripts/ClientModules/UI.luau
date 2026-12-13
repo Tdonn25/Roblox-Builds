@@ -4,6 +4,7 @@ local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
+local TweenService = game:GetService("TweenService")
 
 local C3 = Color3.fromRGB
 local T = {Bg = C3(12, 14, 22), Panel = C3(22, 25, 37), Panel2 = C3(38, 42, 60), Accent = C3(255, 166, 0),
@@ -101,6 +102,22 @@ function UI.Init(ctx)
 	Corner(hpBack, 6)
 	local hpFill = New("Frame", {Parent = hpBack, Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Good, BorderSizePixel = 0}); Corner(hpFill, 6)
 	local hpText = Label(hud, "100", UDim2.fromOffset(280, 24), UDim2.new(0, 24, 1, -72), 20)
+
+	-- coins during matches (fix-list item 12), with a "+50" that floats up when a kill pays out
+	local coinHud = Label(hud, "", UDim2.fromOffset(280, 24), UDim2.new(0, 24, 1, -100), 20, {TextColor3 = C3(255, 220, 100)})
+	local coinPop = Label(hud, "", UDim2.fromOffset(160, 22), UDim2.new(0, 24, 1, -124), 18, {TextColor3 = C3(255, 220, 100), TextTransparency = 1})
+	local lastCoins
+	ctx.Events.Profile.Event:Connect(function(p)
+		if not p then return end
+		if lastCoins and p.Coins > lastCoins and hud.Visible then
+			coinPop.Text = "+" .. fmtNum(p.Coins - lastCoins)
+			coinPop.Position = UDim2.new(0, 24, 1, -124); coinPop.TextTransparency = 0
+			TweenService:Create(coinPop, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{Position = UDim2.new(0, 24, 1, -150), TextTransparency = 1}):Play()
+		end
+		lastCoins = p.Coins
+		coinHud.Text = fmtNum(p.Coins) .. " COINS"
+	end)
 
 	local ammoText = Label(hud, "", UDim2.fromOffset(260, 48), UDim2.new(1, -284, 1, -86), 40, {TextXAlignment = RIGHT})
 	local wpnText = Label(hud, "", UDim2.fromOffset(260, 22), UDim2.new(1, -284, 1, -112), 16, {TextXAlignment = RIGHT, TextColor3 = T.Accent})
@@ -223,6 +240,7 @@ function UI.Init(ctx)
 	local content = New("Frame", {Parent = menu, BackgroundTransparency = 1, Size = UDim2.new(1, -24, 1, -64), Position = UDim2.fromOffset(12, 54)})
 
 	local currentTab, inspect, previewConn = "Loadout", "AR", nil
+	local weaponTab, rightTab = "Primary", "Optic" -- loadout category tabs (fix-list item 10)
 	local render
 
 	local BUY_ACTIONS = {BuyWeapon = true, BuyAttach = true, BuySkin = true} -- these play the Purchase sound
@@ -242,6 +260,20 @@ function UI.Init(ctx)
 		Corner(back.Fill, 4)
 	end
 
+	-- a row of small category tabs; the selected one is highlighted
+	local function tabRow(parent, names, labels, selected, pos, width, onPick)
+		local bar = New("Frame", {Parent = parent, BackgroundTransparency = 1, Size = UDim2.new(0, width, 0, 26), Position = pos})
+		New("UIListLayout", {Parent = bar, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4)})
+		local w = math.floor((width - 4 * (#names - 1)) / #names)
+		for _, n in names do
+			local on = n == selected
+			local b = Button(bar, labels[n] or n:upper(), UDim2.fromOffset(w, 26), nil, function() onPick(n) end, on and T.Accent or T.Panel2)
+			b.TextColor3 = on and Color3.new(0, 0, 0) or T.Text
+			b.TextSize = 11
+		end
+		return bar
+	end
+
 	local function renderLoadout()
 		local p = ctx.Profile
 		if not p then Label(content, "Loading profile...", UDim2.fromScale(1, 1), nil, 20, {TextXAlignment = CENTER}) return end
@@ -257,11 +289,24 @@ function UI.Init(ctx)
 		if p.MaxSlots < Config.MaxSlotsExtra then
 			Label(left, "More slots in PASSES", UDim2.new(1, -16, 0, 14), UDim2.fromOffset(8, 56), 11, {TextColor3 = T.Dim})
 		end
-		local list = New("ScrollingFrame", {Parent = left, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 1, -80), Position = UDim2.fromOffset(4, 74), ScrollBarThickness = 3,
+		-- weapon categories: only the chosen slot's guns are listed
+		if def.Slot ~= weaponTab then weaponTab = def.Slot end
+		tabRow(left, {"Primary", "Secondary"}, {}, weaponTab, UDim2.fromOffset(8, 74), 204, function(slot)
+			if slot == weaponTab then return end
+			weaponTab = slot
+			local pick = lo[slot]
+			if not pick then
+				for _, id in Config.WeaponOrder do if Config.Weapons[id].Slot == slot then pick = id break end end
+			end
+			inspect = pick or inspect
+			render()
+		end)
+		local list = New("ScrollingFrame", {Parent = left, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 1, -112), Position = UDim2.fromOffset(4, 106), ScrollBarThickness = 3,
 			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0})
 		New("UIListLayout", {Parent = list, Padding = UDim.new(0, 4)})
 		for _, id in Config.WeaponOrder do
 			local w = Config.Weapons[id]
+			if w.Slot ~= weaponTab then continue end
 			local owned = p.OwnedWeapons[id]
 			local equipped = lo[w.Slot] == id
 			local status = equipped and "EQUIPPED" or (owned and "OWNED" or fmtNum(w.Price) .. "c")
@@ -277,7 +322,7 @@ function UI.Init(ctx)
 		if not Config.OwnsSkin(p, skinId) then skinId = "Default" end
 		local vp = New("ViewportFrame", {Parent = mid, Size = UDim2.new(1, -16, 0, 200), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = T.Bg, Ambient = C3(160, 160, 170), LightColor = C3(255, 255, 255)})
 		Corner(vp, 8)
-		local vcam = New("Camera", {Parent = vp, FieldOfView = 38, CFrame = CFrame.lookAt(Vector3.new(0, 0.9, 7.5), Vector3.zero)})
+		local vcam = New("Camera", {Parent = vp, FieldOfView = 38, CFrame = CFrame.lookAt(Vector3.new(0, 0.7, 5.2), Vector3.new(0, -0.1, 0))}) -- closer, to show the gun detail
 		vp.CurrentCamera = vcam
 		local gun = GunBuilder.Build(inspect, skinId, attach, true)
 		gun.Parent = vp
@@ -303,8 +348,14 @@ function UI.Init(ctx)
 		end
 
 		-- right: attachments + skins
-		local right = New("ScrollingFrame", {Parent = content, BackgroundColor3 = T.Panel, Size = UDim2.new(1, -596, 1, 0), Position = UDim2.fromOffset(596, 0),
-			ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0}); Corner(right, 8)
+		-- category tabs: this gun's attachment slots plus skins; only the chosen one is listed
+		local cats = table.clone(def.Categories)
+		table.insert(cats, "Skins")
+		if not table.find(cats, rightTab) then rightTab = cats[1] end
+		local rightPanel = New("Frame", {Parent = content, BackgroundColor3 = T.Panel, Size = UDim2.new(1, -596, 1, 0), Position = UDim2.fromOffset(596, 0)}); Corner(rightPanel, 8)
+		tabRow(rightPanel, cats, {}, rightTab, UDim2.fromOffset(6, 6), 284, function(cat) rightTab = cat; render() end)
+		local right = New("ScrollingFrame", {Parent = rightPanel, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -38), Position = UDim2.fromOffset(0, 38),
+			ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0})
 		New("UIListLayout", {Parent = right, Padding = UDim.new(0, 4)})
 		New("UIPadding", {Parent = right, PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 6)})
 		local function row(text, sub, col, cb)
@@ -313,7 +364,7 @@ function UI.Init(ctx)
 			Label(b, sub, UDim2.new(0.38, -8, 1, 0), UDim2.new(0.62, 0, 0, 0), 12, {TextXAlignment = RIGHT, TextColor3 = T.Dim})
 		end
 		for _, cat in def.Categories do
-			Label(right, cat:upper(), UDim2.new(1, 0, 0, 20), nil, 12, {TextColor3 = T.Accent})
+			if cat ~= rightTab then continue end
 			row("None", attach[cat] == nil and "EQUIPPED" or "", T.Text, function() act("SetAttach", inspect, cat, "None") end)
 			for _, aid in Config.AttachOrder do
 				local a = Config.Attachments[aid]
@@ -330,8 +381,7 @@ function UI.Init(ctx)
 				end
 			end
 		end
-		Label(right, "SKINS", UDim2.new(1, 0, 0, 20), nil, 12, {TextColor3 = T.Accent})
-		for _, sid in Config.SkinOrder do
+		for _, sid in rightTab == "Skins" and Config.SkinOrder or {} do
 			local sk = Config.Skins[sid]
 			local isOwned = Config.OwnsSkin(p, sid)
 			local sub = (p.Skins[inspect] or "Default") == sid and "EQUIPPED" or (isOwned and "OWNED" or (sk.Premium and "PREMIUM" or (sk.VIP and "VIP" or fmtNum(sk.Price) .. "c")))

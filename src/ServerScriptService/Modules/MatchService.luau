@@ -107,6 +107,8 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 			p.Kills += 1
 			ShopService.Push(killer)
 		end
+		local kHum = killer.Character and killer.Character:FindFirstChildOfClass("Humanoid")
+		if kHum and kHum.Health > 0 then kHum.Health = math.min(kHum.MaxHealth, kHum.Health + Config.KillHeal) end
 		Remotes.KillFeed:FireAllClients(killer.Name, victim.Name, Config.Weapons[weaponId].Name, head)
 		if ls and ls.Kills.Value >= Config.ScoreLimit then matchOver = true end
 	end

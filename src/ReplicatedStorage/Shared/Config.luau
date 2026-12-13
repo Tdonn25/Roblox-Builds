@@ -8,8 +8,8 @@ Config.MinPlayers = 1          -- players needed to start a match (set 2+ for re
 Config.IntermissionTime = 10
 Config.VoteTime = 20
 Config.PreMatchTime = 4
-Config.RoundTime = 300
-Config.ScoreLimit = 30         -- first to this many kills wins
+Config.RoundTime = 480         -- seconds per match (8 minutes; was 300). Owner picked 8 minutes for first to 50
+Config.ScoreLimit = 50         -- first to this many kills wins (was 30)
 Config.RespawnTime = 3
 Config.SpawnProtection = 2.5
 Config.ResultsTime = 12
@@ -18,7 +18,8 @@ Config.MapOrigin = V(0, 0, 3000)
 
 -- Economy ------------------------------------------------------------------
 Config.StartCoins = 750
-Config.KillCoins = 20
+Config.KillCoins = 50         -- coins per kill (was 20; HeadshotBonus is added on top, VIP doubles both)
+Config.KillHeal = 25          -- health the killer gets back per kill, never above max health
 Config.HeadshotBonus = 10
 Config.WinBonus = 150
 Config.KillXP = 25
