@@ -304,11 +304,14 @@ function Weapons.Init(ctx)
 
 		local wantADS = adsHeld and not St.Sprinting and not reloading
 		adsA += ((wantADS and 1 or 0) - adsA) * math.min(dt * 12, 1)
-		sprintA += ((St.Sprinting and 1 or 0) - sprintA) * math.min(dt * 10, 1)
+		-- after a shot while sprinting (pistol), the gun comes up out of the sprint pose for a moment
+		local sprintPose = St.Sprinting and now - lastShot > Config.SprintFireRaise
+		sprintA += ((sprintPose and 1 or 0) - sprintA) * math.min(dt * (sprintPose and 10 or 20), 1)
 		switchA = math.max(0, switchA - dt * 4)
 		kick *= math.exp(-dt * 18)
 		St.ADS = adsA
 		St.Firing = firing
+		St.SprintFire = w.Stats.SprintFire == true
 
 		if firing and not reloading and switchA < 0.5 and now >= nextFire then
 			if w.Mag > 0 then

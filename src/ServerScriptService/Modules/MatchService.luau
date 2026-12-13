@@ -169,7 +169,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		local pool = {}
 		for _, m in Config.Maps do table.insert(pool, m.Id) end
 		for i = #pool, 2, -1 do local j = math.random(i); pool[i], pool[j] = pool[j], pool[i] end
-		options = {table.unpack(pool, 1, math.min(3, #pool))}
+		options = {table.unpack(pool, 1, math.min(Config.VoteMapCount or 3, #pool))}
 		votes = {}
 		modeOptions = ModeService.Offer(#Players:GetPlayers())
 		modeVotes = {}
@@ -281,6 +281,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 
 	-- players
 	local function onPlayerAdded(player)
+		player.DevEnableMouseLock = false -- no Shift Lock (Shift is sprint); also set in default.project.json (item 17)
 		DataService.Load(player)
 		ShopService.LoadPasses(player)
 		local ls = Instance.new("Folder")

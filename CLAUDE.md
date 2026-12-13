@@ -180,7 +180,7 @@ one sound and one damage pass. Replaced with the owner's own clip Explosion_Clea
 Find the duplicate (client and server both exploding, or an event firing twice?) and fix it. Grenades also "feel
 off": ask what feels wrong once the double explosion is gone.
 
-### 17. Quick wins
+### 17. Quick wins — built 2026-12-13, awaiting the son (test31)
 - Turn off Shift Lock (probably StarterPlayer.EnableMouseLockOption = false; Shift is also the sprint key).
 - Allow hip-fire while sprinting with the pistol.
 - Map vote shows 6 of the 7 maps, with the count as a Config value.
