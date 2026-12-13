@@ -72,16 +72,13 @@ function Poses.Init(ctx)
 	local armsSrc, ARMS -- recompiled whenever Config.GunArmPose is replaced, so it can be tuned while playing
 	local rigs = {} -- character -> {j = joints by name, crouch, slide, pitch, baseHip, animator}
 	local lastSent, lastStance, lastPitch, lastPitchAt, lastLean = nil, nil, nil, 0, nil
-	local HOLD = {} -- stance name -> gun offset from the pivot, rebuilt when Config.GunHold changes
-	local holdSrc
-	local function holdFor(stance)
-		local H = Config.GunHold
-		if H ~= holdSrc then
-			holdSrc = H
-			for _, n in {"Ready", "Aim", "Sprint"} do HOLD[n] = CFrame.new(H[n].Pos) * angles(H[n].Rot) end
-		end
-		local h = H[stance] or H.Ready
-		return HOLD[stance] or HOLD.Ready, h.PitchFollow, h.Twist or 0, h.HeadTilt
+	local HOLD = setmetatable({}, {__mode = "k"}) -- stance settings -> gun offset from the pivot
+	-- set: Config.GunHold, or Config.GunHold.Pistol for one-handed guns (item 25)
+	local function holdFor(stance, set)
+		local h = set[stance] or set.Ready
+		local cf = HOLD[h]
+		if not cf then cf = CFrame.new(h.Pos) * angles(h.Rot); HOLD[h] = cf end
+		return cf, h.PitchFollow, h.Twist or 0, h.HeadTilt
 	end
 
 	local function rigFor(char, hum)
@@ -145,7 +142,11 @@ function Poses.Init(ctx)
 				else
 					stance = char:GetAttribute("Stance") or "Ready"
 				end
-				local want, follow, twist, headTilt = holdFor(stance)
+				-- pistols (left hand behind the front of the right hand) have their own stances
+				local wdef = armed and Config.Weapons[gun:GetAttribute("WeaponId") or ""]
+				local isPistol = wdef and wdef.HandL and wdef.HandR and wdef.HandL.Z >= wdef.HandR.Z - 0.3
+				local holdSet = isPistol and H.Pistol or H
+				local want, follow, twist, headTilt = holdFor(stance, holdSet)
 				local kh = math.min(dt * H.Blend, 1)
 				r.hold = r.hold and r.hold:Lerp(want, kh) or want
 				r.follow += (follow - r.follow) * kh
@@ -204,7 +205,10 @@ function Poses.Init(ctx)
 								local down = Vector3.new(0, -(H.LeftUnder or 0) * gs, 0)
 								front, back = front + down, back + down
 							end
-							local lrot = angles(H.LeftHandRot)
+							if holdSet.LeftOffset then -- pistol: the left hand wraps the side of the grip
+								front, back = front + holdSet.LeftOffset * gs, back + holdSet.LeftOffset * gs
+							end
+							local lrot = angles(holdSet.LeftHandRot or H.LeftHandRot)
 							solveArm({r.j.RightShoulder, r.j.RightElbow, r.j.RightWrist}, torso, gunCF * weld.C0:Inverse(), root.CFrame:VectorToWorldSpace(H.ElbowR))
 							if not throwing then
 								local grip = front

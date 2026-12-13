@@ -778,3 +778,8 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   Two-player test (Dustyard FFA): left hand on the AR's front grip in Ready, Aim and Sprint at look angles -40 to
   +40 degrees; stock passes beside the body; SMG, shotgun (hand 0.14 back on the pump), sniper and pistol checked
   from the front. Blocky test bodies only (avatars don't load here). Pictures after_grip_*.jpg, before_grip_*.
+  Pistol and revolver (owner: "pistol pose looked bad, rifles looked good"): their own stances in
+  GunHold.Pistol, a right-handed two-hand grip like the owner's reference photo, mirrored. Both arms reach
+  forward to the middle, shoulders square, sights at the eye when aiming; the left hand sits on the left side of
+  the grip with the wrist low and fingers forward and up (Pistol.LeftHandRot {135,0,0}, Pistol.LeftOffset).
+  Pictures after_pistol_*.jpg, after_revolver_aim_right.jpg, before_pistol_ready_front.jpg.

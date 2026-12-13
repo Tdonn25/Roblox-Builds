@@ -277,6 +277,15 @@ Config.GunHold = {
 	Aim = {Pos = V(0.3, 0.6, -0.8), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -40,           -- aiming down sights: at the right shoulder, sights near the eye
 		HeadTilt = {-10, 0, -15}},  -- head tipped onto the gun to look down the sights (degrees: down, turn, lean right). {0, 0, 0} = upright
 	Sprint = {Pos = V(0, -0.55, -0.8), Rot = {-35, 35, 0}, PitchFollow = 0.3, Twist = -30}, -- sprinting: angled down across the body
+	-- Pistol and revolver (item 25): both arms reach forward to the middle, hands together, shoulders square
+	Pistol = {
+		Ready = {Pos = V(-0.45, -0.35, -1.3), Rot = {-20, 0, 0}, PitchFollow = 1, Twist = 0},   -- lowered, pointing a bit down
+		Aim = {Pos = V(-0.5, 0.7, -1.4), Rot = {0, 0, 0}, PitchFollow = 1, Twist = 0,          -- arms out, sights at the eye
+			HeadTilt = {-5, 0, 0}},
+		LeftHandRot = {135, 0, 0},     -- left hand: palm on the side of the grip, wrist low and back, fingers forward and up
+		LeftOffset = V(-0.2, 0.15, -0.05), -- moves the left hand from the gun's HandL spot (x right, y up, z back)
+		Sprint = {Pos = V(-0.5, -0.45, -0.9), Rot = {-60, 0, 0}, PitchFollow = 0.3, Twist = 0}, -- pulled in to the chest, pointing down
+	},
 	WorldScale = 0.8,        -- size of the gun other players see in your hands (1 = same as your own view). Roblox arms are
 	                         -- short: on a bigger gun the hands can't reach both grips without the stock going into the body
 	RightGripOffset = V(0.08, -0.1, 0.05), -- where the right hand sits on the gun, added to each gun's HandR spot (x right, y up, z back)
