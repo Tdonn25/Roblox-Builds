@@ -296,7 +296,9 @@ Config.Maps = {
 	{Id = "FrostOutpost", Name = "Frost Outpost", Desc = "Snowy container yard with sniper towers.",
 		Ambient = "rbxassetid://4175285709", -- background loop: blizzard
 		-- snow reflects a lot, so it gets a little less sun. Old: Brightness 3, Ambient 150,170,200, OutdoorAmbient 180,200,230, Density 0.3
-		Lighting = {ClockTime = 11, Brightness = 2.6, ExposureCompensation = 0, Ambient = C(100, 113, 133), OutdoorAmbient = C(125, 139, 160), FogEnd = 4000, Atmosphere = atmo(C(220, 235, 250), C(180, 200, 230), 0.25)}},
+		-- item 14: Brightness 2.6 -> 2.2 and lamps at 0.4 strength so the snow is not blown out under the new lighting
+		LightScale = 0.4, -- multiplies every lamp on this map (1 = as built)
+		Lighting = {ClockTime = 11, Brightness = 2.2, ExposureCompensation = 0, Ambient = C(100, 113, 133), OutdoorAmbient = C(125, 139, 160), FogEnd = 4000, Atmosphere = atmo(C(220, 235, 250), C(180, 200, 230), 0.25)}},
 	{Id = "JungleTemple", Name = "Jungle Temple", Desc = "Overgrown ruins around a stepped temple.",
 		Ambient = "rbxassetid://9113048424", -- background loop: jungle by day
 		-- old: Brightness 3, Ambient 120,150,110, OutdoorAmbient 150,180,130, Density 0.3
@@ -304,17 +306,20 @@ Config.Maps = {
 	{Id = "Skyline", Name = "Skyline", Desc = "Rooftop fights. Mind the gap and don't fall.",
 		Ambient = "rbxassetid://9112758500", -- background loop: city afternoon
 		-- old: Brightness 3, Ambient 150,125,120, OutdoorAmbient 200,155,125
-		Lighting = {ClockTime = 17, Brightness = 2.6, ExposureCompensation = 0, Ambient = C(100, 83, 80), OutdoorAmbient = C(140, 108, 88), FogEnd = 4000, Atmosphere = atmo(C(255, 190, 145), C(220, 130, 90), 0.2)}},
+		-- item 14 (shadows on): early-afternoon sun so the roofs are not in skyscraper shadow (16.3 still was). Old: ClockTime 17, Ambient 100,83,80, OutdoorAmbient 140,108,88
+		Lighting = {ClockTime = 14, Brightness = 2.6, ExposureCompensation = 0, Ambient = C(112, 94, 90), OutdoorAmbient = C(155, 122, 100), FogEnd = 4000, Atmosphere = atmo(C(255, 190, 145), C(220, 130, 90), 0.2)}},
 	{Id = "Foundry", Name = "Foundry", Desc = "Molten lava river, bridges and catwalks.",
 		Ambient = "rbxassetid://9112822943", -- background loop: lava rumble
 		-- darker on purpose so the lava glows. Old: Brightness 3, Exposure 0.3, Ambient 155,125,110, OutdoorAmbient 180,140,115
 		-- prefer it brighter? try Brightness 2.6, Ambient 105,85,75, OutdoorAmbient 125,98,80
-		Lighting = {ClockTime = 17, Brightness = 2.0, ExposureCompensation = 0, Ambient = C(85, 68, 60), OutdoorAmbient = C(100, 78, 64), FogEnd = 4000, Atmosphere = atmo(C(220, 140, 95), C(160, 80, 50), 0.2)}},
+		-- item 14 (shadows on): shorter shadows and a little more fill light. Old: ClockTime 17, Ambient 85,68,60, OutdoorAmbient 100,78,64
+		Lighting = {ClockTime = 15.5, Brightness = 2.0, ExposureCompensation = 0, Ambient = C(105, 84, 74), OutdoorAmbient = C(135, 106, 87), FogEnd = 4000, Atmosphere = atmo(C(220, 140, 95), C(160, 80, 50), 0.2)}},
 	{Id = "Backrooms", Name = "The Backrooms", Desc = "Endless yellow rooms and humming lights. All indoors.",
 		Ambient = "rbxassetid://9112825337", -- background loop: machine room hum (picked earlier for the indoor map)
 		-- indoors under a ceiling, so the sun barely matters: Ambient does most of the lighting (warm yellow), and a
 		-- thicker Atmosphere gives the damp, hazy look down long rooms. Darker, creepier: Ambient 130,118,82. Less haze: lower Density.
-		Lighting = {ClockTime = 14, Brightness = 1, ExposureCompensation = 0, Ambient = C(150, 136, 94), OutdoorAmbient = C(150, 136, 94), FogEnd = 4000, Atmosphere = atmo(C(240, 225, 170), C(200, 180, 120), 0.3, 0.4)}},
+		-- item 14: the ceiling now blocks the sky for real, so exposure 0 -> 0.7 keeps the approved brightness (lower = creepier)
+		Lighting = {ClockTime = 14, Brightness = 1, ExposureCompensation = 0.7, Ambient = C(150, 136, 94), OutdoorAmbient = C(150, 136, 94), FogEnd = 4000, Atmosphere = atmo(C(240, 225, 170), C(200, 180, 120), 0.3, 0.4)}},
 }
 -- lobby stays cheerful, just less washed out. Old: Brightness 3.5, Exposure 0.5, Ambient 165,165,210, OutdoorAmbient 185,185,230
 Config.LobbyLighting = {ClockTime = 15, Brightness = 2.8, ExposureCompensation = 0.2, Ambient = C(110, 110, 140), OutdoorAmbient = C(130, 130, 162), FogEnd = 4000, Atmosphere = atmo(C(190, 185, 240), C(140, 130, 220), 0.12)}
@@ -323,6 +328,15 @@ Config.LobbyLighting = {ClockTime = 15, Brightness = 2.8, ExposureCompensation =
 Config.LobbyLightBrightness = 0.7   -- brightness of every lobby light (was 2.5 on neon, 3 on lamp posts)
 Config.LobbyLightRangeScale = 0.65  -- multiplies each light's reach (1 = old ranges of 40-70 studs)
 Config.ObbyStepHeight = 2        -- lobby obby: how much higher each pad is than the last (bigger = harder)
+
+-- Lighting quality (fix-list item 14, step 1) ------------------------------------------
+-- Two settings only Studio can change (game scripts aren't allowed), so they live in default.project.json under
+-- "Lighting" and go into every build: LightingStyle "Realistic" (old "Soft") and PrioritizeLightingQuality true
+-- (old false). Realistic = proper sun shadows and lamps that light nearby walls; Soft = the old flat look.
+-- This one scripts can set; it's applied when the server starts:
+Config.LightingQuality = {
+	GlobalShadows = true, -- sun shadows from buildings, trees and props (old false: no shadows anywhere)
+}
 
 -- Screen effects used in lobby and matches (were hard-coded in MatchService) ----------
 -- Bloom makes bright things glow. Threshold = how bright something must be to glow (old 1.1); Intensity old 0.35.

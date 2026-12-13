@@ -375,8 +375,9 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
 - Built builds/ArenaStrike-test23.rbxlx (2026-12-13): test22 plus the slimmer AR sights, louder explosion and left-arm grenade throw.
 - Built builds/ArenaStrike-test24.rbxlx (2026-12-13): test23 plus the rebuilt Skyline and Foundry.
 - Built builds/ArenaStrike-test25.rbxlx (2026-12-13): test24 plus the new all-indoor map, The Backrooms.
+- Built builds/ArenaStrike-test26.rbxlx (2026-12-13): test25 plus item 14 step 1 (Realistic lighting, shadows, snow fix).
 
-### Later: graphics quality pass (owner request relayed by a side chat, 2026-12-13): STARTED 2026-12-13, options proposed, nothing built yet
+### Item 14: graphics quality pass (owner request 2026-12-13): step 1 (lighting) built, waiting for the son
 - After all map rebuilds (including the indoor map): raise the graphics quality of every map. Suggest options before
   building: lighting technology (check what is active), shadows, richer materials / MaterialVariants, decals and
   textures, terrain instead of flat parts, atmosphere and post-processing. Keep the approved brightness; watch part
@@ -396,4 +397,22 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   about the same. Foundry and Skyline's garden roof get noticeably darker (low evening sun, long shadows), and the
   Backrooms gets dimmer and moodier, so those would need their Ambient raised. GlobalShadows alone (Soft style) barely
   shows. Before/preview pairs in docs/screenshots/graphics.
-- Options proposed to the owner: see the chat of 2026-12-13 and the list in "Next" once picked.
+- Options proposed 2026-12-13: (1) lighting upgrade, (2) per-map screen effects, (3) materials and surface detail,
+  (4) terrain on outdoor maps. Owner chose step 1 first.
+- Step 1 BUILT 2026-12-13, waiting for the son's verdict:
+  - LightingStyle Realistic + PrioritizeLightingQuality true. Game scripts are not allowed to set these two (only
+    Studio/plugins), so they are in default.project.json under "Lighting" and go into every build. Config comment
+    points there. GlobalShadows is scriptable: Config.LightingQuality.GlobalShadows = true, applied in MatchService.
+  - Per-map retunes so each keeps its approved brightness (old values in Config comments): Foundry ClockTime 17 ->
+    15.5 and more fill light; Skyline ClockTime 17 -> 14 (at 16.3 and 15.5 a skyscraper still shadowed the garden
+    roof) and more fill light; Backrooms ExposureCompensation 0 -> 0.7 (the ceiling now blocks the sky).
+  - Owner reported mid-step that the snow was too bright: Frost snow colour 235,242,250 -> 205,214,226, Brightness
+    2.6 -> 2.2, and a new optional Config.Maps[].LightScale (Frost 0.4) because its lamps made white pools on the snow.
+  - Lobby: no change needed, keeps its bright look. Dustyard, Neon Complex, Jungle Temple: no retune.
+  - Frame rate unchanged: 60 fps, worst frame about 18 ms on every map (Studio, this PC). Part and light counts unchanged.
+  - Neon glows a little less under Realistic lighting (bloom unchanged); candidate for step 2.
+  - Lesson: shadows take a few seconds to settle after the map or time of day changes; screenshots taken sooner look
+    brighter than the real result.
+  - Note for the live Rojo session: the project-file change needs a Rojo reconnect to sync; I set the two values in
+    the open Studio place by hand for this test. Builds (test26 on) include them.
+  - Screenshots: docs/screenshots/graphics/*_before / *_after (lobby too).

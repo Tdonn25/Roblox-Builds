@@ -491,7 +491,7 @@ end
 builders.FrostOutpost = function(o, folder)
 	local k = kit(o, folder)
 	local steel = C(70, 86, 104)
-	local snow = C(235, 242, 250)
+	local snow = C(205, 214, 226) -- old 235,242,250 (blew out to pure white once real lighting was on)
 	local rng = Random.new(21)
 	local S = 320
 	k.arena(S, 30, snow, M.Snow, C(170, 200, 225), M.Ice)
@@ -1348,6 +1348,12 @@ function MapBuilder.Build(id)
 	folder.Name = "ActiveMap"
 	local spawns, deathY = builders[id](o, folder)
 	folder.Parent = workspace
+	-- optional per-map lamp strength (Config.Maps[].LightScale, default 1)
+	local scale = 1
+	for _, m in Config.Maps do if m.Id == id and m.LightScale then scale = m.LightScale end end
+	if scale ~= 1 then
+		for _, d in folder:GetDescendants() do if d:IsA("Light") then d.Brightness *= scale end end
+	end
 	return folder, spawns, o, deathY or (o.Y - 30)
 end
 

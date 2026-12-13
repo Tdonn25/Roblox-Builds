@@ -28,10 +28,13 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		e.Parent = Lighting
 	end
 	for cls, props in Config.PostEffects do fx(cls, props) end
-	-- report which lighting mode the place uses (set in Studio: Lighting > LightingStyle / Technology)
+	for k, v in Config.LightingQuality do
+		local ok, err = pcall(function() Lighting[k] = v end)
+		if not ok then warn("[Lighting] could not set " .. k .. ": " .. tostring(err)) end
+	end
+	-- report which lighting mode is active (Technology is deprecated and unreadable; LightingStyle replaced it)
 	local okStyle, style = pcall(function() return Lighting.LightingStyle end)
-	local okTech, tech = pcall(function() return Lighting.Technology end)
-	print("[Lighting] LightingStyle:", okStyle and tostring(style) or "n/a", " Technology:", okTech and tostring(tech) or "n/a")
+	print("[Lighting] LightingStyle:", okStyle and tostring(style) or "n/a", " PrioritizeLightingQuality:", Lighting.PrioritizeLightingQuality, " GlobalShadows:", Lighting.GlobalShadows)
 	local function applyLighting(cfg)
 		for k, v in cfg do
 			if k == "Atmosphere" then for ak, av in v do atmo[ak] = av end
