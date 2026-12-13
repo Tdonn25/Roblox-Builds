@@ -263,9 +263,9 @@ function Weapons.Init(ctx)
 		UIS.MouseDeltaSensitivity = ctx.Settings.Sens * (1 - adsA * (1 - w.Stats.ADSFov / ctx.Settings.FOV))
 		St.CrossSpread = ((adsA > 0.5) and w.Stats.ADSSpread or w.Stats.Spread) + speed * 0.04 + recoilP * 0.4
 
-		local wantScope = w.Id == "Sniper" and adsA > 0.92
+		local wantScope = (w.Id == "Sniper" or w.Optic == "Scope4x") and adsA > 0.92
 		if wantScope ~= scoped then scoped = wantScope; ctx.UI.SetScope(scoped) end
-		-- hide the first-person gun while looking through the sniper scope
+		-- hide the first-person gun while looking through a scope (sniper, or the 4x scope attachment)
 		-- (was `scoped and nil or cam`, which in Luau always gives cam, so the gun never hid)
 		local wantParent = cam
 		if scoped then wantParent = nil end
@@ -277,7 +277,8 @@ function Weapons.Init(ctx)
 		swayY += (-md.Y * 0.0025 - swayY) * math.min(dt * 10, 1)
 		bobT += dt * math.clamp(speed, 0, 24) * 0.55
 		local def = Config.Weapons[w.Id]
-		local adsCF = CFrame.new(0, -(def.Sight + (w.Optic and 0.03 or 0)), -1.35)
+		-- line the eye up with the iron sights or optic (GunBuilder works out the height for the attachments fitted)
+		local adsCF = CFrame.new(0, -(w.Model:GetAttribute("SightY") or def.Sight), -1.35)
 		local cf = hipCF:Lerp(adsCF, adsA):Lerp(sprintCF, sprintA * (1 - adsA))
 		local bobAmt = (1 - adsA * 0.85) * math.min(speed / 16, 1.3)
 		cf = cf * CFrame.new(math.sin(bobT) * 0.03 * bobAmt, math.abs(math.cos(bobT)) * 0.025 * bobAmt, 0)

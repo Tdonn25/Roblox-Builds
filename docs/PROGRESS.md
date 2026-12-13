@@ -88,7 +88,16 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
    The uncommitted files are Config, Audio, Weapons, UI, WeaponService, docs/SOUNDS.md and this file.
 4. Map size: not started. Direction changed 2026-12-12: "slightly larger", more detail, indoor areas, plus one new
    all-indoor map (see CLAUDE.md "Added 2026-12-12").
-5. Gun models: not started. Extra: iron sights you aim through; crosshair centre dot hides while aiming.
+5. Gun models: **BUILT 2026-12-13, waiting for the son's verdict in the combined test build.** Route A (procedural).
+   Shapes moved to Shared/GunModels.luau: cylinders, wedges, balls and rotated parts (25-50 parts per gun, was 3-6).
+   Iron sights from Config.Weapons[id].Iron (Ring for AR/SMG, Notch for shotgun/pistol/revolver), orange front post
+   top at the eye height; Sight raised a little (AR 0.34, SMG 0.32, shotgun 0.32) so rings clear the rails. GunBuilder
+   sets SightY on the model (iron, red dot or 4x scope) and Weapons aims with it. Red dot redone with a see-through lens
+   and a dot; the 4x scope now uses the scope screen like the sniper (its solid tube blocked the view). Suppressor,
+   compensator, grips use the new shapes. Centre dot hides while aiming. Checked: 500 builds (every gun, skin and
+   attachment) without errors; AR and pistol aimed: front post at the screen centre. Shots: docs/screenshots/guns.
+   Not looked at yet: loadout preview, SMG/shotgun/revolver aimed. Note: when aiming, the stock fills the bottom of
+   the screen (eye sits just above it); tune Sight or the ADS distance in Weapons if the son finds it too big.
 6. Lobby (new 2026-12-12): signs mounted on the pillars, more detail, obby/minigame, lobby sign seen in match sky.
 7. Map vote screen (new 2026-12-12): map pictures on the cards, close the screen after voting.
 8. Match length and UI feel (new 2026-12-12): first to 50 kills (RoundTime to revisit), smoother in-game UI (needs specifics).
@@ -261,3 +270,8 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
   under the pose, so it may differ by a few degrees. Tune Config.GunArmPose if it looks off.
 - 2026-12-13 owner: hold off on Skyline, Foundry and the indoor map; next is item 5 (gun models, iron sights) and
   the other open items, for a test build for the son.
+
+### Combined test build for the son (owner, 2026-12-13)
+Owner: hold the last two maps and the indoor map; build items 5, 12, 10, 13, 6, 7, 8 into one test build.
+Decisions: RoundTime 8 minutes for first to 50; vote cards use a live mini view (ViewportFrame); UI feel: smooth the
+HUD and kill feed, the rest is Claude's call. Each item is committed on its own so it can be rolled back.

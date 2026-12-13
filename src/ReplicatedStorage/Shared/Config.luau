@@ -124,46 +124,34 @@ Config.AimPitchMax = 80       -- degrees up or down other players can see you ai
 Config.AimSendStep = 3        -- only tell the server when your aim has moved this many degrees (less network)
 
 -- Weapons ------------------------------------------------------------------
--- Parts ={size, offset, role}; first part is the body. Guns point toward -Z.
+-- Gun shapes are in Shared/GunModels. Guns point toward -Z. Rail, Muzzle, GripPos, MagPos: where attachments go.
+-- Sight: eye height when aiming with iron sights (studs above the gun centre).
+-- Iron: iron sights, {Rear = z, Front = z, Style = "Ring" or "Notch"} (z positions along the gun; front is negative).
 Config.WeaponOrder = {"AR", "SMG", "Shotgun", "Sniper", "Pistol", "Revolver"}
 Config.Weapons = {
 	AR = {
 		Name = "VX-12 Rifle", Slot = "Primary", Price = 0, Desc = "Balanced full-auto rifle.",
 		Damage = 22, Head = 1.7, RPM = 650, Mag = 30, Reserve = 150, Reload = 2.1, Spread = 1.6, ADSSpread = 0.3,
 		Recoil = 1.0, Range = 350, Pellets = 1, Auto = true, ADSFov = 55, SpeedMod = 0,
-		Rail = V(0, 0.19, -0.1), Sight = 0.3, Muzzle = V(0, 0.06, -1.98), GripPos = V(0, -0.3, -0.85), MagPos = V(0, -0.8, -0.05),
+		Rail = V(0, 0.19, -0.1), Sight = 0.34, Iron = {Rear = 0.5, Front = -1.5, Style = "Ring"}, Muzzle = V(0, 0.06, -1.98), GripPos = V(0, -0.3, -0.85), MagPos = V(0, -0.8, -0.05),
 		Categories = {"Optic", "Barrel", "Grip", "Mag"},
 		ShotSound = "rbxassetid://113450029049580", ReloadSound = "rbxassetid://140069224599018", -- semi auto rifle shot / assault rifle reload
-		Parts = {
-			{V(0.28, 0.38, 1.7), V(0, 0, 0), "main"}, {V(0.12, 0.12, 1.1), V(0, 0.06, -1.4), "dark"},
-			{V(0.32, 0.3, 0.9), V(0, -0.04, -0.9), "accent"}, {V(0.22, 0.34, 0.9), V(0, -0.04, 1.3), "dark"},
-			{V(0.16, 0.45, 0.2), V(0, -0.4, 0.5), "dark"}, {V(0.16, 0.6, 0.28), V(0, -0.5, -0.05), "dark"},
-		},
 	},
 	SMG = {
 		Name = "Hornet SMG", Slot = "Primary", Price = 1200, Desc = "Fast fire, low recoil, fast on your feet.",
 		Damage = 16, Head = 1.5, RPM = 900, Mag = 35, Reserve = 175, Reload = 1.7, Spread = 2.4, ADSSpread = 0.7,
 		Recoil = 0.7, Range = 200, Pellets = 1, Auto = true, ADSFov = 62, SpeedMod = 2,
-		Rail = V(0, 0.17, -0.1), Sight = 0.28, Muzzle = V(0, 0.04, -1.2), GripPos = V(0, -0.25, -0.55), MagPos = V(0, -0.8, -0.1),
+		Rail = V(0, 0.17, -0.1), Sight = 0.32, Iron = {Rear = 0.4, Front = -0.9, Style = "Ring"}, Muzzle = V(0, 0.04, -1.2), GripPos = V(0, -0.25, -0.55), MagPos = V(0, -0.8, -0.1),
 		Categories = {"Optic", "Barrel", "Grip", "Mag"},
 		ShotSound = "rbxassetid://110566678057336", ReloadSound = "rbxassetid://107027907490465", -- MP5 shot / sharp SMG reload
-		Parts = {
-			{V(0.26, 0.34, 1.1), V(0, 0, 0), "main"}, {V(0.1, 0.1, 0.6), V(0, 0.04, -0.85), "dark"},
-			{V(0.3, 0.28, 0.4), V(0, 0, -0.65), "accent"}, {V(0.16, 0.2, 0.6), V(0, 0.02, 0.85), "dark"},
-			{V(0.15, 0.4, 0.18), V(0, -0.35, 0.3), "dark"}, {V(0.14, 0.65, 0.2), V(0, -0.48, -0.1), "dark"},
-		},
 	},
 	Shotgun = {
 		Name = "Breacher Shotgun", Slot = "Primary", Price = 1500, Desc = "Devastating up close.",
 		Damage = 13, Head = 1.3, RPM = 70, Mag = 6, Reserve = 36, Reload = 2.8, Spread = 5.5, ADSSpread = 4,
 		Recoil = 3.5, Range = 70, Pellets = 9, Auto = false, ADSFov = 65, SpeedMod = 0,
-		Rail = V(0, 0.17, -0.2), Sight = 0.3, Muzzle = V(0, 0.1, -2.15), GripPos = V(0, -0.3, -1.0),
+		Rail = V(0, 0.17, -0.2), Sight = 0.32, Iron = {Rear = 0.3, Front = -2.05, Style = "Notch"}, Muzzle = V(0, 0.1, -2.15), GripPos = V(0, -0.3, -1.0),
 		Categories = {"Optic", "Barrel", "Grip"},
 		ShotSound = "rbxassetid://113543931016554", ReloadSound = "rbxassetid://110912571549014", -- shotgun shot / shell in
-		Parts = {
-			{V(0.3, 0.34, 1.5), V(0, 0, 0), "main"}, {V(0.18, 0.18, 1.4), V(0, 0.1, -1.45), "dark"},
-			{V(0.34, 0.26, 0.7), V(0, -0.14, -0.8), "accent"}, {V(0.22, 0.4, 1.0), V(0, -0.05, 1.25), "dark"},
-		},
 	},
 	Sniper = {
 		Name = "Longshot Sniper", Slot = "Primary", Price = 2500, Desc = "One-shot headshots at any range.",
@@ -172,35 +160,22 @@ Config.Weapons = {
 		Rail = V(0, 0.18, -0.1), Sight = 0.36, Muzzle = V(0, 0.05, -2.95), GripPos = V(0, -0.3, -0.8), MagPos = V(0, -0.55, 0.1),
 		Categories = {"Barrel", "Grip", "Mag"},
 		ShotSound = "rbxassetid://98063753863205", ReloadSound = "rbxassetid://5652944509", -- sniper single shot / AX-50 reload
-		Parts = {
-			{V(0.26, 0.36, 1.5), V(0, 0, 0), "main"}, {V(0.1, 0.1, 2.2), V(0, 0.05, -1.8), "dark"},
-			{V(0.24, 0.5, 1.2), V(0, -0.1, 1.35), "accent"}, {V(0.18, 0.18, 0.9), V(0, 0.36, -0.1), "dark"},
-			{V(0.14, 0.35, 0.22), V(0, -0.35, 0.1), "dark"},
-		},
 	},
 	Pistol = {
 		Name = "P9 Pistol", Slot = "Secondary", Price = 0, Desc = "Reliable sidearm.",
 		Damage = 24, Head = 1.6, RPM = 420, Mag = 12, Reserve = 60, Reload = 1.5, Spread = 1.5, ADSSpread = 0.4,
 		Recoil = 1.2, Range = 200, Pellets = 1, Auto = false, ADSFov = 65, SpeedMod = 0,
-		Rail = V(0, 0.31, -0.05), Sight = 0.34, Muzzle = V(0, 0.2, -0.5), MagPos = V(0, -0.6, 0.3),
+		Rail = V(0, 0.31, -0.05), Sight = 0.34, Iron = {Rear = 0.4, Front = -0.42, Style = "Notch"}, Muzzle = V(0, 0.2, -0.5), MagPos = V(0, -0.6, 0.3),
 		Categories = {"Optic", "Barrel", "Mag"},
 		ShotSound = "rbxassetid://90432171903658", ReloadSound = "rbxassetid://127374386997069", -- pistol shot / pistol reload
-		Parts = {
-			{V(0.2, 0.22, 0.8), V(0, 0, 0), "main"}, {V(0.22, 0.22, 0.95), V(0, 0.2, -0.02), "accent"},
-			{V(0.18, 0.5, 0.24), V(0, -0.33, 0.3), "dark"},
-		},
 	},
 	Revolver = {
 		Name = "Marshal Revolver", Slot = "Secondary", Price = 1000, Desc = "Slow, heavy, deadly.",
 		Damage = 58, Head = 2.0, RPM = 130, Mag = 6, Reserve = 36, Reload = 2.4, Spread = 1.2, ADSSpread = 0.2,
 		Recoil = 3.0, Range = 300, Pellets = 1, Auto = false, ADSFov = 60, SpeedMod = 0,
-		Rail = V(0, 0.15, -0.1), Sight = 0.28, Muzzle = V(0, 0.1, -1.3),
+		Rail = V(0, 0.15, -0.1), Sight = 0.28, Iron = {Rear = 0.08, Front = -1.22, Style = "Notch"}, Muzzle = V(0, 0.1, -1.3),
 		Categories = {"Optic", "Barrel"},
 		ShotSound = "rbxassetid://18267120562", ReloadSound = "rbxassetid://2041035308", -- revolver shot / revolver reload
-		Parts = {
-			{V(0.24, 0.3, 0.7), V(0, 0, 0), "main"}, {V(0.12, 0.12, 0.9), V(0, 0.1, -0.8), "dark"},
-			{V(0.3, 0.3, 0.3), V(0, 0.05, -0.2), "accent"}, {V(0.18, 0.5, 0.24), V(0, -0.35, 0.4), "dark"},
-		},
 	},
 }
 

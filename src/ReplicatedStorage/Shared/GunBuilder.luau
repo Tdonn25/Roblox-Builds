@@ -1,10 +1,15 @@
 -- Builds a gun model procedurally from Config (no assets needed). Skins and attachments change how it looks.
+-- Shapes come from GunModels (cylinders, wedges, rotated parts); anchor points and stats from Config.Weapons.
 local Config = require(script.Parent.Config)
+local GunModels = require(script.Parent.GunModels)
 local V = Vector3.new
 local GunBuilder = {}
 
-local function newPart(size, color, material, anchored, name)
-	local p = Instance.new("Part")
+local SHAPES = {Cyl = Enum.PartType.Cylinder, Ball = Enum.PartType.Ball}
+
+local function newPart(size, color, material, anchored, name, shape)
+	local p = Instance.new(shape == "Wedge" and "WedgePart" or "Part")
+	if SHAPES[shape] then p.Shape = SHAPES[shape] end
 	p.Name = name; p.Size = size; p.Color = color; p.Material = material; p.Anchored = anchored
 	p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false; p.Massless = true
 	p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
@@ -19,51 +24,94 @@ function GunBuilder.Build(weaponId, skinId, attach, anchored)
 	model.Name = "Gun"
 	local body
 
-	local function add(size, off, role, matOverride, colorOverride)
+	-- shape: nil (box), "Cyl" (lying along Z, size = {width, height, length}), "Ball" or "Wedge"; rot in degrees
+	local function add(size, off, role, matOverride, colorOverride, shape, rot, transparency)
 		local color = colorOverride or (role == "accent" and skin.Accent) or (role == "dark" and skin.Dark) or skin.Main
 		local matName = matOverride or (role == "accent" and (skin.AccentMaterial or skin.Material)) or skin.Material
-		local p = newPart(size, color, Enum.Material[matName], anchored, role)
-		p.CFrame = CFrame.new(off)
+		local cf = CFrame.new(off)
+		if rot then cf *= CFrame.Angles(math.rad(rot.X), math.rad(rot.Y), math.rad(rot.Z)) end
+		if shape == "Cyl" then -- Roblox cylinders lie along X: turn it to lie along Z
+			size = V(size.Z, size.Y, size.X)
+			cf *= CFrame.Angles(0, math.rad(90), 0)
+		end
+		local p = newPart(size, color, Enum.Material[matName], anchored, role, shape)
+		if transparency then p.Transparency = transparency end
+		p.CFrame = cf
 		p.Parent = model
 		if not body then
 			body = p
 			model.PrimaryPart = p
 		elseif not anchored then
 			local wd = Instance.new("Weld")
-			wd.Part0 = body; wd.Part1 = p; wd.C0 = CFrame.new(off); wd.Parent = p
+			wd.Part0 = body; wd.Part1 = p; wd.C0 = cf; wd.Parent = p
 		end
 		return p
 	end
 	local function has(cat) return table.find(w.Categories, cat) ~= nil end
 
-	for _, d in w.Parts do add(d[1], d[2], d[3]) end
+	for _, d in GunModels[weaponId] or w.Parts do add(d[1], d[2], d[3], d[6], d[7], d[4], d[5]) end
 
-	-- optics
+	-- optics. SightY is the eye height when aiming (Weapons lines the camera up with it).
 	local rail = w.Rail
+	local sightY = w.Sight
+	local glass = Color3.fromRGB(150, 190, 255)
 	if has("Optic") and attach.Optic == "RedDot" then
-		add(V(0.18, 0.1, 0.3), rail + V(0, 0.05, 0), "dark")
-		add(V(0.16, 0.09, 0.02), rail + V(0, 0.13, -0.12), "dark", "Glass", Color3.fromRGB(255, 60, 60))
+		sightY = rail.Y + 0.13
+		add(V(0.16, 0.06, 0.3), rail + V(0, 0.03, 0), "dark")                                    -- mount
+		add(V(0.03, 0.15, 0.12), rail + V(0.075, 0.13, -0.06), "dark")                           -- hood
+		add(V(0.03, 0.15, 0.12), rail + V(-0.075, 0.13, -0.06), "dark")
+		add(V(0.18, 0.03, 0.12), rail + V(0, 0.215, -0.06), "dark")
+		add(V(0.12, 0.12, 0.01), rail + V(0, 0.13, -0.1), "dark", "Glass", glass, nil, nil, 0.75) -- lens
+		add(V(0.012, 0.012, 0.012), V(0, sightY, rail.Z - 0.1), "dark", "Neon", Color3.fromRGB(255, 40, 40), "Ball")
 	elseif has("Optic") and attach.Optic == "Scope4x" then
-		add(V(0.18, 0.18, 0.8), rail + V(0, 0.14, 0), "dark", "Metal")
-		add(V(0.14, 0.14, 0.04), rail + V(0, 0.14, -0.41), "dark", "Neon", Color3.fromRGB(80, 160, 255))
-	elseif has("Optic") then
-		add(V(0.06, 0.1, 0.06), rail + V(0, 0.05, 0.55), "dark")
-		add(V(0.04, 0.12, 0.04), rail + V(0, 0.06, w.Muzzle.Z + 0.35), "dark")
+		sightY = rail.Y + 0.14
+		add(V(0.14, 0.14, 0.75), rail + V(0, 0.14, 0), "dark", "Metal", nil, "Cyl")              -- tube
+		add(V(0.2, 0.2, 0.18), rail + V(0, 0.14, -0.38), "dark", "Metal", nil, "Cyl")            -- front bell
+		add(V(0.18, 0.18, 0.14), rail + V(0, 0.14, 0.35), "dark", "Metal", nil, "Cyl")           -- eyepiece
+		add(V(0.17, 0.17, 0.01), rail + V(0, 0.14, -0.475), "dark", "Neon", Color3.fromRGB(80, 160, 255), "Cyl")
+		add(V(0.06, 0.06, 0.08), rail + V(0, 0.24, -0.02), "dark", "Metal", nil, "Cyl", V(90, 0, 0)) -- turret
+		add(V(0.1, 0.06, 0.08), rail + V(0, 0.04, -0.2), "dark")                                 -- mounts
+		add(V(0.1, 0.06, 0.08), rail + V(0, 0.04, 0.2), "dark")
+	elseif w.Iron then
+		-- iron sights: the top of the front post sits in the middle of the rear ring/notch, at the eye height
+		local S, base, rz, fz = w.Sight, rail.Y, w.Iron.Rear, w.Iron.Front
+		if w.Iron.Style == "Ring" then
+			local h, t = 0.035, 0.03 -- hole half-size, ring thickness
+			add(V(2 * (h + t), t, 0.04), V(0, S + h + t / 2, rz), "dark")
+			add(V(2 * (h + t), t, 0.04), V(0, S - h - t / 2, rz), "dark")
+			add(V(t, 2 * h, 0.04), V(h + t / 2, S, rz), "dark")
+			add(V(t, 2 * h, 0.04), V(-h - t / 2, S, rz), "dark")
+			local stem = S - h - t - base
+			if stem > 0.01 then add(V(0.1, stem, 0.06), V(0, base + stem / 2, rz), "dark") end
+			add(V(0.02, S + 0.02 - base, 0.03), V(0.05, (S + 0.02 + base) / 2, fz), "dark")   -- front post guards
+			add(V(0.02, S + 0.02 - base, 0.03), V(-0.05, (S + 0.02 + base) / 2, fz), "dark")
+		else -- "Notch": two rear posts with a gap, tops level with the front post
+			local nb = S - 0.04
+			if nb - base > 0.01 then add(V(0.16, nb - base, 0.05), V(0, (nb + base) / 2, rz), "dark") end
+			add(V(0.05, 0.04, 0.05), V(0.05, S - 0.02, rz), "dark")
+			add(V(0.05, 0.04, 0.05), V(-0.05, S - 0.02, rz), "dark")
+		end
+		add(V(0.022, S - base, 0.022), V(0, (S + base) / 2, fz), "accent", "Neon", Color3.fromRGB(255, 120, 40)) -- front post
 	end
+	model:SetAttribute("SightY", sightY)
 
 	-- barrel
 	local muzzle = w.Muzzle
 	if has("Barrel") and attach.Barrel == "Suppressor" then
-		add(V(0.17, 0.17, 0.75), muzzle + V(0, 0, -0.3), "dark", "Metal")
+		add(V(0.17, 0.17, 0.75), muzzle + V(0, 0, -0.3), "dark", "Metal", nil, "Cyl")
+		add(V(0.19, 0.19, 0.05), muzzle + V(0, 0, -0.66), "dark", "Metal", nil, "Cyl")
 		muzzle = muzzle + V(0, 0, -0.7)
 	elseif has("Barrel") and attach.Barrel == "Compensator" then
-		add(V(0.2, 0.2, 0.22), muzzle + V(0, 0, -0.05), "accent")
+		add(V(0.18, 0.18, 0.22), muzzle + V(0, 0, -0.05), "accent", nil, nil, "Cyl")
+		add(V(0.19, 0.03, 0.04), muzzle + V(0, 0.02, -0.08), "dark")
 	end
 
 	-- grip
 	if has("Grip") and w.GripPos then
-		if attach.Grip == "VertGrip" then add(V(0.14, 0.4, 0.14), w.GripPos, "dark")
-		elseif attach.Grip == "AngledGrip" then add(V(0.14, 0.14, 0.45), w.GripPos + V(0, 0.05, -0.15), "accent") end
+		if attach.Grip == "VertGrip" then
+			add(V(0.13, 0.13, 0.38), w.GripPos, "dark", nil, nil, "Cyl", V(90, 0, 0))
+			add(V(0.12, 0.05, 0.16), w.GripPos + V(0, 0.19, 0), "dark")
+		elseif attach.Grip == "AngledGrip" then add(V(0.14, 0.14, 0.45), w.GripPos + V(0, 0.08, -0.15), "accent", nil, nil, nil, V(-20, 0, 0)) end
 	end
 
 	-- magazine

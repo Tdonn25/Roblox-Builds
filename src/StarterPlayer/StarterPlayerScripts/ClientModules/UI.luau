@@ -81,7 +81,7 @@ function UI.Init(ctx)
 	for i, d in {{0, -1, 2, 10}, {0, 1, 2, 10}, {-1, 0, 10, 2}, {1, 0, 10, 2}} do
 		lines[i] = {d = d, f = New("Frame", {Parent = cross, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromOffset(d[3], d[4]), AnchorPoint = Vector2.new(0.5, 0.5)})}
 	end
-	New("Frame", {Parent = hud, Size = UDim2.fromOffset(3, 3), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = T.Accent, BorderSizePixel = 0})
+	local centreDot = New("Frame", {Parent = hud, Size = UDim2.fromOffset(3, 3), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = T.Accent, BorderSizePixel = 0})
 
 	local hm = New("Frame", {Parent = hud, Size = UDim2.fromOffset(0, 0), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Visible = false})
 	local hmLines = {}
@@ -537,6 +537,7 @@ function UI.Init(ctx)
 			local gap = math.clamp(px, 4, 90)
 			for _, l in lines do l.f.Position = UDim2.fromOffset(l.d[1] * (gap + 5), l.d[2] * (gap + 5)) end
 			cross.Visible = St.ADS < 0.6
+			centreDot.Visible = St.ADS < 0.6 -- aim with the sights, not the dot
 			reloadText.Visible = St.Reloading
 			local char = player.Character
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
