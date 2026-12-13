@@ -3,3 +3,6 @@
 *.rbxl.lock
 *.rbxlx.lock
 sourcemap.json
+
+# Test builds handed out to play (rebuild any time with: rojo build -o builds/<name>.rbxlx)
+/builds/

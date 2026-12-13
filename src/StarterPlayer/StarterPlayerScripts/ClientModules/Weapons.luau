@@ -20,6 +20,7 @@ function Weapons.Init(ctx)
 	local firing, adsHeld, reloading = false, false, false
 	local nextFire, reloadStart, reloadTime, emptyClick = 0, 0, 1, 0
 	local recoilP, recoilY, kick, adsA, sprintA, switchA = 0, 0, 0, 0, 0, 0
+	local appliedP, appliedY, lastShot = 0, 0, 0 -- recoil already added to the camera, so each frame applies only the change
 	local swayX, swayY, bobT = 0, 0, 0
 	local scoped = false
 	local hipCF = CFrame.new(0.95, -0.85, -1.6)
@@ -113,8 +114,10 @@ function Weapons.Init(ctx)
 		tracer(from, to)
 		if not w.Stats.Silent then flash(from) end
 		ctx.Audio.Play(w.Stats.Silent and "ShotSilenced" or "Shot")
-		recoilP += w.Stats.Recoil * 1.4 * (1 - adsA * 0.4) * (0.8 + math.random() * 0.4)
-		recoilY += (math.random() - 0.5) * w.Stats.Recoil * 0.9
+		local recoilMul = w.Stats.Recoil * Config.RecoilScale * (1 - adsA * Config.RecoilADSReduction)
+		recoilP += recoilMul * Config.RecoilKick * (0.8 + math.random() * 0.4)
+		recoilY += recoilMul * Config.RecoilSideKick * (math.random() * 2 - 1)
+		lastShot = os.clock()
 		kick = 1
 		if not w.Stats.Auto then firing = false end
 		pushAmmo()
@@ -125,6 +128,7 @@ function Weapons.Init(ctx)
 		clearVM()
 		loadout = nil
 		firing, adsHeld, reloading, St.Reloading, St.Firing = false, false, false, false, false
+		recoilP, recoilY, appliedP, appliedY = 0, 0, 0, 0
 		St.SpeedMod = 0
 		getCam().FieldOfView = 70
 		ctx.UI.SetScope(false)
@@ -243,9 +247,14 @@ function Weapons.Init(ctx)
 		local speed = root and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude or 0
 		local now = os.clock()
 
-		-- recoil is a visual camera offset; shots use the recoiled camera direction
-		recoilP *= math.exp(-dt * 5); recoilY *= math.exp(-dt * 5)
-		cam.CFrame = cam.CFrame * CFrame.Angles(math.rad(recoilP), math.rad(recoilY), 0)
+		-- recoil is a camera offset; shots use the recoiled camera direction.
+		-- The default camera keeps whatever we rotate it by, so only the change since last frame is applied:
+		-- the view kicks up, then comes back down as recoilP decays (same at any frame rate).
+		local settle = (now - lastShot > Config.RecoilRecoveryDelay) and Config.RecoilRecoverySpeed or Config.RecoilRecoveryFiring
+		local decay = math.exp(-dt * settle)
+		recoilP *= decay; recoilY *= decay
+		cam.CFrame = cam.CFrame * CFrame.Angles(math.rad(recoilP - appliedP), math.rad(recoilY - appliedY), 0)
+		appliedP, appliedY = recoilP, recoilY
 
 		local wantADS = adsHeld and not St.Sprinting and not reloading
 		adsA += ((wantADS and 1 or 0) - adsA) * math.min(dt * 12, 1)

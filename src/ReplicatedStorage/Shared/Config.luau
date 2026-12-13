@@ -50,8 +50,18 @@ Config.Sounds = {
 	Switch = "", Empty = "", Click = "", Purchase = "", Slide = "",
 }
 
+-- Recoil (camera kick per shot; each gun's Recoil stat multiplies these) ----------
+-- With these values a full AR mag from the hip climbs about 5 degrees, then the view settles back.
+Config.RecoilScale = 1.0           -- global multiplier for every gun: 0.5 = half the kick, 2 = double
+Config.RecoilKick = 0.42           -- degrees of upward kick per shot, per point of a gun's Recoil stat
+Config.RecoilSideKick = 0.3        -- max sideways kick (degrees, either direction) per point of Recoil
+Config.RecoilADSReduction = 0.4    -- aiming down sights removes this fraction of the kick (0.4 = 40% less)
+Config.RecoilRecoverySpeed = 6     -- how fast the view settles back after you stop shooting (higher = faster)
+Config.RecoilRecoveryFiring = 0.8  -- how fast it settles while you are still shooting (low = recoil builds up)
+Config.RecoilRecoveryDelay = 0.12  -- seconds after a shot before the fast settle starts
+
 -- Weapons ------------------------------------------------------------------
--- Parts = {size, offset, role}; first part is the body. Guns point toward -Z.
+-- Parts ={size, offset, role}; first part is the body. Guns point toward -Z.
 Config.WeaponOrder = {"AR", "SMG", "Shotgun", "Sniper", "Pistol", "Revolver"}
 Config.Weapons = {
 	AR = {
