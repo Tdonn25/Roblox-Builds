@@ -418,6 +418,15 @@ Config.GunLook = {
 		pad = "Rubber",     -- butt pads
 	},
 	Details = true,
+	-- Uploaded texture images laid over gun parts of one material, tinted by the skin colour.
+	-- "" = off for that material. Paste the asset id as "rbxassetid://123456".
+	-- Uploaded 2026-12-13 but Studio couldn't load them yet ("not authorized"), so they're off. To try them:
+	--   Metal = "rbxassetid://100597640203001", SmoothPlastic = "rbxassetid://82810818640806"
+	Textures = {
+		Metal = "",          -- brushed metal (gun_brushed_metal.png): barrels, screws, metal skins
+		SmoothPlastic = "",  -- light wear and scuffs (gun_grunge_24.png): bodies of plain skins
+	},
+	TextureStuds = 1,        -- how many studs one copy of a texture covers: bigger = larger pattern
 }
 
 -- Red dot look (item 29). Reticle: "Dot", "CircleDot" (dot in a ring), "Chevron" (^ whose tip is the aim

@@ -7,6 +7,21 @@ local GunBuilder = {}
 
 local SHAPES = {Cyl = Enum.PartType.Cylinder, Ball = Enum.PartType.Ball}
 
+-- texture over a material (item 28): one MaterialVariant per material in Config.GunLook.Textures, made on first use
+local function textureFor(matName)
+	local id = Config.GunLook.Textures[matName]
+	if not id or id == "" then return nil end
+	local name = "Gun_" .. matName
+	local MS = game:GetService("MaterialService")
+	if not MS:FindFirstChild(name) then
+		local mv = Instance.new("MaterialVariant")
+		mv.Name = name; mv.BaseMaterial = Enum.Material[matName]; mv.ColorMap = id
+		mv.StudsPerTile = Config.GunLook.TextureStuds or 1
+		mv.Parent = MS
+	end
+	return name
+end
+
 local function newPart(size, color, material, anchored, name, shape)
 	local p = Instance.new(shape == "Wedge" and "WedgePart" or "Part")
 	if SHAPES[shape] then p.Shape = SHAPES[shape] end
@@ -111,6 +126,8 @@ function GunBuilder.Build(weaponId, skinId, attach, anchored)
 			cf *= CFrame.Angles(0, math.rad(90), 0)
 		end
 		local p = newPart(size, color, Enum.Material[matName], anchored, role, shape)
+		local variant = textureFor(matName)
+		if variant then p.MaterialVariant = variant end
 		if transparency then p.Transparency = transparency end
 		p.CFrame = cf
 		p.Parent = model

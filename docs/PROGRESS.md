@@ -805,4 +805,9 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   panels with ridges, screw and pin heads, ribs on the magazines, checkering on the shotgun wrist. Config.GunLook:
   Materials (barrel, metal, grip, pad; "Skin" = use the skin's) and Details (on/off). No uploads. Parts are tagged
   "@grip" etc. in GunModels; the details list is GunModels.Details. Tested: lineup of all six guns, first person
-  in a match; log clean. Pictures before_textures_*.jpg, after_textures_*.jpg.
+  in a match; log clean. Pictures before_textures_*.jpg, after_textures_*.jpg. Uploaded textures (option C) are wired but off: Config.GunLook.Textures
+  takes an image id per material (Metal, SmoothPlastic) and GunBuilder lays it on as a MaterialVariant tinted by the
+  skin. The owner uploaded gun_brushed_metal (100597640203001) and gun_grunge_24 (82810818640806), made from
+  D:\Film Assets textures (512px, tileable), but this Studio can't load any online image ("User is not authorized
+  to access Asset", also for public images, even signed in and after a restart), so they're not tested and left
+  empty. Known bug for the coordinator: asset downloads fail in Studio on this account.
