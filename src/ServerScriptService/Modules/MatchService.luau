@@ -8,6 +8,7 @@ local Config = require(RS.Shared.Config)
 local ModeService = require(script.Parent.ModeService) -- game modes (fix-list item 22)
 local RankedService = require(script.Parent.RankedService) -- ranked rating (fix-list item 23)
 local AbilityService = require(script.Parent.AbilityService) -- abilities (fix-list item 24)
+local AwardService = require(script.Parent.AwardService) -- end-of-match awards (fix-list item 31)
 
 local MatchService = {}
 
@@ -81,6 +82,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 			if ls then ls.Deaths.Value += 1 end
 			local p = DataService.Get(player)
 			if p then p.Deaths += 1 end
+			AwardService.Death(player) -- ends the kill streak (item 31)
 		end
 		task.delay(player:GetAttribute("InMatch") and Config.RespawnTime or 3, function()
 			if not player.Parent or player.Character ~= char then return end
@@ -177,6 +179,8 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		hum.UseJumpPower = true
 		hum.JumpPower = 50
 		hum.Died:Connect(function() onDied(player, char) end)
+		-- no Roblox health bar over hurt players' heads (item 30); the name above the head stays
+		if not Config.ShowOverheadHealth then hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff end
 		setAfkTag(player)
 		setRankTag(player)
 		AbilityService.Spawned(player, inMatch)
@@ -194,8 +198,12 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	WeaponService.IsTarget = ModeService.IsTarget
 	WeaponService.GetTargets = ModeService.GetTargets
 	-- Zombie Horde: a zombie was killed
+	-- per-match numbers for the end-of-match awards (item 31)
+	WeaponService.OnShot = AwardService.Shot
+	WeaponService.OnDamage = AwardService.Damage
 	WeaponService.OnTargetKill = function(killer, _model, head)
 		if state ~= "Match" then return end
+		AwardService.Kill(killer, false, head)
 		local ls = killer:FindFirstChild("leaderstats")
 		if ls then ls.Kills.Value += 1 end
 		local m = ModeService.Get(RS:GetAttribute("ModeId") or "")
@@ -211,6 +219,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 
 	WeaponService.OnKill = function(killer, victim, weaponId, head)
 		if state ~= "Match" then return end
+		AwardService.Kill(killer, weaponId == "Grenade", head)
 		local ls = killer:FindFirstChild("leaderstats")
 		if ls then ls.Kills.Value += 1 end
 		local p = DataService.Get(killer)
@@ -327,6 +336,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		task.wait(Config.PreMatchTime)
 
 		-- match
+		AwardService.Start() -- award numbers count from here (item 31)
 		setState("Match", roundTime)
 		WeaponService.Enabled = true
 		local endT = os.clock() + roundTime
@@ -363,8 +373,25 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 				ShopService.Push(pl)
 			end
 		end
+		-- end-of-match awards (item 31), for players on the results screen; optional coins per award
+		local onScreen = {}
+		for _, r in rows do onScreen[r.UserId] = true end
+		local awards = AwardService.Results(onScreen)
+		local awardCoins = Config.Awards and Config.Awards.Coins or 0
+		if awardCoins > 0 then
+			for _, a in awards do
+				for _, w in a.Winners do
+					local pl = Players:GetPlayerByUserId(w.UserId)
+					local p = pl and DataService.Get(pl)
+					if p then
+						p.Coins += awardCoins * ((p._Passes and p._Passes.VIP) and 2 or 1)
+						ShopService.Push(pl)
+					end
+				end
+			end
+		end
 		setState("Results", Config.ResultsTime)
-		Remotes.Results:FireAllClients(rows, title)
+		Remotes.Results:FireAllClients(rows, title, awards)
 		task.wait(Config.ResultsTime)
 
 		-- back to lobby

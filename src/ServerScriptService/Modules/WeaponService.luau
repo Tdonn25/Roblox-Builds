@@ -10,6 +10,13 @@ local states = {}
 local rng = Random.new()
 local Remotes, DataService
 
+-- apply damage and return how much health it really took off (damage numbers, item 30; match stats, item 31)
+local function dealDamage(hum, amount)
+	local before = hum.Health
+	hum:TakeDamage(amount)
+	return math.max(0, before - math.max(hum.Health, 0))
+end
+
 local function attachWorld(player)
 	local st, char = states[player], player.Character
 	if not st or not char then return end
@@ -173,10 +180,12 @@ function WeaponService.Init(remotes, dataService)
 			end
 		end
 
+		if WeaponService.OnShot then WeaponService.OnShot(player, next(hits) ~= nil or next(npcHits) ~= nil) end -- accuracy (item 31)
 		for model, h in npcHits do
-			h.hum:TakeDamage(h.dmg)
+			local dealt = dealDamage(h.hum, h.dmg)
 			local killed = h.hum.Health <= 0
-			Remotes.Hit:FireClient(player, h.head, killed)
+			Remotes.Hit:FireClient(player, h.head, killed, dealt, model, "Bullet") -- damage and who: the shooter's damage number (item 30)
+			if WeaponService.OnDamage then WeaponService.OnDamage(player, dealt) end
 			if killed and not h.hum:GetAttribute("Counted") then
 				h.hum:SetAttribute("Counted", true)
 				if WeaponService.OnTargetKill then WeaponService.OnTargetKill(player, model, h.head) end
@@ -184,9 +193,11 @@ function WeaponService.Init(remotes, dataService)
 		end
 		for victim, h in hits do
 			if not (victim.Character and victim.Character:FindFirstChildOfClass("ForceField")) then
-				h.hum:TakeDamage(h.dmg)
+				local dealt = dealDamage(h.hum, h.dmg)
 				local killed = h.hum.Health <= 0
-				Remotes.Hit:FireClient(player, h.head, killed)
+				Remotes.Hit:FireClient(player, h.head, killed, dealt, victim.Character, "Bullet") -- damage number (item 30)
+				if dealt > 0 then Remotes.Hurt:FireClient(victim, dealt, origin) end -- the victim's red edge glow, toward the shooter (item 30)
+				if WeaponService.OnDamage then WeaponService.OnDamage(player, dealt) end
 				if killed and not h.hum:GetAttribute("Counted") then
 					h.hum:SetAttribute("Counted", true)
 					w.Reserve = math.min(w.Reserve + math.floor(stats.Mag * 0.5), stats.Reserve)
@@ -223,10 +234,12 @@ function WeaponService.Init(remotes, dataService)
 				end
 				if victim == thrower then dmg *= G.SelfDamage end
 				if dmg > 0 then
-					vh:TakeDamage(dmg)
+					local dealt = dealDamage(vh, dmg)
 					local killed = vh.Health <= 0
+					if dealt > 0 then Remotes.Hurt:FireClient(victim, dealt, pos) end -- red edge glow toward the blast (item 30)
 					if victim ~= thrower then
-						Remotes.Hit:FireClient(thrower, false, killed)
+						Remotes.Hit:FireClient(thrower, false, killed, dealt, char, "Grenade") -- damage number (item 30)
+						if WeaponService.OnDamage then WeaponService.OnDamage(thrower, dealt) end
 						if killed and not vh:GetAttribute("Counted") then
 							vh:SetAttribute("Counted", true)
 							if WeaponService.OnKill then WeaponService.OnKill(thrower, victim, "Grenade", false) end
@@ -243,9 +256,10 @@ function WeaponService.Init(remotes, dataService)
 				local d = (root.Position - pos).Magnitude
 				local dmg = (d <= G.KillRadius) and vh.MaxHealth * 2 or (d <= G.Radius and G.MaxDamage * (1 - (d - G.KillRadius) / (G.Radius - G.KillRadius)) or 0)
 				if dmg > 0 then
-					vh:TakeDamage(dmg)
+					local dealt = dealDamage(vh, dmg)
 					local killed = vh.Health <= 0
-					Remotes.Hit:FireClient(thrower, false, killed)
+					Remotes.Hit:FireClient(thrower, false, killed, dealt, model, "Grenade") -- damage number (item 30)
+					if WeaponService.OnDamage then WeaponService.OnDamage(thrower, dealt) end
 					if killed and not vh:GetAttribute("Counted") then
 						vh:SetAttribute("Counted", true)
 						if WeaponService.OnTargetKill then WeaponService.OnTargetKill(thrower, model, false) end
