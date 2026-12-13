@@ -399,7 +399,17 @@ builders.Dustyard = function(o, folder)
 	k.box(-134, 0, 12, 1, 12, wood, M.WoodPlanks, 0, 16)
 	k.wall(-134, -6, "x", 12, 3, 0.4, nil, C(90, 80, 70), M.Metal, 17); k.wall(-134, 6, "x", 12, 3, 0.4, nil, C(90, 80, 70), M.Metal, 17)
 	k.wall(-140, 0, "z", 12, 3, 0.4, nil, C(90, 80, 70), M.Metal, 17)
-	for y = 22, 34, 4 do k.box(-134, 0, 6 - (y - 22) * 0.3, 0.6, 6 - (y - 22) * 0.3, C(90, 80, 70), M.Metal, 0, y) end
+	-- derrick tower: four legs lean in from the platform to a crown block (was four plates floating in the air)
+	for _, d in {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}} do
+		local a = Vector3.new(o.X - 134 + d[1] * 5, o.Y + 16.5, o.Z + d[2] * 5)
+		local b = Vector3.new(o.X - 134 + d[1] * 1.2, o.Y + 34, o.Z + d[2] * 1.2)
+		part(folder, V(0.6, 0.6, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), C(90, 80, 70), M.Metal)
+	end
+	for _, y in {22, 28} do -- cross braces
+		local w = 10 - (y - 16.5) * 0.43
+		k.box(-134, 0, w, 0.4, 0.4, C(90, 80, 70), M.Metal, 0, y); k.box(-134, 0, 0.4, 0.4, w, C(90, 80, 70), M.Metal, 0, y)
+	end
+	k.box(-134, 0, 3.4, 1.2, 3.4, C(90, 80, 70), M.Metal, 0, 34) -- crown block
 	k.ramp(-96, 0, 7, 32, 16, math.pi / 2, wood, M.WoodPlanks) -- lines up with the platform (between its legs)
 	for _, b in {{-95, -12}, {-100, 40}, {-70, -45}, {-140, -50}, {-48, 10}} do
 		k.barrel(b[1], b[2], C(190, 70, 40)); k.barrel(b[1] + 2.8, b[2] + 1, C(200, 170, 50))

@@ -428,8 +428,9 @@ Config.Maps = {
 	{Id = "Dustyard", Name = "Dustyard", Desc = "Open desert arena. Fight for the central tower.",
 		PostEffects = {ColorCorrectionEffect = {TintColor = C(255, 244, 228), Saturation = 0.2}}, -- item 14 step 2: warm desert tint
 		Ambient = "rbxassetid://9125742262", -- background loop: airy wind
+		-- Brightness 2.8 washed out sun-facing walls (the fort glowed yellow, owner 2026-12-13); 2.0 brings the brick back. Try 2.2-2.4 if too dark
 		-- old: Brightness 3, Ambient 140,130,115, OutdoorAmbient 170,160,140
-		Lighting = {ClockTime = 14, Brightness = 2.8, ExposureCompensation = 0, Ambient = C(95, 88, 78), OutdoorAmbient = C(125, 118, 103), FogEnd = 4000, Atmosphere = atmo(C(230, 205, 160), C(200, 160, 110))}},
+		Lighting = {ClockTime = 14, Brightness = 2.0, ExposureCompensation = 0, Ambient = C(95, 88, 78), OutdoorAmbient = C(125, 118, 103), FogEnd = 4000, Atmosphere = atmo(C(230, 205, 160), C(200, 160, 110))}},
 	{Id = "NeonComplex", Name = "Neon Complex", Desc = "Neon-lit arena with balconies and tight cover.",
 		PostEffects = {BloomEffect = {Intensity = 0.5, Threshold = 1.1}, ColorCorrectionEffect = {Saturation = 0.25}}, -- item 14 step 2: more neon glow
 		Ambient = "rbxassetid://9112777364", -- background loop: electrical rumble

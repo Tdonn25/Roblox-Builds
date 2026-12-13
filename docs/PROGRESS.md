@@ -732,3 +732,11 @@ Final master merge: master had nothing new after 088b8d5. Branch claude/game-mod
   (screenshot pending), the restricted-region path (Test > Player Emulator).
 - Owner, when publishing: create developer product "Lucky Spin" (25 Robux), put its id in Config.Spins.LuckyProductId,
   answer yes to paid random items in the experience questionnaire.
+
+### Dustyard fixes (owner feedback 2026-12-13, branch claude/game-modes-60d6e5 after fast-forward to master c52b34f)
+- Central fort "way too bright": not the four roof lamps (switching them off changed nothing); every sun-facing
+  surface was washed out by Lighting Brightness 2.8. Config.Maps Dustyard Brightness 2.8 -> 2.0 (tested live:
+  brickwork and windows visible again; screenshots/dustyard_fix/fort_before.jpg vs fort_brightness2.jpg).
+- "Floating steps": the oil derrick's top was four metal plates at heights 22-34 with nothing holding them.
+  Replaced by four legs leaning in from the platform to a crown block, with two cross braces (not yet seen in game).
+Waiting for the son.
