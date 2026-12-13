@@ -791,3 +791,11 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   Config.Optics.RedDot. Only your own gun draws the reticle; other players see the housing. Tested solo: AR and
   pistol aimed, AR firing (reticle stays on the screen centre), all four shapes. Pictures before_reddot_*.jpg,
   after_reddot_*.jpg.
+- Item 26, 4x scope: built, waiting for the son. It used to act like the sniper scope (gun gone, black mask) and
+  zoomed only to 30 degrees. Now you look through it with the gun on screen: the tube, front bell, turret and
+  mounts fade out on your own gun while aiming, a thin eight-sided eyepiece ring frames the view, and a reticle
+  (thin cross with thicker outer posts) is drawn on a lens inside the ring. Zoom 25 degrees. The scope is shorter
+  (tube 0.45, was 0.75) so it doesn't look like a sniper scope; ring and outer rim thinned twice at the owner's
+  request; the turret no longer hangs into the view. Sniper unchanged. Config.Optics.Scope4x: Fov, EyeRelief,
+  RingThickness, Reticle (Cross/Chevron/Dot), ReticleColor, LineWidth, LensTint, LensTransparency. Tested solo:
+  AR aimed and firing, SMG aimed, hip view; log clean. Pictures before_4x_*.jpg, after_4x_*.jpg.

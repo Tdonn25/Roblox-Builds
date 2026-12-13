@@ -420,6 +420,18 @@ Config.Optics = {
 		WindowWidth = 0.2, WindowHeight = 0.15, -- the see-through window (the old one was 0.12 x 0.12)
 		FrameThickness = 0.012,     -- the dark frame round the window (the old one was 0.03, too beefy)
 	},
+	-- 4x scope (item 26): looked through with the gun still on screen (the sniper keeps its full-screen scope).
+	-- Reticle: "Cross", "Chevron" or "Dot", all on thin lines with thicker posts toward the edges.
+	Scope4x = {
+		Fov = 25,                   -- zoom while aiming, degrees (hip view is 70; 20 is a true 4x; the old 4x was 30)
+		EyeRelief = 0.8,            -- studs from the eye to the back of the eyepiece ring (bigger = smaller circle)
+		RingThickness = 0.01,       -- the dark eyepiece ring round the view (was 0.022, too thick)
+		Reticle = "Cross",
+		ReticleColor = C(15, 15, 15),
+		LineWidth = 0.0008,         -- reticle line thickness on the lens, studs
+		LensTint = C(190, 215, 235),
+		LensTransparency = 0.9,     -- 1 = clear lens
+	},
 }
 Config.AttachOrder = {"RedDot", "Scope4x", "Suppressor", "Compensator", "VertGrip", "AngledGrip", "ExtMag", "FastMag"}
 

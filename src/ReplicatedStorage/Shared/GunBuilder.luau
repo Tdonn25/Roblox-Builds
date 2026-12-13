@@ -52,6 +52,41 @@ function GunBuilder.DrawReticle(lens, O)
 	return gui
 end
 
+-- reticle on the 4x scope's lens (item 26): thin lines across the lens with thicker posts toward the edges.
+-- Shapes: "Cross", "Chevron" (a ^ on a thin horizontal line), "Dot" (a dot on thin lines).
+function GunBuilder.DrawScopeReticle(lens, O)
+	local pps = 4000
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Reticle"; gui.Face = Enum.NormalId.Back; gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = pps; gui.LightInfluence = 0; gui.Brightness = 1.5; gui.ClipsDescendants = true
+	local col = O.ReticleColor
+	local w = math.max((O.LineWidth or 0.0008) * pps, 1)
+	local span = lens.Size.X * pps
+	local function piece(sx, sy, x, y, rot, round)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5); f.Size = UDim2.fromOffset(sx, sy)
+		f.Position = UDim2.new(0.5, x, 0.5, y); f.Rotation = rot or 0
+		f.BackgroundColor3 = col; f.BorderSizePixel = 0; f.Parent = gui
+		if round then Instance.new("UICorner", f).CornerRadius = UDim.new(0.5, 0) end
+	end
+	local shape = O.Reticle or "Cross"
+	piece(span, w, 0, 0) -- thin horizontal line
+	if shape ~= "Chevron" then piece(w, span, 0, 0) end -- thin vertical line
+	-- thicker posts from part way out to the edge (left, right, bottom)
+	local gap, post = span * 0.22, w * 3
+	local len = span / 2 - gap
+	piece(len, post, -(gap + len / 2), 0); piece(len, post, gap + len / 2, 0); piece(post, len, 0, gap + len / 2)
+	if shape == "Chevron" then
+		local L, t = span * 0.07, w * 1.6
+		local a = L / 2 * math.sqrt(0.5)
+		piece(L, t, -a, a, -45); piece(L, t, a, a, 45)
+	elseif shape == "Dot" then
+		piece(w * 4, w * 4, 0, 0, 0, true)
+	end
+	gui.Parent = lens
+	return gui
+end
+
 function GunBuilder.Build(weaponId, skinId, attach, anchored)
 	local w = Config.Weapons[weaponId]
 	local skin = Config.Skins[skinId] or Config.Skins.Default
@@ -108,14 +143,34 @@ function GunBuilder.Build(weaponId, skinId, attach, anchored)
 		-- the reticle is only drawn on your own gun (anchored view model); other players see the housing
 		if anchored then GunBuilder.DrawReticle(lens, O) end
 	elseif has("Optic") and attach.Optic == "Scope4x" then
+		-- 4x scope you look through (item 26): while aiming, the tube and front bell fade out on your own gun
+		-- (they carry the ScopeBody attribute), the eyepiece ring frames the view, the reticle is on a lens
+		-- inside the ring, and the eye sits Config.Optics.Scope4x.EyeRelief behind the ring (SightZ).
+		local O = Config.Optics.Scope4x
 		sightY = rail.Y + 0.14
-		add(V(0.14, 0.14, 0.75), rail + V(0, 0.14, 0), "dark", "Metal", nil, "Cyl")              -- tube
-		add(V(0.2, 0.2, 0.18), rail + V(0, 0.14, -0.38), "dark", "Metal", nil, "Cyl")            -- front bell
-		add(V(0.18, 0.18, 0.14), rail + V(0, 0.14, 0.35), "dark", "Metal", nil, "Cyl")           -- eyepiece
-		add(V(0.17, 0.17, 0.01), rail + V(0, 0.14, -0.475), "dark", "Neon", Color3.fromRGB(80, 160, 255), "Cyl")
-		add(V(0.06, 0.06, 0.08), rail + V(0, 0.24, -0.02), "dark", "Metal", nil, "Cyl", V(90, 0, 0)) -- turret
-		add(V(0.1, 0.06, 0.08), rail + V(0, 0.04, -0.2), "dark")                                 -- mounts
-		add(V(0.1, 0.06, 0.08), rail + V(0, 0.04, 0.2), "dark")
+		-- compact (owner: shorter, so it doesn't look like a sniper scope): tube 0.45 long, was 0.75
+		local function fades(p) p:SetAttribute("ScopeBody", true) return p end
+		fades(add(V(0.14, 0.14, 0.45), rail + V(0, 0.14, 0), "dark", "Metal", nil, "Cyl"))       -- tube
+		fades(add(V(0.17, 0.17, 0.1), rail + V(0, 0.14, -0.24), "dark", "Metal", nil, "Cyl"))    -- front bell
+		fades(add(V(0.145, 0.145, 0.01), rail + V(0, 0.14, -0.29), "dark", "Neon", Color3.fromRGB(80, 160, 255), "Cyl"))
+		-- eyepiece: an open eight-sided ring, so you can see through it
+		local ri, rt, ez = 0.072, O.RingThickness or 0.01, rail.Z + 0.24 -- inner radius, wall thickness, depth along gun
+		for k = 0, 7 do
+			local a = math.rad(k * 45)
+			local r = ri + rt / 2
+			add(V(2 * (ri + rt) * math.tan(math.rad(22.5)), rt, 0.05), V(-math.sin(a) * r, sightY + math.cos(a) * r, ez + 0.025),
+				"dark", "Metal", nil, nil, V(0, 0, k * 45))
+		end
+		if anchored then -- your own gun: the lens with the reticle
+			local lens = add(V(0.11, 0.11, 0.004), V(0, sightY, ez + 0.03), "dark", "SmoothPlastic", O.LensTint, nil, nil,
+				O.LensTransparency)
+			GunBuilder.DrawScopeReticle(lens, O)
+		end
+		model:SetAttribute("SightZ", ez + 0.05 + (O.EyeRelief or 0.8))
+		local turret = add(V(0.06, 0.06, 0.08), rail + V(0, 0.24, -0.02), "dark", "Metal", nil, "Cyl", V(90, 0, 0))
+		local m1 = add(V(0.1, 0.06, 0.08), rail + V(0, 0.04, -0.13), "dark")                     -- mounts
+		local m2 = add(V(0.1, 0.06, 0.08), rail + V(0, 0.04, 0.13), "dark")
+		for _, p in {turret, m1, m2} do p:SetAttribute("ScopeBody", true) end -- fade these too while aiming
 	elseif w.Iron then
 		-- iron sights: the top of the front post sits in the middle of the rear ring/notch, at the eye height
 		local S, base, rz, fz = w.Sight, rail.Y, w.Iron.Rear, w.Iron.Front
