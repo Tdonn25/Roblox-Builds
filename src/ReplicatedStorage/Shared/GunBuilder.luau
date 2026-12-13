@@ -16,6 +16,42 @@ local function newPart(size, color, material, anchored, name, shape)
 	return p
 end
 
+-- reticle on a reflex sight's glass (item 29), drawn with GUI frames on the side facing the eye.
+-- The centre of the glass is the aim point. Shapes: "Dot", "CircleDot", "Chevron", "Cross".
+function GunBuilder.DrawReticle(lens, O)
+	local pps = 2000 -- GUI pixels per stud on the glass
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Reticle"; gui.Face = Enum.NormalId.Back; gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = pps; gui.LightInfluence = 0; gui.Brightness = 2; gui.ClipsDescendants = true
+	local col, d = O.ReticleColor, (O.ReticleSize or 0.01) * pps -- dot size in pixels
+	local function piece(w, h, x, y, rot, round)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5); f.Size = UDim2.fromOffset(w, h)
+		f.Position = UDim2.new(0.5, x, 0.5, y); f.Rotation = rot or 0
+		f.BackgroundColor3 = col; f.BorderSizePixel = 0; f.Parent = gui
+		if round then Instance.new("UICorner", f).CornerRadius = UDim.new(0.5, 0) end
+		return f
+	end
+	local shape = O.Reticle or "Dot"
+	if shape ~= "Chevron" then piece(d, d, 0, 0, 0, true) end -- centre dot
+	if shape == "CircleDot" then
+		local ring = piece(d * 6, d * 6, 0, 0, 0, true)
+		ring.BackgroundTransparency = 1
+		local s = Instance.new("UIStroke"); s.Color = col; s.Thickness = math.max(d * 0.35, 1); s.Parent = ring
+	elseif shape == "Chevron" then -- an upside-down V whose tip is the aim point
+		local L, t = d * 3, d * 0.6
+		local a = L / 2 * math.sqrt(0.5)
+		piece(L, t, -a, a, -45)
+		piece(L, t, a, a, 45)
+	elseif shape == "Cross" then -- four short bars round the dot, with a gap
+		local L, t, gap = d * 2.5, d * 0.45, d * 1.2
+		local o = gap + L / 2
+		piece(L, t, o, 0); piece(L, t, -o, 0); piece(t, L, 0, o); piece(t, L, 0, -o)
+	end
+	gui.Parent = lens
+	return gui
+end
+
 function GunBuilder.Build(weaponId, skinId, attach, anchored)
 	local w = Config.Weapons[weaponId]
 	local skin = Config.Skins[skinId] or Config.Skins.Default
@@ -54,15 +90,23 @@ function GunBuilder.Build(weaponId, skinId, attach, anchored)
 	-- optics. SightY is the eye height when aiming (Weapons lines the camera up with it).
 	local rail = w.Rail
 	local sightY = w.Sight
-	local glass = Color3.fromRGB(150, 190, 255)
 	if has("Optic") and attach.Optic == "RedDot" then
-		sightY = rail.Y + 0.13
-		add(V(0.16, 0.06, 0.3), rail + V(0, 0.03, 0), "dark")                                    -- mount
-		add(V(0.03, 0.15, 0.12), rail + V(0.075, 0.13, -0.06), "dark")                           -- hood
-		add(V(0.03, 0.15, 0.12), rail + V(-0.075, 0.13, -0.06), "dark")
-		add(V(0.18, 0.03, 0.12), rail + V(0, 0.215, -0.06), "dark")
-		add(V(0.12, 0.12, 0.01), rail + V(0, 0.13, -0.1), "dark", "Glass", glass, nil, nil, 0.75) -- lens
-		add(V(0.012, 0.012, 0.012), V(0, sightY, rail.Z - 0.1), "dark", "Neon", Color3.fromRGB(255, 40, 40), "Ball")
+		-- open reflex sight (item 29): low housing, a thin frame round a wide tinted window,
+		-- and the reticle drawn on the glass (Config.Optics.RedDot). The window's centre is the eye height.
+		local O = Config.Optics.RedDot
+		local gw, gh, fr = O.WindowWidth or 0.2, O.WindowHeight or 0.15, O.FrameThickness or 0.012 -- window, frame
+		sightY = rail.Y + 0.075 + gh / 2
+		local fz = rail.Z - 0.05 -- the window's depth along the gun
+		add(V(0.15, 0.045, 0.28), rail + V(0, 0.0225, 0), "dark")                                 -- rail clamp
+		add(V(gw + 2 * fr, 0.03, 0.2), rail + V(0, 0.06, -0.02), "dark", "Metal")                 -- housing
+		add(V(0.05, 0.022, 0.035), V(0, rail.Y + 0.086, fz + 0.05), "dark", "Metal")              -- emitter
+		add(V(fr, gh + fr, 0.05), V(gw / 2 + fr / 2, sightY + fr / 2, fz), "dark", "Metal")        -- frame sides
+		add(V(fr, gh + fr, 0.05), V(-gw / 2 - fr / 2, sightY + fr / 2, fz), "dark", "Metal")
+		add(V(gw + 2 * fr, fr, 0.05), V(0, sightY + gh / 2 + fr / 2, fz), "dark", "Metal")               -- frame top
+		add(V(0.012, 0.04, 0.05), V(gw / 2 + fr + 0.006, rail.Y + 0.06, fz + 0.06), "accent")    -- brightness buttons
+		local lens = add(V(gw, gh, 0.006), V(0, sightY, fz), "dark", "SmoothPlastic", O.GlassTint, nil, nil, O.GlassTransparency)
+		-- the reticle is only drawn on your own gun (anchored view model); other players see the housing
+		if anchored then GunBuilder.DrawReticle(lens, O) end
 	elseif has("Optic") and attach.Optic == "Scope4x" then
 		sightY = rail.Y + 0.14
 		add(V(0.14, 0.14, 0.75), rail + V(0, 0.14, 0), "dark", "Metal", nil, "Cyl")              -- tube

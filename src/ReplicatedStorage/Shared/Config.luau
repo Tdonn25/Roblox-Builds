@@ -408,6 +408,19 @@ Config.Attachments = {
 	ExtMag = {Name = "Extended Mag", Cat = "Mag", Price = 450, Mods = {Mag = 1.5}},
 	FastMag = {Name = "Fast Mags", Cat = "Mag", Price = 450, Mods = {Reload = 0.7}},
 }
+-- Red dot look (item 29). Reticle: "Dot", "CircleDot" (dot in a ring), "Chevron" (^ whose tip is the aim
+-- point) or "Cross" (four short bars round a dot). Sizes are in studs on the glass; the old dot was 0.012.
+Config.Optics = {
+	RedDot = {
+		Reticle = "CircleDot",
+		ReticleColor = C(255, 45, 45),
+		ReticleSize = 0.01,         -- the centre dot (the ring is 6 times this)
+		GlassTint = C(170, 215, 235), -- light blue-green, like coated glass
+		GlassTransparency = 0.82,   -- 1 = clear glass, lower = more tint
+		WindowWidth = 0.2, WindowHeight = 0.15, -- the see-through window (the old one was 0.12 x 0.12)
+		FrameThickness = 0.012,     -- the dark frame round the window (the old one was 0.03, too beefy)
+	},
+}
 Config.AttachOrder = {"RedDot", "Scope4x", "Suppressor", "Compensator", "VertGrip", "AngledGrip", "ExtMag", "FastMag"}
 
 -- Skins ----------------------------------------------------------------------

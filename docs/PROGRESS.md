@@ -783,3 +783,11 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   forward to the middle, shoulders square, sights at the eye when aiming; the left hand sits on the left side of
   the grip with the wrist low and fingers forward and up (Pistol.LeftHandRot {135,0,0}, Pistol.LeftOffset).
   Pictures after_pistol_*.jpg, after_revolver_aim_right.jpg, before_pistol_ready_front.jpg.
+- Item 29, red dot: built, waiting for the son. The old sight was a boxy dark hood (0.03-stud walls) round a
+  small 0.12 window with a tiny ball for the dot. Now an open reflex sight of our own design: low housing with an
+  emitter and side buttons, a thin metal frame (0.012, the owner asked twice for thinner) round a wider 0.2 x 0.15
+  window of lightly tinted glass, and the reticle drawn on the glass with GUI frames, centred on the sight line.
+  Reticle shapes Dot, CircleDot (default), Chevron, Cross; colour, size, tint, window and frame size all in
+  Config.Optics.RedDot. Only your own gun draws the reticle; other players see the housing. Tested solo: AR and
+  pistol aimed, AR firing (reticle stays on the screen centre), all four shapes. Pictures before_reddot_*.jpg,
+  after_reddot_*.jpg.
