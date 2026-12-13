@@ -451,6 +451,29 @@ Config.Modes = {
 			OwnSideShare = 0.5,     -- you respawn in this share of the spawn points nearest your own base
 			LabelDistance = 400,    -- how far away the "RED FLAG" / "BLUE FLAG" labels show (studs)
 		}},
+	{Id = "HORDE", Name = "Zombie Horde", Desc = "Everyone against waves of zombies. Fall and you're out until the next wave. Survive 10 waves to win.",
+		Teams = false, MinPlayers = 1, RoundTime = 900, -- 15 minutes; if time runs out the horde wins
+		NoPvP = true,               -- players can't hurt each other
+		Horde = {                   -- all suggestions, for the son to tune
+			Waves = 10,             -- survive this many waves to win
+			FirstWaveDelay = 5,     -- seconds after the match starts before wave 1
+			WaveBreak = 8,          -- seconds between waves
+			BaseCount = 6,          -- zombies in wave 1
+			CountPerWave = 3,       -- extra zombies each wave
+			CountPerExtraPlayer = 0.5, -- each player beyond the first adds this share more zombies
+			MaxAlive = 24,          -- most zombies alive at once (keeps the server smooth)
+			SpawnInterval = 0.6,    -- seconds between zombies appearing
+			BaseHealth = 80,        -- zombie health in wave 1
+			HealthPerWave = 0.15,   -- +15% health each wave
+			BaseSpeed = 10,         -- zombie walk speed in wave 1 (players walk 15, sprint 23)
+			SpeedPerWave = 0.6,     -- faster each wave
+			MaxSpeed = 16,
+			HitDamage = 15,         -- damage per zombie hit
+			HitCooldown = 1,        -- seconds between hits from one zombie
+			HitRange = 4,           -- how close a zombie must be to hit (studs)
+			DirectRange = 30,       -- closer than this they walk straight at you; farther they find a path
+			ZombieCoins = 10,       -- coins per zombie kill (VIP doubles)
+		}},
 }
 
 return Config

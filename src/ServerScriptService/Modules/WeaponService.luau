@@ -123,6 +123,7 @@ function WeaponService.Init(remotes, dataService)
 		params.FilterDescendantsInstances = {char}
 		local base = CFrame.lookAt(Vector3.zero, dir)
 		local hits, tracers = {}, 0
+		local npcHits = {} -- Zombie Horde: zombies hit by this shot
 
 		for _ = 1, stats.Pellets do
 			local d = dir
@@ -151,9 +152,27 @@ function WeaponService.Init(remotes, dataService)
 					h.head = h.head or isHead
 					hits[victim] = h
 				end
+				if vh and not victim and vh.Health > 0 and WeaponService.IsTarget and WeaponService.IsTarget(model) then -- Zombie Horde
+					local dmg = stats.Damage * (1 - 0.35 * math.clamp((endPos - origin).Magnitude / stats.Range, 0, 1))
+					local isHead = result.Instance.Name == "Head"
+					if isHead then dmg *= stats.Head end
+					local h = npcHits[model] or {hum = vh, dmg = 0, head = false}
+					h.dmg += dmg
+					h.head = h.head or isHead
+					npcHits[model] = h
+				end
 			end
 		end
 
+		for model, h in npcHits do
+			h.hum:TakeDamage(h.dmg)
+			local killed = h.hum.Health <= 0
+			Remotes.Hit:FireClient(player, h.head, killed)
+			if killed and not h.hum:GetAttribute("Counted") then
+				h.hum:SetAttribute("Counted", true)
+				if WeaponService.OnTargetKill then WeaponService.OnTargetKill(player, model, h.head) end
+			end
+		end
 		for victim, h in hits do
 			if not (victim.Character and victim.Character:FindFirstChildOfClass("ForceField")) then
 				h.hum:TakeDamage(h.dmg)
@@ -203,6 +222,24 @@ function WeaponService.Init(remotes, dataService)
 							vh:SetAttribute("Counted", true)
 							if WeaponService.OnKill then WeaponService.OnKill(thrower, victim, "Grenade", false) end
 						end
+					end
+				end
+			end
+		end
+		-- Zombie Horde: the blast hurts zombies too (same falloff, no wall check: they swarm)
+		for _, model in WeaponService.GetTargets and WeaponService.GetTargets() or {} do
+			local vh = model:FindFirstChildOfClass("Humanoid")
+			local root = model.PrimaryPart
+			if vh and root and vh.Health > 0 then
+				local d = (root.Position - pos).Magnitude
+				local dmg = (d <= G.KillRadius) and vh.MaxHealth * 2 or (d <= G.Radius and G.MaxDamage * (1 - (d - G.KillRadius) / (G.Radius - G.KillRadius)) or 0)
+				if dmg > 0 then
+					vh:TakeDamage(dmg)
+					local killed = vh.Health <= 0
+					Remotes.Hit:FireClient(thrower, false, killed)
+					if killed and not vh:GetAttribute("Counted") then
+						vh:SetAttribute("Counted", true)
+						if WeaponService.OnTargetKill then WeaponService.OnTargetKill(thrower, model, false) end
 					end
 				end
 			end

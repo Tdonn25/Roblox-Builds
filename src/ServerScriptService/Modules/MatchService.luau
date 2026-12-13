@@ -146,6 +146,25 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		end
 	end
 
+	ModeService.Spawner = spawnPlayer -- Zombie Horde brings players who were down back in at each wave
+	WeaponService.IsTarget = ModeService.IsTarget
+	WeaponService.GetTargets = ModeService.GetTargets
+	-- Zombie Horde: a zombie was killed
+	WeaponService.OnTargetKill = function(killer, _model, head)
+		if state ~= "Match" then return end
+		local ls = killer:FindFirstChild("leaderstats")
+		if ls then ls.Kills.Value += 1 end
+		local m = ModeService.Get(RS:GetAttribute("ModeId") or "")
+		local coins = m and m.Horde and m.Horde.ZombieCoins or 0
+		local p = DataService.Get(killer)
+		if p and coins > 0 then
+			local vip = p._Passes and p._Passes.VIP
+			p.Coins += coins * (vip and 2 or 1)
+			ShopService.Push(killer)
+		end
+		Remotes.KillFeed:FireAllClients(killer.Name, "Zombie", "", head)
+	end
+
 	WeaponService.OnKill = function(killer, victim, weaponId, head)
 		if state ~= "Match" then return end
 		local ls = killer:FindFirstChild("leaderstats")

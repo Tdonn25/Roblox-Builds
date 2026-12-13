@@ -740,6 +740,10 @@ function UI.Init(ctx)
 						sub ..= "  -  " .. string.upper(name) .. " FLAG: " .. string.upper(st)
 					end
 				end
+			elseif RS:GetAttribute("HordeWaves") then -- Zombie Horde: wave and zombies left
+				local w, of, left = RS:GetAttribute("HordeWave") or 0, RS:GetAttribute("HordeWaves"), RS:GetAttribute("HordeLeft") or 0
+				sub = modeName .. "  -  " .. (w == 0 and "GET READY" or ("WAVE " .. w .. " / " .. of .. "  -  ZOMBIES LEFT: " .. left))
+					.. (player:GetAttribute("Down") and "  -  YOU'RE DOWN, BACK NEXT WAVE" or ("  -  KILLS: " .. (ls and ls.Kills.Value or 0)))
 			elseif player:GetAttribute("Lives") ~= nil then -- Last Stand: lives instead of a kill target
 				local lives, left = player:GetAttribute("Lives"), RS:GetAttribute("PlayersLeft") or 0
 				sub = modeName .. "  -  " .. (lives > 0 and ("LIVES: " .. lives) or "YOU'RE OUT") .. "  -  PLAYERS LEFT: " .. left

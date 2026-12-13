@@ -5,6 +5,7 @@ local Teams = game:GetService("Teams")
 local RS = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local Config = require(RS.Shared.Config)
+local ZombieService = require(script.Parent.ZombieService) -- Zombie Horde
 
 local ModeService = {}
 local mode = nil      -- Config.Modes entry of the running match (nil between matches)
@@ -86,9 +87,10 @@ function ModeService.Start(id)
 end
 
 function ModeService.Stop()
+	ZombieService.Stop()
 	mode = nil
 	scores = {}
-	for _, pl in Players:GetPlayers() do setTeam(pl, nil); pl:SetAttribute("Lives", nil); pl:SetAttribute("HoldTime", nil) end
+	for _, pl in Players:GetPlayers() do setTeam(pl, nil); pl:SetAttribute("Lives", nil); pl:SetAttribute("HoldTime", nil); pl:SetAttribute("Down", nil) end
 	RS:SetAttribute("ModeId", nil)
 	RS:SetAttribute("PlayersLeft", nil)
 	ModeService.ClearCarry()
@@ -114,6 +116,7 @@ end
 
 -- may `attacker` hurt `victim`? (self-damage from grenades stays as it was)
 function ModeService.CanDamage(attacker, victim)
+	if mode and mode.NoPvP then return false end -- Zombie Horde: players never hurt each other
 	return Config.FriendlyFire or not ModeService.SameTeam(attacker, victim)
 end
 
@@ -135,6 +138,12 @@ end
 -- results: the title line, and which players count as winners (WinBonus, Wins)
 -- rows are sorted by kills already; each row gets its Team
 function ModeService.Results(rows)
+	if mode and mode.Horde then -- everyone wins together, or loses together
+		local won = ZombieService.Won
+		local winners = {}
+		if won then for _, r in rows do winners[r.UserId] = true end end
+		return won and ("YOU SURVIVED ALL " .. mode.Horde.Waves .. " WAVES!") or ("THE HORDE WON ON WAVE " .. ZombieService.Wave()), winners
+	end
 	if mode and mode.Teams then
 		local best, bestN, tie = nil, -1, false
 		for _, name in Config.TeamNames do
@@ -188,6 +197,11 @@ end
 
 -- may this player (re)spawn in the match? Spends a life when the mode has lives.
 function ModeService.OnDeath(pl)
+	if mode and mode.Horde then -- down until the next wave starts (back at once if no wave is running yet)
+		if ZombieService.Wave() == 0 then return true end
+		pl:SetAttribute("Down", true)
+		return false
+	end
 	if not (mode and mode.Lives) then return true end
 	local left = math.max(0, (pl:GetAttribute("Lives") or 0) - 1)
 	pl:SetAttribute("Lives", left)
@@ -195,11 +209,22 @@ function ModeService.OnDeath(pl)
 end
 
 function ModeService.CanPlay(pl)
+	if mode and mode.Horde then return not pl:GetAttribute("Down") end
 	return not (mode and mode.Lives) or (pl:GetAttribute("Lives") or 0) > 0
 end
 
 -- checked every half second by the match loop; true ends the match
 function ModeService.Tick()
+	if mode and mode.Horde then
+		if ZombieService.Won then return true end
+		if ZombieService.Wave() == 0 then return false end
+		for _, pl in Players:GetPlayers() do -- lost when nobody is left standing
+			local h = pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
+			if pl:GetAttribute("InMatch") and h and h.Health > 0 then return false end
+		end
+		for _, pl in Players:GetPlayers() do if pl:GetAttribute("InMatch") then return false end end -- a respawn in progress
+		return true
+	end
 	if ModeService.CarryTick() then return true end
 	if ModeService.FlagTick() then return true end
 	if ModeService.PointTick() then return true end
@@ -295,6 +320,18 @@ end
 
 -- called by MatchService once the map is built
 function ModeService.MatchReady(spawns, mapOrigin, deathY, mapId)
+	if mode and mode.Horde then
+		ZombieService.Start(mode.Horde, spawns, function()
+			-- a new wave: everyone who was down comes back
+			for _, pl in Players:GetPlayers() do
+				if pl:GetAttribute("Down") then
+					pl:SetAttribute("Down", nil)
+					if ModeService.Spawner then task.spawn(ModeService.Spawner, pl, true) end
+				end
+			end
+		end)
+		return
+	end
 	if mode and mode.Flags then ModeService.PlaceFlags(spawns, mapOrigin, deathY, mapId) return end
 	if not (mode and (mode.Carry or mode.Point)) then return end
 	-- objective spot: the map's own one if it has one (Config.ObjectiveSpots), else the spawn point nearest the
@@ -600,5 +637,8 @@ function ModeService.ClearFlags()
 	flags, bases = {}, {}
 	RS:SetAttribute("FlagState", nil)
 end
+
+ModeService.IsTarget = ZombieService.IsZombie
+ModeService.GetTargets = ZombieService.GetTargets
 
 return ModeService
