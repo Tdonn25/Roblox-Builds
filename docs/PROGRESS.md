@@ -584,3 +584,20 @@ when item 22 starts.
   rbxassetid 203785492 type message was already there). Frame rate not measurable here (Studio unfocused = 15 fps
   cap); the cost is two small arm solves per player per frame.
 - Still to check with two players: how another player's pose looks while they aim, run and shoot.
+
+### Item 21: AFK mode: built 2026-12-13, awaiting the son (test34)
+- Owner went with the suggestion: a toggle plus automatic AFK; AFK players wait in the lobby, skip matches and the
+  map vote, and get an AFK tag; any key or click brings them back; no kick of our own (Roblox's own 20-minute idle
+  disconnect still applies).
+- How: AFK button in the lobby bar, or no input for Config.Afk.IdleTime (90 s) while in a match, with a
+  "going AFK in ..." countdown for the last Config.Afk.WarnTime (10 s). Mouse movement counts as input; to come
+  back it takes a key, click or tap (after a 1 s grace, so the AFK button's own click doesn't end it).
+- Server (MatchService, new AFK remote, boolean only, at most one change a second): sets the player's AFK
+  attribute and the tag over the head; an AFK player in a match goes to the lobby; AFK players aren't spawned
+  into new matches, their votes are dropped, they don't count toward MinPlayers (a lobby of only AFK players
+  waits), and they get no results row or end-of-match coins unless they played that match. Coming back during a
+  match spawns you into it. Scoreboard shows [AFK].
+- Checked in Studio (IdleTime set to 15 s for the test, then back to 90): button -> AFK, tag and panel shown,
+  intermission went back to Waiting; Space -> back, intermission restarted; idle in a match -> countdown, then
+  moved to the lobby as AFK; key -> rejoined the running match. Log clean. Not checked: the results-screen rule
+  (needs a full match) and how another player sees the tag (two players).

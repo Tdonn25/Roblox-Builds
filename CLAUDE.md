@@ -196,7 +196,7 @@ Editor, an Animation Graph driven by parameters) versus better joint.Transform p
 ### 20. Lean / peek around corners
 For example Q/E, so players can shoot around cover. Keep hits server-checked.
 
-### 21. AFK mode
+### 21. AFK mode — built 2026-12-13, awaiting the son (test34)
 Ask what it should do (sit out of matches, kick after a time, a toggle) before building.
 
 ### 22. Game modes and a mode vote

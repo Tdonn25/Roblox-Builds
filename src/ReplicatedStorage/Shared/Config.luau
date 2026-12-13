@@ -24,6 +24,15 @@ Config.MapOrigin = V(0, 0, 3000)
 Config.StartCoins = 750
 Config.KillCoins = 50         -- coins per kill (was 20; HeadshotBonus is added on top, VIP doubles both)
 Config.KillHeal = 25          -- health the killer gets back per kill, never above max health
+
+-- AFK (fix-list item 21). AFK players wait in the lobby, skip matches and the map vote, and get an AFK tag.
+-- The AFK button in the lobby turns it on; pressing any key or clicking turns it off again.
+Config.Afk = {
+	Enabled = true,
+	IdleTime = 90,    -- seconds with no input during a match before you're made AFK automatically
+	WarnTime = 10,    -- a "going AFK in ..." countdown shows for this many seconds before that
+	ReturnGrace = 1,  -- seconds after going AFK when input is ignored (so the click on the AFK button doesn't end it)
+}
 Config.HeadshotBonus = 10
 Config.WinBonus = 150
 Config.KillXP = 25

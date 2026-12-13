@@ -73,8 +73,9 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		end
 		task.delay(player:GetAttribute("InMatch") and Config.RespawnTime or 3, function()
 			if not player.Parent or player.Character ~= char then return end
-			if state == "Match" or state == "Starting" then spawnPlayer(player, true)
-			elseif state == "Waiting" or state == "Intermission" or state == "Voting" then spawnPlayer(player, false) end
+			local live = state == "Match" or state == "Starting"
+			if live and not player:GetAttribute("AFK") then spawnPlayer(player, true)
+			elseif live or state == "Waiting" or state == "Intermission" or state == "Voting" then spawnPlayer(player, false) end -- AFK players go back to the lobby (item 21)
 		end)
 	end
 
@@ -112,6 +113,26 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		player:LoadCharacter()
 	end
 
+	-- AFK tag over the head (item 21), so everyone in the lobby can see who is away
+	local function setAfkTag(player)
+		local head = player.Character and player.Character:FindFirstChild("Head")
+		if not head then return end
+		local tag = head:FindFirstChild("AfkTag")
+		if not player:GetAttribute("AFK") then
+			if tag then tag:Destroy() end
+			return
+		end
+		if tag then return end
+		tag = Instance.new("BillboardGui")
+		tag.Name = "AfkTag"; tag.Size = UDim2.fromOffset(70, 26); tag.StudsOffset = Vector3.new(0, 2.4, 0); tag.MaxDistance = 150
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1); l.BackgroundColor3 = Color3.fromRGB(12, 14, 22); l.BackgroundTransparency = 0.25
+		l.Text = "AFK"; l.TextColor3 = Color3.fromRGB(255, 166, 0); l.Font = Enum.Font.GothamBold; l.TextSize = 18
+		Instance.new("UICorner").Parent = l
+		l.Parent = tag
+		tag.Parent = head
+	end
+
 	spawnPlayer = function(player, inMatch)
 		if not player.Parent or not DataService.Get(player) then return end
 		if inMatch and not mapSpawns then inMatch = false end
@@ -128,6 +149,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		hum.UseJumpPower = true
 		hum.JumpPower = 50
 		hum.Died:Connect(function() onDied(player, char) end)
+		setAfkTag(player)
 		if inMatch then
 			local ff = Instance.new("ForceField")
 			ff.Visible = false; ff.Parent = char
@@ -156,8 +178,31 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	end
 
 	Remotes.Vote.OnServerEvent:Connect(function(player, id)
-		if state == "Voting" and table.find(options, id) then votes[player] = id end
+		if state == "Voting" and table.find(options, id) and not player:GetAttribute("AFK") then votes[player] = id end
 	end)
+
+	-- AFK on/off (item 21). The client asks; the server moves the player and keeps them out of matches and the vote.
+	local lastAfk = {}
+	Remotes.AFK.OnServerEvent:Connect(function(player, on)
+		if type(on) ~= "boolean" or not (Config.Afk and Config.Afk.Enabled) then return end
+		if (player:GetAttribute("AFK") == true) == on then return end
+		local now = os.clock()
+		if lastAfk[player] and now - lastAfk[player] < 1 then return end -- at most one change a second
+		lastAfk[player] = now
+		player:SetAttribute("AFK", on)
+		setAfkTag(player)
+		if on then
+			votes[player] = nil
+			if player:GetAttribute("InMatch") then task.spawn(spawnPlayer, player, false) end
+		elseif (state == "Match" or state == "Starting") and not player:GetAttribute("InMatch") then
+			task.spawn(spawnPlayer, player, true) -- back: join the match that is running
+		end
+	end)
+	local function activePlayers() -- players who count toward starting a match (not AFK)
+		local n = 0
+		for _, pl in Players:GetPlayers() do if not pl:GetAttribute("AFK") then n += 1 end end
+		return n
+	end
 
 	local function runRound()
 		-- map vote
@@ -200,7 +245,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		for _, pl in Players:GetPlayers() do
 			local ls = pl:FindFirstChild("leaderstats")
 			if ls then ls.Kills.Value = 0; ls.Deaths.Value = 0 end
-			task.spawn(spawnPlayer, pl, true)
+			if not pl:GetAttribute("AFK") then task.spawn(spawnPlayer, pl, true) end -- AFK players stay in the lobby
 		end
 		setState("Starting", Config.PreMatchTime)
 		task.wait(Config.PreMatchTime)
@@ -224,7 +269,8 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		local rows = {}
 		for _, pl in Players:GetPlayers() do
 			local ls = pl:FindFirstChild("leaderstats")
-			if ls then table.insert(rows, {Name = pl.Name, UserId = pl.UserId, Kills = ls.Kills.Value, Deaths = ls.Deaths.Value}) end
+			-- AFK players who never played this match get no row (and no end-of-match coins)
+			if ls and not (pl:GetAttribute("AFK") and ls.Kills.Value + ls.Deaths.Value == 0) then table.insert(rows, {Name = pl.Name, UserId = pl.UserId, Kills = ls.Kills.Value, Deaths = ls.Deaths.Value}) end
 		end
 		table.sort(rows, function(a, b) return a.Kills > b.Kills end)
 		for i, r in rows do
@@ -267,17 +313,17 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, pl in Players:GetPlayers() do task.spawn(onPlayerAdded, pl) end
-	Players.PlayerRemoving:Connect(function(pl) votes[pl] = nil end)
+	Players.PlayerRemoving:Connect(function(pl) votes[pl] = nil; lastAfk[pl] = nil end)
 
 	task.spawn(function()
 		while true do
 			setState("Waiting")
-			while #Players:GetPlayers() < Config.MinPlayers do task.wait(1) end
+			while activePlayers() < Config.MinPlayers do task.wait(1) end
 			setState("Intermission", Config.IntermissionTime)
 			local t = Config.IntermissionTime
 			while t > 0 do
 				task.wait(1)
-				if #Players:GetPlayers() < Config.MinPlayers then break end
+				if activePlayers() < Config.MinPlayers then break end
 				t -= 1
 			end
 			if t <= 0 then runRound() end
