@@ -1,5 +1,6 @@
 -- Server-authoritative shooting: fire-rate, ammo, reloads, raycasts, damage.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local GunBuilder = require(RS.Shared.GunBuilder)
@@ -221,19 +222,42 @@ function WeaponService.Init(remotes, dataService)
 		local nade = Instance.new("Part")
 		nade.Name = "Grenade"; nade.Shape = Enum.PartType.Ball; nade.Size = Vector3.one * 0.6
 		nade.Color = Color3.fromRGB(60, 80, 50); nade.Material = Enum.Material.Metal
-		nade.CustomPhysicalProperties = PhysicalProperties.new(2, 0.6, 0.3)
+		nade.CustomPhysicalProperties = PhysicalProperties.new(2, 0.6, G.Bounce or 0.3)
 		nade.CanTouch = true; nade.CanQuery = false
 		nade.CFrame = CFrame.new(from)
 		local light = Instance.new("PointLight"); light.Color = Color3.fromRGB(255, 80, 40); light.Range = 6; light.Brightness = 2; light.Parent = nade
 		nade.Parent = workspace
 		nade:SetNetworkOwner(nil) -- the server runs its physics, not the thrower
+		-- lighter gravity for a readable lob (Config.Grenade.Gravity): an upward push that cancels part of gravity
+		local gravity = G.Gravity or 1
+		if gravity ~= 1 then
+			local att = Instance.new("Attachment"); att.Parent = nade
+			local lift = Instance.new("VectorForce")
+			lift.Attachment0 = att; lift.RelativeTo = Enum.ActuatorRelativeTo.World; lift.ApplyAtCenterOfMass = true
+			lift.Force = Vector3.new(0, nade:GetMass() * workspace.Gravity * (1 - gravity), 0)
+			lift.Parent = nade
+		end
 		nade.AssemblyLinearVelocity = dir * G.ThrowSpeed + head.AssemblyLinearVelocity * 0.5
 		local nadeChar = char
+		-- once it's on the ground, rolling dies out quickly (Config.Grenade.RollDrag) instead of rolling like a marble
+		local groundParams = RaycastParams.new()
+		groundParams.FilterType = Enum.RaycastFilterType.Exclude
+		groundParams.FilterDescendantsInstances = {nade}
+		local rollConn = RunService.Heartbeat:Connect(function(dt)
+			if not nade.Parent or (G.RollDrag or 0) <= 0 then return end
+			if workspace:Raycast(nade.Position, Vector3.new(0, -(nade.Size.Y / 2 + 0.15), 0), groundParams) then
+				local v = nade.AssemblyLinearVelocity
+				local k = math.exp(-G.RollDrag * dt)
+				nade.AssemblyLinearVelocity = Vector3.new(v.X * k, v.Y, v.Z * k)
+				nade.AssemblyAngularVelocity *= k
+			end
+		end)
 
 		local done = false
 		local function explode(directVictim)
 			if done then return end
 			done = true
+			rollConn:Disconnect()
 			local pos = nade.Position
 			nade:Destroy()
 			local boom = Instance.new("Explosion") -- looks only: no pressure, breaks nothing; damage is ours below

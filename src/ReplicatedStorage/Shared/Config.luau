@@ -164,8 +164,14 @@ Config.KillFeedMax = 6     -- most kill feed lines shown at once (oldest goes fi
 Config.Grenade = {
 	PerLife = 2,        -- grenades you get each life
 	Fuse = 2.5,         -- seconds from throw to explosion (a direct hit on a player explodes at once)
-	ThrowSpeed = 60,    -- how hard it's thrown (studs per second)
-	ThrowLift = 0.2,    -- extra upward angle so it arcs (0 = straight where you look)
+	ThrowSpeed = 65,    -- how hard it's thrown (studs per second). Old 60
+	ThrowLift = 0.6,    -- extra upward angle so it arcs (0 = straight where you look). Old 0.2 (almost flat)
+	-- Arc and roll (fix-list item 16, 2026-12-13). With the old values a grenade thrown straight ahead rose 0.3 studs,
+	-- landed 17 studs out, then rolled another 83 studs like a marble. Now it lobs about 6 studs high, lands about
+	-- 45 studs out and rolls about 5 studs before stopping.
+	Gravity = 0.5,      -- how strongly gravity pulls the grenade (1 = like everything else; lower = higher, floatier arc)
+	Bounce = 0.2,       -- how bouncy it is when it hits something (0 = dead stop, 1 = super ball). Old 0.3
+	RollDrag = 6,       -- how fast it stops rolling once on the ground (higher = stops sooner; 0 = rolls like a marble)
 	Cooldown = 0.8,     -- seconds between throws
 	Radius = 18,        -- blast radius in studs; damage fades to 0 at the edge
 	KillRadius = 4,     -- this close to the centre (or a direct hit) kills instantly

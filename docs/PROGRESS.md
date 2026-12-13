@@ -381,6 +381,7 @@ Built: builds/ArenaStrike-test22.rbxlx (2026-12-13). Everything below is waiting
   been saved over from Studio with the old Soft lighting; test28 is fresh and has Realistic lighting. Don't save
   over files in builds/ (use File > Save As to another name).
 - Built builds/ArenaStrike-test29.rbxlx (2026-12-13): test28 plus item 16 (grenade sound: one explosion).
+- Built builds/ArenaStrike-test30.rbxlx (2026-12-13): test29 plus item 16 grenade arc and roll.
 
 ### Item 14: graphics quality pass (owner request 2026-12-13): steps 1, 2 and 4 built, waiting for the son (test27)
 - After all map rebuilds (including the indoor map): raise the graphics quality of every map. Suggest options before
@@ -504,3 +505,16 @@ Features:
   clean. Next: ask what else about grenades "feels off" (item 16 note), then item 17.
 - Upload note: Studio's MCP upload needs the folder approved in Assistant Settings > MCP Permissions; the owner
   uploaded these himself on create.roblox.com instead.
+- Grenade arc and roll (owner: "the arc, and the way the grenade rolls around feels off"), built 2026-12-13, test30:
+  - Before (measured on a flat test pad, thrown looking straight ahead): rose 0.3 studs above the hand, landed
+    17 studs out after 0.28 s, then rolled another 83 studs and was still rolling at 37 studs/s when it exploded
+    about 100 studs away. Cause: Roblox gravity is strong (196) and the throw was nearly flat; a ball never stops
+    rolling on its own.
+  - Change (Config.Grenade, comments there): ThrowSpeed 60 -> 65, ThrowLift 0.2 -> 0.6, new Gravity 0.5 (the
+    grenade feels half gravity via a VectorForce), Bounce 0.3 -> 0.2, new RollDrag 6 (rolling dies out once on the
+    ground; WeaponService checks the ground each frame and slows it).
+  - After, with the real game code: straight ahead lobs 5.6 studs high, lands about 40 studs out, rolls 5-8 studs
+    and stops (flat part and terrain grass both checked). Looking up 20 deg: 10.6 high, lands 44 out. Looking down
+    15 deg: lands 30 out. One throw on Jungle Temple's real map rolled ~30 studs (likely a slope or tree).
+  - Screenshot: docs/screenshots/grenades/arc_before_after.jpg (throws go right to left; red = old flat skim and
+    long roll, green = new lob, blue = a higher throw).
