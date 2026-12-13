@@ -531,3 +531,14 @@ Features:
 - Map vote offers Config.VoteMapCount = 6 maps (was hard-coded 3); cards lay out three per row and get shorter
   with two rows. Voting checked (click registers the right card).
 - Screenshots: docs/screenshots/quickwins (vote_before/after, pistol_sprint_shot/after).
+
+### Item 22 (game modes): extra mode ideas, relayed 2026-12-13 from a side session (not yet confirmed by the owner)
+Inspired by classic N64 arena-shooter party modes: mechanics only, original names, no names, branding or assets
+from that game. Per-mode values would go in Config with comments.
+- Limited lives: each player gets e.g. 2 lives; last one standing wins.
+- Hold the flag: one flag on the map; holding it scores over time; the holder can't shoot (or is slowed); killing
+  the holder drops it.
+- One special pistol: a single special pistol spawns, kills in one shot, its holder is marked, drops on death.
+- One-hit kills: every hit kills.
+These would join 1v1/2v2/3v3, Capture Point, CTF and Zombie Horde in the mode vote. Owner to pick the build order
+when item 22 starts.
