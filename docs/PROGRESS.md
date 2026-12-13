@@ -766,7 +766,7 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   the AR through single shots and a burst). Front post: a short bright tip (Config.IronPostHeight 0.06, per gun
   Iron.PostHeight) on a thin dark stalk; the bright part was the full 0.15 on the AR. Pictures
   sights_<gun>_before_shot / after_shot (staged just after a shot, red line = screen centre), after_ar_aimed.jpg (play).
-- Item 25, grip: reworked live with the owner, waiting for the son. A first try (gun pulled in close, 80% size)
+- Item 25, grip: APPROVED by the owner 2026-12-13 ("Approved, next"), reworked live with the owner. A first try (gun pulled in close, 80% size)
   made the right elbow fold out behind the back and pushed the AR's stock out through it; the owner said so.
   Now: the right hand holds the pistol grip from the side (the world-gun weld put it on top of the receiver; new
   spot = each gun's HandR + GunHold.RightGripOffset), the left hand cups the handguard from underneath
