@@ -10,7 +10,8 @@ Read this at the start of every session. Fix list and rules live in CLAUDE.md.
 - [x] Roblox Studio installed (2026-12-12). Rojo plugin 7.7.1 copied to %LOCALAPPDATA%\Roblox\Plugins\Rojo.rbxm
       (`rojo plugin install` failed: Studio registry keys missing until Studio has been run once).
 - [x] `rojo serve default.project.json` listens on localhost:34872 (run it in a terminal tab; restart if closed).
-- [ ] Owner: Rojo Connect, enable Studio MCP + Claude Code quick connect, start a new session.
+- [x] Studio MCP registered for Claude Code in project .mcp.json (server "Roblox_Studio", runs %LOCALAPPDATA%\Roblox\mcp.bat; no claude CLI on this PC).
+- [ ] Owner: Rojo Connect, Studio "Enable Studio as MCP server" on, start a new session and approve the .mcp.json server.
 - [ ] Sync into Studio and baseline playtest.
 
 ## Lint baseline (untouched code)
