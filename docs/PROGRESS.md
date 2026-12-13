@@ -686,3 +686,15 @@ when item 22 starts.
   reached the target; a faked origin behind the wall was moved back to the head. Q leans left; letting go returns
   the body exactly upright. Log clean.
 - Still to check with two players: how the lean looks on another player and hitting a leaning player.
+
+### Item 22: vote screen shows every mode (owner request 2026-12-13)
+Owner approved Capture the Flag with 3 captures and the carrier keeping their guns. Master (items 16-21) merged in
+(088b8d5); AFK players sit modes out.
+Vote screen before: one row of mode buttons under the maps, only the modes playable with the current player count
+(solo: 2 of 8, no reason given), and at 1280x600 the whole mode row was off the bottom of the screen
+(screenshots/modes/vote_before_1080.jpg, vote_before_600.jpg).
+After: panel 1000 wide, maps on the left, all 8 modes as tiles on the right with a one-line rule each
+(Config.Modes[*].Vote), modes that can't run greyed with "NEEDS 2+ PLAYERS" (or "NOT THIS ROUND" if
+Config.ModeVoteCount picks a subset), and a UIScale that shrinks the panel to fit short or narrow screens
+(vote_after_1080.jpg, vote_after_600.jpg). Server still only accepts votes for offered modes. Waiting for the son.
+Still to do: two-player smoke test of FFA, TDM and an objective mode on the merged build, plus Horde comeback.

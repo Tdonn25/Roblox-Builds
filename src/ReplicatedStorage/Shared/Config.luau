@@ -454,17 +454,21 @@ Config.ObjectiveSpots = {}
 -- Maps not listed use the two spawn points farthest apart.
 Config.FlagBases = {}
 Config.Modes = {
-	{Id = "FFA", Name = "Free for All", Desc = "Everyone for themselves. First to the kill limit wins.",
+	{Id = "FFA", Name = "Free for All", Vote = "Everyone for themselves. First to 50 kills wins.", -- one line on the vote screen
+		Desc = "Everyone for themselves. First to the kill limit wins.",
 		Teams = false, MinPlayers = 1}, -- uses Config.ScoreLimit and Config.RoundTime
-	{Id = "TDM", Name = "Team Deathmatch", Desc = "Red vs Blue. Every kill scores for your team.",
+	{Id = "TDM", Name = "Team Deathmatch", Vote = "Red vs Blue. Every kill scores for your team. First team to 35 kills wins.", -- one line on the vote screen
+		Desc = "Red vs Blue. Every kill scores for your team.",
 		Teams = true, MinPlayers = 2, RoundTime = 480,
 		ScoreLimit = 35, -- team kills to win, any team size (owner 2026-12-13)
 		-- ScoreLimitByTeamSize = {15, 25, 35}, -- optional: a different target per players per team (1v1, 2v2, 3v3)
 		},
-	{Id = "LMS", Name = "Last Stand", Desc = "Everyone gets 2 lives. Lose them all and you're out. Last one standing wins.",
+	{Id = "LMS", Name = "Last Stand", Vote = "2 lives each. Lose both and you watch. Last player still alive wins.", -- one line on the vote screen
+		Desc = "Everyone gets 2 lives. Lose them all and you're out. Last one standing wins.",
 		Teams = false, MinPlayers = 2, RoundTime = 480,
 		Lives = 2}, -- lives per player (owner OK). If time runs out: most lives left wins, then most kills (owner left it to us)
-	{Id = "GOLD", Name = "Golden Shot", Desc = "One golden pistol waits in the middle. It kills in one hit, but everyone can see who has it.",
+	{Id = "GOLD", Name = "Golden Shot", Vote = "Grab the golden pistol: one-hit kills. First to 25 kills wins.", -- one line on the vote screen
+		Desc = "One golden pistol waits in the middle. It kills in one hit, but everyone can see who has it.",
 		Teams = false, MinPlayers = 2, RoundTime = 480,
 		ScoreLimit = 25,            -- kills to win (owner OK)
 		Carry = {                   -- the golden gun
@@ -475,7 +479,8 @@ Config.Modes = {
 			PickupDelay = 5,        -- seconds after the match starts before the gun appears
 			DropDelay = 1.5,        -- seconds a dropped gun waits before it can be picked up again
 		}},
-	{Id = "KEEP", Name = "Keep Away", Desc = "Grab the flag and hold on. The carrier is slower and has only a pistol. First to 60 seconds wins.",
+	{Id = "KEEP", Name = "Keep Away", Vote = "Hold the flag 60 s in total to win. The carrier is slower, pistol only.", -- one line on the vote screen
+		Desc = "Grab the flag and hold on. The carrier is slower and has only a pistol. First to 60 seconds wins.",
 		Teams = false, MinPlayers = 2, RoundTime = 480,
 		Carry = {                   -- the flag
 			Label = "FLAG", Color = C(80, 200, 255),
@@ -487,7 +492,8 @@ Config.Modes = {
 			PickupDelay = 5,        -- seconds after the match starts before the flag appears
 			DropDelay = 1.5,        -- seconds a dropped flag waits before it can be picked up again
 		}},
-	{Id = "CP", Name = "Capture Point", Desc = "Red vs Blue. Stand in the circle with no enemies in it to score. First to 100 wins.",
+	{Id = "CP", Name = "Capture Point", Vote = "Red vs Blue. Stand in the circle with no enemies in it. First to 100 wins.", -- one line on the vote screen
+		Desc = "Red vs Blue. Stand in the circle with no enemies in it to score. First to 100 wins.",
 		Teams = true, MinPlayers = 2, RoundTime = 480,
 		ScoreLimit = 100,           -- points to win (suggestion, owner to confirm); kills do not score in this mode
 		Point = {
@@ -496,7 +502,8 @@ Config.Modes = {
 			PointsPerSecond = 1,    -- points per second while only your team is inside
 			NeutralColor = C(230, 230, 230), ContestedColor = C(255, 170, 40), -- circle colour when empty / both teams inside
 		}},
-	{Id = "CTF", Name = "Capture the Flag", Desc = "Red vs Blue. Grab the enemy flag and bring it to your base while your own flag is home. First to 3.",
+	{Id = "CTF", Name = "Capture the Flag", Vote = "Red vs Blue. Bring the enemy flag to your base. First to 3 captures wins.", -- one line on the vote screen
+		Desc = "Red vs Blue. Grab the enemy flag and bring it to your base while your own flag is home. First to 3.",
 		Teams = true, MinPlayers = 2, RoundTime = 480,
 		ScoreLimit = 3,             -- captures to win (suggestion, owner to confirm); kills do not score in this mode
 		Flags = {
@@ -505,7 +512,8 @@ Config.Modes = {
 			OwnSideShare = 0.5,     -- you respawn in this share of the spawn points nearest your own base
 			LabelDistance = 400,    -- how far away the "RED FLAG" / "BLUE FLAG" labels show (studs)
 		}},
-	{Id = "HORDE", Name = "Zombie Horde", Desc = "Everyone against waves of zombies. Fall and you're out until the next wave. Survive 10 waves to win.",
+	{Id = "HORDE", Name = "Zombie Horde", Vote = "Team up against zombies. Down until the next wave. Survive 10 waves.", -- one line on the vote screen
+		Desc = "Everyone against waves of zombies. Fall and you're out until the next wave. Survive 10 waves to win.",
 		Teams = false, MinPlayers = 1, RoundTime = 900, -- 15 minutes; if time runs out the horde wins
 		NoPvP = true,               -- players can't hurt each other
 		Horde = {                   -- all suggestions, for the son to tune

@@ -542,35 +542,43 @@ function UI.Init(ctx)
 
 	----------------------------------------------------------------------------------
 	-- Map vote
-	local voteFrame = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(780, 404), Position = UDim2.new(0.5, -390, 0, 88), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false, ZIndex = 20})
+	local VOTE_W = 1000 -- maps on the left, modes on the right (item 22: every mode visible)
+	local voteFrame = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(VOTE_W, 496), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 88), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false, ZIndex = 20})
 	Corner(voteFrame, 12); Stroke(voteFrame, T.Accent, 2)
-	Label(voteFrame, "MAP VOTE  -  click the map you want to play!", UDim2.new(1, -60, 0, 34), UDim2.fromOffset(18, 8), 22, {TextColor3 = T.Accent})
+	local voteScale = New("UIScale", {Parent = voteFrame}) -- shrinks the whole vote panel on short or narrow screens
+	Label(voteFrame, "VOTE  -  pick a map and a game mode!", UDim2.new(1, -60, 0, 34), UDim2.fromOffset(18, 8), 22, {TextColor3 = T.Accent})
 	local voteCards, myVote, builtFor, voteHidden = {}, nil, nil, false
 	-- mode vote row under the map cards (fix-list item 22)
-	local modeBtns, myModeVote, modesBuiltFor = {}, nil, nil
-	local modeW = 228
+	local modeBtns, myModeVote = {}, nil
+	local lockedModes = {}
 	local modeById = {}
 	for _, m in Config.Modes do modeById[m.Id] = m end
-	local modeRowY = 356 -- moved under the last row of map cards by buildVote
-	local modeLabel = Label(voteFrame, "MODE:", UDim2.fromOffset(70, 40), UDim2.fromOffset(18, modeRowY), 16, {TextColor3 = T.Accent})
-	local function buildModes(optsJson)
-		for _, b in modeBtns do b:Destroy() end
-		modeBtns = {}
-		modesBuiltFor = optsJson
-		myModeVote = nil
-		local ok, opts = pcall(HttpService.JSONDecode, HttpService, optsJson)
-		if not ok then return end
-		modeW = math.min(228, math.floor(678 / math.max(1, #opts))) -- every mode fits on one row
-		for i, id in opts do
-			local m = modeById[id]
-			if m then
-				local b = Button(voteFrame, m.Name, UDim2.fromOffset(modeW - 6, 40), UDim2.fromOffset(88 + (i - 1) * modeW, modeRowY), function() myModeVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
-				b.TextWrapped = true -- narrow buttons when there are many modes
-				b:SetAttribute("ModeId", id)
-				table.insert(modeBtns, b)
-			end
-		end
+	local mapsH = 484 -- height of the map card area, set by buildVote
+	local MODE_X, TILE_W, TILE_H = 636, 171, 94
+	Label(voteFrame, "GAME MODE", UDim2.fromOffset(340, 22), UDim2.fromOffset(MODE_X, 50), 16, {TextColor3 = T.Accent})
+	-- every mode always gets a tile; ones that can't be played this round are greyed with the reason
+	for i, m in Config.Modes do
+		local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+		local id = m.Id
+		local b = Button(voteFrame, "", UDim2.fromOffset(TILE_W, TILE_H), UDim2.fromOffset(MODE_X + col * (TILE_W + 8), 76 + row * (TILE_H + 8)), function()
+			if lockedModes[id] then return end
+			myModeVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click")
+		end, T.Panel2)
+		b:SetAttribute("ModeId", id)
+		Label(b, m.Name, UDim2.new(1, -16, 0, 20), UDim2.fromOffset(8, 5), 15).Name = "Title"
+		Label(b, m.Vote or m.Desc, UDim2.new(1, -16, 0, 46), UDim2.fromOffset(8, 26), 12,
+			{TextColor3 = T.Dim, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top}).Name = "Line"
+		Label(b, "0 votes", UDim2.new(1, -16, 0, 18), UDim2.new(0, 8, 1, -21), 13, {TextColor3 = T.Accent}).Name = "Count"
+		table.insert(modeBtns, b)
 	end
+	local function fitVote()
+		local rowsH = 76 + math.ceil(#Config.Modes / 2) * (TILE_H + 8)
+		local h = math.max(mapsH, rowsH) + 6
+		voteFrame.Size = UDim2.fromOffset(VOTE_W, h)
+		local vp = workspace.CurrentCamera.ViewportSize
+		voteScale.Scale = math.min(1, (vp.Y - 88 - 76) / h, (vp.X - 20) / VOTE_W) -- room for the top bar and the bottom buttons
+	end
+
 	-- close after voting (fix-list item 7); the button below the top bar brings it back while the vote runs
 	local voteClose = Button(voteFrame, "X", UDim2.fromOffset(34, 34), UDim2.new(1, -46, 0, 10), function() voteHidden = true; ctx.Audio.Play("Click") end, T.Bad)
 	local voteOpen = Button(lobby, "SHOW MAP VOTE", UDim2.fromOffset(180, 36), UDim2.new(0.5, -90, 0, 88), function() voteHidden = false; ctx.Audio.Play("Click") end, T.Accent)
@@ -589,21 +597,19 @@ function UI.Init(ctx)
 		voteCards = {}
 		builtFor = optsJson
 		myVote = nil
+		myModeVote = nil
 		voteHidden = false
 		local ok, opts = pcall(HttpService.JSONDecode, HttpService, optsJson)
 		if not ok then return end
-		-- up to 3 cards per row; with more than 3 maps the cards get shorter so two rows fit (Config.VoteMapCount)
+		-- up to 3 cards per row on the left; with more than 3 maps the cards get shorter so two rows fit (Config.VoteMapCount)
 		local rows = math.max(1, math.ceil(#opts / 3))
-		local cardH, viewH = 290, 140
-		if rows > 1 then cardH, viewH = 228, 116 end
-		modeRowY = 52 + rows * (cardH + 12) -- mode vote row (item 22) sits under the cards
-		voteFrame.Size = UDim2.fromOffset(780, modeRowY + 52)
-		modeLabel.Position = UDim2.fromOffset(18, modeRowY)
-		for i, b in modeBtns do b.Position = UDim2.fromOffset(88 + (i - 1) * modeW, modeRowY) end
+		local cardH, viewH = 290, 150
+		if rows > 1 then cardH, viewH = 206, 104 end
+		mapsH = 52 + rows * (cardH + 10)
 		for i, id in opts do
 			local m = mapById[id]
 			local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
-			local c = Button(voteFrame, "", UDim2.fromOffset(242, cardH), UDim2.fromOffset(14 + col * 255, 52 + row * (cardH + 12)), function() myVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
+			local c = Button(voteFrame, "", UDim2.fromOffset(196, cardH), UDim2.fromOffset(14 + col * 204, 52 + row * (cardH + 10)), function() myVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
 			c:SetAttribute("MapId", id)
 			Label(c, m.Name, UDim2.new(1, -16, 0, 28), UDim2.fromOffset(10, 6), 18)
 			-- live mini view of the map (the server builds a light copy in ReplicatedStorage.MapPreviews)
@@ -613,7 +619,7 @@ function UI.Init(ctx)
 			local cam = Instance.new("Camera"); cam.FieldOfView = 45; cam.Parent = vp
 			vp.CurrentCamera = cam
 			fillPreview(c)
-			Label(c, m.Desc, UDim2.new(1, -20, 0, cardH - viewH - 80), UDim2.fromOffset(10, viewH + 42), 13, {TextColor3 = T.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+			Label(c, m.Desc, UDim2.new(1, -20, 0, cardH - viewH - 74), UDim2.fromOffset(10, viewH + 42), 12, {TextColor3 = T.Dim, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top})
 			Label(c, "0 votes", UDim2.new(1, -16, 0, 24), UDim2.new(0, 10, 1, -30), 14, {TextColor3 = T.Accent}).Name = "Count"
 			table.insert(voteCards, c)
 		end
@@ -787,16 +793,32 @@ function UI.Init(ctx)
 				c.Count.Text = n .. (n == 1 and " vote" or " votes")
 				c.BackgroundColor3 = id == myVote and C3(70, 76, 110) or T.Panel2
 			end
-			local mopts = RS:GetAttribute("ModeOptions") or "[]"
-			if mopts ~= modesBuiltFor then buildModes(mopts) end
+			fitVote()
+			local okO, offered = pcall(HttpService.JSONDecode, HttpService, RS:GetAttribute("ModeOptions") or "[]")
+			if not okO then offered = {} end
 			local ok2, mt = pcall(HttpService.JSONDecode, HttpService, RS:GetAttribute("ModeVotes") or "{}")
 			if not ok2 then mt = {} end
+			local playing = #Players:GetPlayers()
 			for _, b in modeBtns do
 				local id = b:GetAttribute("ModeId")
-				local n = mt[id] or 0
-				b.Text = modeById[id].Name .. "  (" .. n .. ")"
-				b.BackgroundColor3 = id == myModeVote and C3(70, 76, 110) or T.Panel2
+				local m = modeById[id]
+				local open = table.find(offered, id) ~= nil
+				lockedModes[id] = not open
+				if open then
+					local n = mt[id] or 0
+					b.Count.Text = n .. (n == 1 and " vote" or " votes")
+					b.Count.TextColor3 = T.Accent
+				else
+					local need = m.MinPlayers or 1
+					b.Count.Text = playing < need and ("NEEDS " .. need .. "+ PLAYERS") or "NOT THIS ROUND"
+					b.Count.TextColor3 = C3(150, 150, 160)
+				end
+				b.Title.TextTransparency = open and 0 or 0.5
+				b.Line.TextTransparency = open and 0 or 0.45
+				b.AutoButtonColor = open
+				b.BackgroundColor3 = id == myModeVote and C3(70, 76, 110) or (open and T.Panel2 or C3(30, 32, 40))
 			end
+
 		end
 	end)
 
