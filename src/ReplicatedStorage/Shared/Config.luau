@@ -180,6 +180,16 @@ Config.RecoilADSReduction = 0.4    -- aiming down sights removes this fraction o
 Config.RecoilRecoverySpeed = 6     -- how fast the view settles back after you stop shooting (higher = faster)
 Config.RecoilRecoveryFiring = 0.8  -- how fast it settles while you are still shooting (low = recoil builds up)
 Config.RecoilRecoveryDelay = 0.12  -- seconds after a shot before the fast settle starts
+-- How the first-person gun model jumps on each shot while you aim down the sights (item 27). The view's own
+-- recoil climb above is separate and unchanged. Each shot used to lift and tip the gun, so the front post jumped
+-- 20-33 px above the screen centre and shots seemed to land halfway down the post.
+-- 1 = the old hip-fire jump, 0 = none (the post top stays on the centre).
+Config.ADSKick = {
+	Lift = 0,     -- upward jump of the gun while aiming
+	Tilt = 0,     -- muzzle tipping up while aiming
+	Back = 1,     -- push straight back toward your eye (keeps the sights lined up; 0 = no push)
+	Sway = 0.25,  -- how much the gun lags behind mouse movement while aiming (1 = same as from the hip)
+}
 
 -- Muzzle flash (fix-list item 18): a quick burst of flame and light at the barrel on every shot, on your own gun
 -- and on other players' guns. Old: a tiny yellow square on your own gun only, for about 2 frames.
@@ -256,15 +266,38 @@ Config.AimSendStep = 3        -- only tell the server when your aim has moved th
 Config.GunHold = {
 	Enabled = true,          -- false = the old arm pose (GunArmPose) layered on the default animations
 	Pivot = V(0.45, 0.4, 0), -- point near the right shoulder (from the chest centre) the gun swings around when you look up/down
-	Ready = {Pos = V(-0.25, -0.35, -1.0), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -25},      -- normal: gun at chest height, pointing ahead
-	Aim = {Pos = V(-0.4, 0.6, -0.9), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -30},        -- aiming down sights: raised so the sights are at the eye
-	Sprint = {Pos = V(-0.45, -0.75, -0.7), Rot = {-35, 35, 0}, PitchFollow = 0.3, Twist = -10}, -- sprinting: angled down across the body
+	-- Item 25 (2026-12-13, tuned with the owner): the left hand couldn't reach the front of the gun and slid back next to
+	-- the right one, so the hold looked one-handed; pulling the gun in close then pushed the stock out through the back.
+	-- Now the right hand holds the pistol grip from the side and the left hand cups the handguard from underneath.
+	-- Ready angles the gun 20 degrees across the body (muzzle toward the left hand, stock out past the right side) and
+	-- Aim puts it at the right shoulder; both checked so the stock stays out of the chest and both hands reach.
+	-- Old values: Ready Pos (-0.25, -0.35, -1.0) Twist -25; Aim Pos (-0.4, 0.6, -0.9) Twist -30;
+	-- Sprint Pos (-0.45, -0.75, -0.7) Twist -10; ElbowR (1, -1, 0.5); ElbowL (-0.7, -1, 0.3); LeftHandRot {0, 0, 0}.
+	Ready = {Pos = V(0.05, -0.3, -0.9), Rot = {0, 20, 0}, PitchFollow = 1, Twist = -30},       -- normal: chest height, angled across the body
+	Aim = {Pos = V(0.3, 0.6, -0.8), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -40,           -- aiming down sights: at the right shoulder, sights near the eye
+		HeadTilt = {-10, 0, -15}},  -- head tipped onto the gun to look down the sights (degrees: down, turn, lean right). {0, 0, 0} = upright
+	Sprint = {Pos = V(0, -0.55, -0.8), Rot = {-35, 35, 0}, PitchFollow = 0.3, Twist = -30}, -- sprinting: angled down across the body
+	-- Pistol and revolver (item 25): both arms reach forward to the middle, hands together, shoulders square
+	Pistol = {
+		Ready = {Pos = V(-0.45, -0.35, -1.3), Rot = {-20, 0, 0}, PitchFollow = 1, Twist = 0},   -- lowered, pointing a bit down
+		Aim = {Pos = V(-0.5, 0.7, -1.4), Rot = {0, 0, 0}, PitchFollow = 1, Twist = 0,          -- arms out, sights at the eye
+			HeadTilt = {-5, 0, 0}},
+		LeftHandRot = {135, 0, 0},     -- left hand: palm on the side of the grip, wrist low and back, fingers forward and up
+		LeftOffset = V(-0.2, 0.15, -0.05), -- moves the left hand from the gun's HandL spot (x right, y up, z back)
+		Sprint = {Pos = V(-0.5, -0.45, -0.9), Rot = {-60, 0, 0}, PitchFollow = 0.3, Twist = 0}, -- pulled in to the chest, pointing down
+	},
+	WorldScale = 0.8,        -- size of the gun other players see in your hands (1 = same as your own view). Roblox arms are
+	                         -- short: on a bigger gun the hands can't reach both grips without the stock going into the body
+	RightGripOffset = V(0.08, -0.1, 0.05), -- where the right hand sits on the gun, added to each gun's HandR spot (x right, y up, z back)
+	LeftUnder = 0.12,        -- how far below the handguard the left hand sits, so it holds the gun from underneath (0 = on the side)
 	-- Twist: degrees the shoulders turn toward the gun (negative = left shoulder forward, like a real rifle stance);
 	-- the head turns back so it still faces ahead
-	ElbowR = V(1, -1, 0.5),  -- which way the right elbow points (x right, y up, z back)
-	ElbowL = V(-0.7, -1, 0.3), -- which way the left elbow points
-	LeftHandRot = {0, 0, 0}, -- turn of the left hand where it holds the front of the gun
+	ElbowR = V(1, -0.3, 0.2), -- which way the right elbow points (x right, y up, z back): out to the side
+	ElbowL = V(-0.3, -1, 0), -- which way the left elbow points: down, under the gun
+	LeftHandRot = {0, 0, 90}, -- turn of the left hand on the gun (degrees): 90 = palm up, fingers across under the gun
 	LeftSlide = true,        -- if the left hand can't reach the front of a long gun, it slides back along the gun until it can
+	LeftSlideMax = 0.4,      -- furthest it slides (0 = stays at the front, 1 = all the way to the right hand). Past that it
+	                         -- just reaches toward the front instead of crossing the chest (item 25; it used to be 0.8)
 	Blend = 12,              -- how fast the gun moves between stances (higher = snappier)
 }
 
@@ -300,6 +333,8 @@ Config.Grenade = {
 -- Iron: iron sights, {Rear = z, Front = z, Style = "Ring" or "Notch"} (z positions along the gun; front is negative).
 --   Ring sights can also set their sizes (studs): Hole (half the opening), Thick (ring), Stem, Post (front post), Guard.
 --   Smaller = slimmer sights that block less of the view. Leave them out for the default sizes.
+--   PostHeight: height of the bright tip of the front post (its top is where shots go); the rest is dark.
+Config.IronPostHeight = 0.06 -- default bright front-post tip, studs (item 27; it used to run all the way down, 0.15 on the AR)
 Config.WeaponOrder = {"AR", "SMG", "Shotgun", "Sniper", "Pistol", "Revolver"}
 Config.Weapons = {
 	AR = {
@@ -372,6 +407,52 @@ Config.Attachments = {
 	AngledGrip = {Name = "Angled Grip", Cat = "Grip", Price = 350, Mods = {Spread = 0.8}},
 	ExtMag = {Name = "Extended Mag", Cat = "Mag", Price = 450, Mods = {Mag = 1.5}},
 	FastMag = {Name = "Fast Mags", Cat = "Mag", Price = 450, Mods = {Reload = 0.7}},
+}
+-- Gun look (item 28). Materials per kind of part; colours still come from the skin. "Skin" = use the skin's
+-- material for that kind. Details = small extra parts (grip panels and ridges, screws, magazine ribs).
+Config.GunLook = {
+	Materials = {
+		barrel = "Metal",   -- barrels, muzzles, shotgun magazine tube
+		metal = "Metal",    -- screws, pins, sniper scope
+		grip = "Rubber",    -- grips and grip panels
+		pad = "Rubber",     -- butt pads
+	},
+	Details = true,
+	-- Uploaded texture images laid over gun parts of one material, tinted by the skin colour.
+	-- "" = off for that material. Paste the asset id as "rbxassetid://123456".
+	-- Uploaded 2026-12-13 but Studio couldn't load them yet ("not authorized"), so they're off. To try them:
+	--   Metal = "rbxassetid://100597640203001", SmoothPlastic = "rbxassetid://82810818640806"
+	Textures = {
+		Metal = "",          -- brushed metal (gun_brushed_metal.png): barrels, screws, metal skins
+		SmoothPlastic = "",  -- light wear and scuffs (gun_grunge_24.png): bodies of plain skins
+	},
+	TextureStuds = 1,        -- how many studs one copy of a texture covers: bigger = larger pattern
+}
+
+-- Red dot look (item 29). Reticle: "Dot", "CircleDot" (dot in a ring), "Chevron" (^ whose tip is the aim
+-- point) or "Cross" (four short bars round a dot). Sizes are in studs on the glass; the old dot was 0.012.
+Config.Optics = {
+	RedDot = {
+		Reticle = "CircleDot",
+		ReticleColor = C(255, 45, 45),
+		ReticleSize = 0.01,         -- the centre dot (the ring is 6 times this)
+		GlassTint = C(170, 215, 235), -- light blue-green, like coated glass
+		GlassTransparency = 0.82,   -- 1 = clear glass, lower = more tint
+		WindowWidth = 0.2, WindowHeight = 0.15, -- the see-through window (the old one was 0.12 x 0.12)
+		FrameThickness = 0.012,     -- the dark frame round the window (the old one was 0.03, too beefy)
+	},
+	-- 4x scope (item 26): looked through with the gun still on screen (the sniper keeps its full-screen scope).
+	-- Reticle: "Cross", "Chevron" or "Dot", all on thin lines with thicker posts toward the edges.
+	Scope4x = {
+		Fov = 25,                   -- zoom while aiming, degrees (hip view is 70; 20 is a true 4x; the old 4x was 30)
+		EyeRelief = 0.8,            -- studs from the eye to the back of the eyepiece ring (bigger = smaller circle)
+		RingThickness = 0.01,       -- the dark eyepiece ring round the view (was 0.022, too thick)
+		Reticle = "Cross",
+		ReticleColor = C(15, 15, 15),
+		LineWidth = 0.0008,         -- reticle line thickness on the lens, studs
+		LensTint = C(190, 215, 235),
+		LensTransparency = 0.9,     -- 1 = clear lens
+	},
 }
 Config.AttachOrder = {"RedDot", "Scope4x", "Suppressor", "Compensator", "VertGrip", "AngledGrip", "ExtMag", "FastMag"}
 

@@ -750,3 +750,64 @@ synced live). Game scripts can't set these ("lacking capability PluginOrOpenClou
 runs a one-time lighting migration unless Lighting carries its "already migrated" attributes. default.project.json now
 sets RBX_LightingCompatibilityMigrated and RBX_LightingTechnologyUnifiedMigration on Lighting. A fresh build opens as
 Realistic with quality on; the match log confirms it (screenshots/dustyard_fix/fort_after_realistic.jpg).
+
+### Guns overhaul (items 25-29, numbers to confirm with the coordinator), branch claude/weapons-overhaul-20fd78
+Plan approved by the owner 2026-12-13 ("Yes, build it"): docs/GUNS_OVERHAUL_PLAN.md. Pictures in
+docs/screenshots/guns/overhaul/. Own Studio place: builds/guns-work.rbxlx in the worktree (reloaded from `rojo build`,
+the Rojo plugin isn't used; master's port 34872 untouched).
+- Investigation (two-player local test): the item 19 two-handed hold does run on other players' characters (weld and
+  15 joints found, not throttled out to 250 studs). It looks one-handed because the left hand can't reach the
+  handguard and slides back next to the right hand. Avatar assets don't load in this Studio (401 "Authentication
+  required"), so test bodies were black and smooth bodies were not tested.
+- Item 27, iron sights: APPROVED by the owner 2026-12-13 ("Looks good"). Cause: at rest the post top was exactly on the centre, but each
+  shot lifted and tipped the gun model (post top 20-33 px above centre at 1080p; centre landed 39-73% down the post).
+  New Config.ADSKick (Lift 0, Tilt 0, Back 1, Sway 0.25): while aiming the kick goes straight back and mouse sway is
+  quartered, so the post top stays on centre (measured 0.0 px after a shot on all five iron-sight guns, and in play on
+  the AR through single shots and a burst). Front post: a short bright tip (Config.IronPostHeight 0.06, per gun
+  Iron.PostHeight) on a thin dark stalk; the bright part was the full 0.15 on the AR. Pictures
+  sights_<gun>_before_shot / after_shot (staged just after a shot, red line = screen centre), after_ar_aimed.jpg (play).
+- Item 25, grip: APPROVED by the owner 2026-12-13 ("Approved, next"), reworked live with the owner. A first try (gun pulled in close, 80% size)
+  made the right elbow fold out behind the back and pushed the AR's stock out through it; the owner said so.
+  Now: the right hand holds the pistol grip from the side (the world-gun weld put it on top of the receiver; new
+  spot = each gun's HandR + GunHold.RightGripOffset), the left hand cups the handguard from underneath
+  (LeftHandRot {0,0,90}, LeftUnder 0.12, elbow pole down), Ready angles the gun 20 degrees across the body, Aim
+  puts it at the right shoulder with the head tipped onto it (Aim.HeadTilt), the gun tips up/down around its own
+  middle instead of the shoulder (so looking down no longer pulls the front out of the left hand's reach), the
+  left hand slides back at most 40% (LeftSlideMax), and other players' guns are 80% size (WorldScale).
+  Positions found by a search over the real R15 arm lengths (stock clear of the chest, both hands reach).
+  Two-player test (Dustyard FFA): left hand on the AR's front grip in Ready, Aim and Sprint at look angles -40 to
+  +40 degrees; stock passes beside the body; SMG, shotgun (hand 0.14 back on the pump), sniper and pistol checked
+  from the front. Blocky test bodies only (avatars don't load here). Pictures after_grip_*.jpg, before_grip_*.
+  Pistol and revolver (owner: "pistol pose looked bad, rifles looked good"): their own stances in
+  GunHold.Pistol, a right-handed two-hand grip like the owner's reference photo, mirrored. Both arms reach
+  forward to the middle, shoulders square, sights at the eye when aiming; the left hand sits on the left side of
+  the grip with the wrist low and fingers forward and up (Pistol.LeftHandRot {135,0,0}, Pistol.LeftOffset).
+  Pictures after_pistol_*.jpg, after_revolver_aim_right.jpg, before_pistol_ready_front.jpg.
+- Item 29, red dot: APPROVED by the owner 2026-12-13 ("Approved, next"). The old sight was a boxy dark hood (0.03-stud walls) round a
+  small 0.12 window with a tiny ball for the dot. Now an open reflex sight of our own design: low housing with an
+  emitter and side buttons, a thin metal frame (0.012, the owner asked twice for thinner) round a wider 0.2 x 0.15
+  window of lightly tinted glass, and the reticle drawn on the glass with GUI frames, centred on the sight line.
+  Reticle shapes Dot, CircleDot (default), Chevron, Cross; colour, size, tint, window and frame size all in
+  Config.Optics.RedDot. Only your own gun draws the reticle; other players see the housing. Tested solo: AR and
+  pistol aimed, AR firing (reticle stays on the screen centre), all four shapes. Pictures before_reddot_*.jpg,
+  after_reddot_*.jpg.
+- Item 26, 4x scope: APPROVED by the owner 2026-12-13 ("Approved, next"). It used to act like the sniper scope (gun gone, black mask) and
+  zoomed only to 30 degrees. Now you look through it with the gun on screen: the tube, front bell, turret and
+  mounts fade out on your own gun while aiming, a thin eight-sided eyepiece ring frames the view, and a reticle
+  (thin cross with thicker outer posts) is drawn on a lens inside the ring. Zoom 25 degrees. The scope is shorter
+  (tube 0.45, was 0.75) so it doesn't look like a sniper scope; ring and outer rim thinned twice at the owner's
+  request; the turret no longer hangs into the view. Sniper unchanged. Config.Optics.Scope4x: Fov, EyeRelief,
+  RingThickness, Reticle (Cross/Chevron/Dot), ReticleColor, LineWidth, LensTint, LensTransparency. Tested solo:
+  AR aimed and firing, SMG aimed, hip view; log clean. Pictures before_4x_*.jpg, after_4x_*.jpg.
+- Item 28, gun textures (option A): APPROVED by the owner 2026-12-13 ("Approved, finish up"). Materials now go by kind of part: barrels and
+  muzzles Metal, grips and butt pads Rubber, sniper scope Metal; the rest still use the skin's material, and all
+  colours still come from the skin (checked Default, Desert, Toxic, Gold Rush, Inferno). New detail parts: grip
+  panels with ridges, screw and pin heads, ribs on the magazines, checkering on the shotgun wrist. Config.GunLook:
+  Materials (barrel, metal, grip, pad; "Skin" = use the skin's) and Details (on/off). No uploads. Parts are tagged
+  "@grip" etc. in GunModels; the details list is GunModels.Details. Tested: lineup of all six guns, first person
+  in a match; log clean. Pictures before_textures_*.jpg, after_textures_*.jpg. Uploaded textures (option C) are wired but off: Config.GunLook.Textures
+  takes an image id per material (Metal, SmoothPlastic) and GunBuilder lays it on as a MaterialVariant tinted by the
+  skin. The owner uploaded gun_brushed_metal (100597640203001) and gun_grunge_24 (82810818640806), made from
+  D:\Film Assets textures (512px, tileable), but this Studio can't load any online image ("User is not authorized
+  to access Asset", also for public images, even signed in and after a restart), so they're not tested and left
+  empty. Known bug for the coordinator: asset downloads fail in Studio on this account.

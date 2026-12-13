@@ -175,7 +175,7 @@ function Weapons.Init(ctx)
 		lastEnemyShot[shooter] = now
 		if muzzle and muzzle:IsA("Attachment") then
 			local MF = Config.MuzzleFlash
-			GunBuilder.MuzzleFlash(muzzle.WorldCFrame, (MF.PerGun[weaponId] or 1) * (silent and MF.Silenced or 1), fx)
+			GunBuilder.MuzzleFlash(muzzle.WorldCFrame, (MF.PerGun[weaponId] or 1) * (silent and MF.Silenced or 1) * gun:GetScale(), fx)
 		end
 		ctx.Audio.Play(silent and "ShotSilenced" or "Shot", from, weaponId)
 	end)
@@ -325,13 +325,26 @@ function Weapons.Init(ctx)
 			end
 		end
 
-		cam.FieldOfView = ctx.Settings.FOV + (w.Stats.ADSFov - ctx.Settings.FOV) * adsA
-		UIS.MouseDeltaSensitivity = ctx.Settings.Sens * (1 - adsA * (1 - w.Stats.ADSFov / ctx.Settings.FOV))
+		-- the 4x scope zooms to Config.Optics.Scope4x.Fov (item 26)
+		local adsFov = (w.Optic == "Scope4x" and Config.Optics.Scope4x.Fov) or w.Stats.ADSFov
+		cam.FieldOfView = ctx.Settings.FOV + (adsFov - ctx.Settings.FOV) * adsA
+		UIS.MouseDeltaSensitivity = ctx.Settings.Sens * (1 - adsA * (1 - adsFov / ctx.Settings.FOV))
 		St.CrossSpread = ((adsA > 0.5) and w.Stats.ADSSpread or w.Stats.Spread) + speed * 0.04 + recoilP * 0.4
 
-		local wantScope = (w.Id == "Sniper" or w.Optic == "Scope4x") and adsA > 0.92
+		-- only the sniper uses the full-screen scope; the 4x is looked through with the gun on screen (item 26)
+		local wantScope = w.Id == "Sniper" and adsA > 0.92
 		if wantScope ~= scoped then scoped = wantScope; ctx.UI.SetScope(scoped) end
-		-- hide the first-person gun while looking through a scope (sniper, or the 4x scope attachment)
+		if w.Optic == "Scope4x" then -- fade the 4x tube out while aiming so the eyepiece ring frames the view
+			if not w.ScopeBody then
+				w.ScopeBody = {}
+				for _, p in w.Model:GetDescendants() do
+					if p:GetAttribute("ScopeBody") then table.insert(w.ScopeBody, p) end
+				end
+			end
+			local fade = math.clamp((adsA - 0.5) / 0.4, 0, 1)
+			for _, p in w.ScopeBody do p.LocalTransparencyModifier = fade end
+		end
+		-- hide the first-person gun while looking through the sniper scope
 		-- (was `scoped and nil or cam`, which in Luau always gives cam, so the gun never hid)
 		local wantParent = cam
 		if scoped then wantParent = nil end
@@ -344,12 +357,16 @@ function Weapons.Init(ctx)
 		bobT += dt * math.clamp(speed, 0, 24) * 0.55
 		local def = Config.Weapons[w.Id]
 		-- line the eye up with the iron sights or optic (GunBuilder works out the height for the attachments fitted)
-		local adsCF = CFrame.new(0, -(w.Model:GetAttribute("SightY") or def.Sight), -1.35)
+		-- (SightZ: how far in front of the eye the gun sits when aiming; the 4x scope sets it from its eye relief)
+		local adsCF = CFrame.new(0, -(w.Model:GetAttribute("SightY") or def.Sight), -(w.Model:GetAttribute("SightZ") or 1.35))
 		local cf = hipCF:Lerp(adsCF, adsA):Lerp(sprintCF, sprintA * (1 - adsA))
 		local bobAmt = (1 - adsA * 0.85) * math.min(speed / 16, 1.3)
 		cf = cf * CFrame.new(math.sin(bobT) * 0.03 * bobAmt, math.abs(math.cos(bobT)) * 0.025 * bobAmt, 0)
-		cf = cf * CFrame.Angles(swayY, swayX, 0)
-		cf = cf * CFrame.new(0, 0.02 * kick, 0.14 * kick) * CFrame.Angles(math.rad(2.5 * kick), 0, 0)
+		-- while aiming, sway and the shot kick are toned down (Config.ADSKick) so the sights stay on the screen centre
+		local AK = Config.ADSKick
+		local function ads(v) return 1 + (v - 1) * adsA end
+		cf = cf * CFrame.Angles(swayY * ads(AK.Sway), swayX * ads(AK.Sway), 0)
+		cf = cf * CFrame.new(0, 0.02 * kick * ads(AK.Lift), 0.14 * kick * ads(AK.Back)) * CFrame.Angles(math.rad(2.5 * kick * ads(AK.Tilt)), 0, 0)
 		if reloading then
 			local dip = math.sin(math.clamp((now - reloadStart) / reloadTime, 0, 1) * math.pi)
 			cf = cf * CFrame.new(0, -0.5 * dip, 0.1 * dip) * CFrame.Angles(math.rad(-25 * dip), 0, math.rad(18 * dip))
