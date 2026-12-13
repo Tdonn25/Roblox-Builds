@@ -119,15 +119,17 @@ local function kit(o, folder)
 		piece(hole[1], hole[2], z0, hole[3])
 		piece(hole[1], hole[2], hole[4], z1)
 	end
-	-- enterable building, w along X and d along Z. opts: floors, fh (floor height), color, mat, trim,
+	-- enterable building, w along X and d along Z. opts: floors, fh (floor height), color, mat, trim, trimMat,
+	-- floorColor, floorMat, stairColor, stairMat,
 	-- doors = {N = {offsets}, S = ..., E = ..., W = ...} (N is the -Z side). Every wall gets windows where there's room,
 	-- the roof has a waist-high parapet, and ramps climb along the inside walls through each floor to the roof.
 	function k.house(cx, cz, w, d, opts)
 		local floors, fh, t = opts.floors or 1, opts.fh or 11, 1
 		local col, mat, trim = opts.color, opts.mat or M.Brick, opts.trim or C(120, 84, 54)
+		local trimMat = opts.trimMat or M.Wood
 		local doors = opts.doors or {}
 		local DW, DH, WW, WB, WH = 5, 8, 3.5, 4.5, 3
-		k.box(cx, cz, w, 0.4, d, opts.floorColor or C(150, 110, 76), M.WoodPlanks)
+		k.box(cx, cz, w, 0.4, d, opts.floorColor or C(150, 110, 76), opts.floorMat or M.WoodPlanks)
 		local sides = {
 			N = {cx, cz - d / 2 + t / 2, "x", w}, S = {cx, cz + d / 2 - t / 2, "x", w},
 			W = {cx - w / 2 + t / 2, cz, "z", d - 2 * t}, E = {cx + w / 2 - t / 2, cz, "z", d - 2 * t},
@@ -145,8 +147,8 @@ local function kit(o, folder)
 				k.wall(s[1], s[2], s[3], len, fh, t, holes, col, mat, i * fh)
 			end
 			local ty = (i + 1) * fh - 0.3 -- trim band between floors: four strips on the outside of the walls
-			k.box(cx, cz - d / 2 - 0.15, w + 0.6, 0.6, 0.3, trim, M.Wood, 0, ty); k.box(cx, cz + d / 2 + 0.15, w + 0.6, 0.6, 0.3, trim, M.Wood, 0, ty)
-			k.box(cx - w / 2 - 0.15, cz, 0.3, 0.6, d, trim, M.Wood, 0, ty); k.box(cx + w / 2 + 0.15, cz, 0.3, 0.6, d, trim, M.Wood, 0, ty)
+			k.box(cx, cz - d / 2 - 0.15, w + 0.6, 0.6, 0.3, trim, trimMat, 0, ty); k.box(cx, cz + d / 2 + 0.15, w + 0.6, 0.6, 0.3, trim, trimMat, 0, ty)
+			k.box(cx - w / 2 - 0.15, cz, 0.3, 0.6, d, trim, trimMat, 0, ty); k.box(cx + w / 2 + 0.15, cz, 0.3, 0.6, d, trim, trimMat, 0, ty)
 		end
 		-- stair ramps: alternate west/east inner strips so a ramp never runs under the next one
 		local innerD = d - 2 * t
@@ -157,7 +159,7 @@ local function kit(o, folder)
 			local west = i % 2 == 0
 			local edge = west and (cx - w / 2 + t) or (cx + w / 2 - t)
 			local dir = west and 1 or -1
-			k.ramp(edge + dir * SW / 2, zStart, SW, run, fh, math.pi, C(130, 92, 58), M.WoodPlanks, i * fh)
+			k.ramp(edge + dir * SW / 2, zStart, SW, run, fh, math.pi, opts.stairColor or C(130, 92, 58), opts.stairMat or M.WoodPlanks, i * fh)
 			local hx0, hx1 = math.min(edge, edge + dir * HW), math.max(edge, edge + dir * HW)
 			k.slab(cx, cz, w, d, (i + 1) * fh, {hx0, hx1, zStart - 0.5, zStart + run + 0.5}, col, M.Concrete)
 			-- over the last few studs the floor closes in to meet the ramp edge, so you step off sideways without a gap
@@ -355,52 +357,101 @@ builders.Dustyard = function(o, folder)
 end
 
 ---------------------------------------------------------------------------------------
+-- Neon facility, 250 x 250 (was a 200 open hall). Reactor in the middle; balconies north and south with rooms
+-- underneath, two catwalks joining them, a two-storey server building to the west, kiosks and a garden to the east.
 builders.NeonComplex = function(o, folder)
 	local k = kit(o, folder)
 	local dark, panel = C(66, 72, 98), C(108, 116, 150)
 	local cyan, pink = C(0, 255, 255), C(255, 0, 200)
-	local rng = Random.new(13)
-	k.arena(200, 36, dark, M.Concrete, panel, M.Metal)
+	local S = 250
+	local h = S / 2
+	k.arena(S, 36, dark, M.Concrete, panel, M.Metal)
 	for _, s in {-1, 1} do
-		k.neon(0, 1, s * 99, 198, 0.6, 0.4, cyan); k.neon(s * 99, 1, 0, 0.4, 0.6, 198, pink)
-		k.neon(0, 30, s * 99, 198, 0.6, 0.4, pink); k.neon(s * 99, 30, 0, 0.4, 0.6, 198, cyan)
-		k.box(0, s * 88, 196, 2, 24, panel, M.Metal, 0, 12)
-		k.neon(0, 14.2, s * 76, 196, 0.4, 0.4, cyan)
-		for x = -80, 80, 40 do k.box(x, s * 88, 3, 12, 3, dark, M.Metal) end
-		for _, x in {-60, 60} do k.ramp(x, s * 40, 12, 36, 14, s == -1 and 0 or math.pi, panel, M.Metal) end
-		for x = -80, 80, 40 do k.lamp(x, 26, s * 95, x % 80 == 0 and cyan or pink, 75, 4) end
+		k.neon(0, 1, s * (h - 1), S - 2, 0.6, 0.4, cyan); k.neon(s * (h - 1), 1, 0, 0.4, 0.6, S - 2, pink)
+		k.neon(0, 30, s * (h - 1), S - 2, 0.6, 0.4, pink); k.neon(s * (h - 1), 30, 0, 0.4, 0.6, S - 2, cyan)
 	end
 	-- glowing floor grid
-	for x = -80, 80, 40 do k.neon(x, 0.06, 0, 0.3, 0.05, 196, C(0, 140, 160)); k.neon(0, 0.06, x, 196, 0.05, 0.3, C(160, 0, 120)) end
-	for _, gx in {-55, 0, 55} do for _, gz in {-55, 0, 55} do k.lamp(gx, 22, gz, (gx + gz) % 110 == 0 and cyan or pink, 65, 3.5) end end
-	-- reactor
-	k.box(0, 0, 18, 2, 18, panel, M.Metal)
+	for x = -100, 100, 50 do k.neon(x, 0.06, 0, 0.3, 0.05, S - 4, C(0, 140, 160)); k.neon(0, 0.06, x, S - 4, 0.05, 0.3, C(160, 0, 120)) end
+
+	-- balconies (top at 14) with a row of four rooms underneath each, joined by inner doorways
+	for _, s in {-1, 1} do
+		k.box(0, s * 114, S - 4, 2, 20, panel, M.Metal, 0, 12)
+		k.neon(0, 14.2, s * 104, S - 4, 0.4, 0.4, cyan)
+		local holes = {}
+		for _, x in {-90, -30, 30, 90} do table.insert(holes, {x, 5, 0, 8}) end
+		for _, x in {-112, -66, -50, -10, 10, 50, 66, 112} do table.insert(holes, {x, 3.5, 4.5, 3}) end
+		k.wall(0, s * 104.5, "x", S - 4, 12, 1, holes, dark, M.Metal)
+		for _, x in {-60, 0, 60} do k.wall(x, s * 114.5, "z", 19, 12, 1, {{0, 5, 0, 8}}, dark, M.Metal) end
+		for _, x in {-90, -30, 30, 90} do k.lamp(x, 10, s * 114, (x % 60 == 0) and cyan or pink, 22, 1) end
+		for _, x in {-80, 80} do k.ramp(x, s * 68, 12, 36, 14, s == -1 and 0 or math.pi, panel, M.Metal) end
+		for x = -100, 100, 50 do k.lamp(x, 28, s * 120, x % 100 == 0 and cyan or pink, 70, 3.5) end
+	end
+	-- catwalks from balcony to balcony, with low rails
+	for _, s in {-1, 1} do
+		local x = s * 62
+		k.box(x, 0, 6, 1, 208, panel, M.DiamondPlate, 0, 13)
+		k.neon(x, 12.9, 0, 6.2, 0.2, 208, pink)
+		for _, side in {-3, 3} do
+			k.box(x + side, 0, 0.3, 1.2, 208, dark, M.Metal, 0, 14)
+			k.neon(x + side, 15.3, 0, 0.35, 0.15, 208, cyan)
+		end
+		for _, z in {-60, -20, 20, 60} do k.box(x, z, 2, 13, 2, dark, M.Metal) end
+	end
+
+	-- reactor on a platform, ringed by low panels
+	k.box(0, 0, 24, 2, 24, panel, M.Metal)
 	local reactor = part(folder, V(26, 12, 12), CFrame.new(o.X, o.Y + 15, o.Z) * CFrame.Angles(0, 0, math.rad(90)), cyan, M.Neon, {Shape = Enum.PartType.Cylinder})
 	local rl = Instance.new("PointLight"); rl.Color = cyan; rl.Range = 70; rl.Brightness = 3; rl.Parent = reactor
-	for _, r in {4, 15, 26} do k.neon(0, r, 0, 0.1, 0.5, 0.1, pink); part(folder, V(0.8, 14, 14), CFrame.new(o.X, o.Y + r + 1, o.Z) * CFrame.Angles(0, 0, math.rad(90)), pink, M.Neon, {Shape = Enum.PartType.Cylinder, CanCollide = false}) end
-	-- spawns
-	for z = -60, 60, 20 do
-		table.insert(k.Spawns, V(o.X - 90, o.Y + 3, o.Z + z)); table.insert(k.Spawns, V(o.X + 90, o.Y + 3, o.Z + z))
+	for _, r in {4, 15, 26} do part(folder, V(0.8, 14, 14), CFrame.new(o.X, o.Y + r + 1, o.Z) * CFrame.Angles(0, 0, math.rad(90)), pink, M.Neon, {Shape = Enum.PartType.Cylinder, CanCollide = false}) end
+	for i = 0, 7 do
+		local a = i * math.pi / 4 + math.pi / 8
+		k.box(math.cos(a) * 24, math.sin(a) * 24, 8, 4, 1.5, panel, M.Metal, -a + math.pi / 2)
+		k.neon(math.cos(a) * 24, 4.15, math.sin(a) * 24, 1, 0.3, 1, i % 2 == 0 and cyan or pink)
 	end
-	for x = -60, 60, 30 do
-		table.insert(k.Spawns, V(o.X + x, o.Y + 15.5, o.Z - 88)); table.insert(k.Spawns, V(o.X + x, o.Y + 15.5, o.Z + 88))
-	end
-	-- cover, glass panels
-	for _ = 1, 30 do
-		local x, z = rng:NextInteger(-85, 85), rng:NextInteger(-85, 85)
-		if V(x, 0, z).Magnitude > 24 and math.abs(z) < 70 and not k.nearSpawn(x, z, 10) then
-			local s, h = rng:NextInteger(5, 9), rng:NextInteger(4, 8)
-			local c = rng:NextNumber() > 0.5 and cyan or pink
-			k.box(x, z, s, h, s, panel, M.Metal, rng:NextNumber(0, math.pi))
-			k.neon(x, h + 0.2, z, s * 0.7, 0.3, s * 0.7, c)
-			if rng:NextNumber() > 0.7 then k.lamp(x, h + 2, z, c, 28, 2) end
+
+	-- west: two-storey server building with rows of racks downstairs
+	k.house(-92, 0, 34, 40, {floors = 2, fh = 11, color = panel, mat = M.Metal, trim = cyan, trimMat = M.Neon, floorColor = C(50, 54, 70),
+		floorMat = M.Metal, stairColor = dark, stairMat = M.DiamondPlate, doors = {E = {-10, 10}, W = {0}, N = {0}, S = {0}}})
+	for _, x in {-95, -85} do
+		for _, z in {-9, 9} do
+			k.box(x, z, 2, 7, 8, C(30, 32, 44), M.Metal, 0, 0.4)
+			k.neon(x + 1.05, 4, z, 0.1, 5, 7, (z > 0) and cyan or pink)
 		end
 	end
-	for _ = 1, 8 do
-		local x, z = rng:NextInteger(-70, 70), rng:NextInteger(-60, 60)
-		if V(x, 0, z).Magnitude > 26 and not k.nearSpawn(x, z, 12) then
-			k.box(x, z, 16, 8, 0.6, C(120, 200, 255), M.Glass, rng:NextInteger(0, 1) * math.pi / 2).Transparency = 0.5
-		end
+	k.lamp(-92, 9.5, 0, cyan, 26, 1.2); k.lamp(-92, 20.5, 0, pink, 26, 1.2)
+
+	-- east: two kiosks, planters with trees, and a glowing fountain
+	local kiosk = {color = panel, mat = M.Metal, trim = pink, trimMat = M.Neon, floorColor = C(50, 54, 70), floorMat = M.Metal, stairColor = dark, stairMat = M.DiamondPlate}
+	kiosk.doors = {S = {0}, E = {0}}; k.house(88, -40, 20, 16, kiosk) -- no west door: the stairs run along that wall
+	kiosk.doors = {N = {0}, E = {0}}; k.house(88, 40, 20, 16, table.clone(kiosk))
+	k.neon(88, 13.5, -40, 10, 1.5, 0.4, cyan); k.neon(88, 13.5, 40, 10, 1.5, 0.4, pink) -- signs on the roofs
+	k.cyl(100, 0, 1.5, 14, dark, M.Metal)
+	k.cyl(100, 0, 1, 11, pink, M.Neon, 1.5)
+	local spout = k.cyl(100, 0, 6, 2, cyan, M.Neon, 1.5)
+	local fl = Instance.new("PointLight"); fl.Color = cyan; fl.Range = 30; fl.Brightness = 1.5; fl.Parent = spout
+	for _, p in {{70, -15}, {70, 15}, {116, -22}, {116, 22}} do
+		k.box(p[1], p[2], 10, 2.5, 4, dark, M.Metal)
+		k.box(p[1], p[2], 9.4, 0.3, 3.4, C(60, 140, 70), M.Grass, 0, 2.5)
+		k.tree(p[1], p[2], 0.55, C(60, 50, 60), C(40, 200, 160))
+	end
+
+	-- middle cover: neon-topped panels and a few glass screens
+	for _, c in {{-40, -30, 0.3}, {40, 30, 0.3}, {-35, 42, -0.4}, {35, -42, -0.4}, {-18, -62, 0}, {18, 62, 0}, {0, -45, 1.57}, {0, 45, 1.57}, {-45, 70, 0.8}, {45, -70, 0.8}} do
+		k.box(c[1], c[2], 8, 5, 3, panel, M.Metal, c[3])
+		k.neon(c[1], 5.2, c[2], 5, 0.3, 1.5, (c[1] > 0) and cyan or pink)
+	end
+	for _, g in {{-45, 0, math.pi / 2}, {48, 0, math.pi / 2}, {25, -80, 0}, {-25, 80, 0}} do
+		k.box(g[1], g[2], 16, 8, 0.6, C(120, 200, 255), M.Glass, g[3]).Transparency = 0.5
+	end
+
+	-- 24 spawns: balcony tops, rooms under the balconies, both buildings and the open floor
+	for _, s in {-1, 1} do
+		for _, x in {-100, 0, 100} do k.spawn(x, s * 114, 17) end -- balcony floor is at 14
+		for _, x in {-90, 90} do k.spawn(x, s * 114) end
+	end
+	for _, p in {{-118, -50}, {-118, 50}, {-55, -30}, {-90, 17}, {110, -60}, {110, 60}, {115, 0}, {92, -40}, {92, 40},
+		{-30, -80}, {30, 80}, {50, -80}, {-50, 80}, {-20, 25}} do
+		k.spawn(p[1], p[2])
 	end
 	return k.Spawns
 end

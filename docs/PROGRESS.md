@@ -93,6 +93,10 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
 7. Map vote screen (new 2026-12-12): map pictures on the cards, close the screen after voting.
 8. Match length and UI feel (new 2026-12-12): first to 50 kills (RoundTime to revisit), smoother in-game UI (needs specifics).
 9. Crouch/slide animations: **DONE, approved by the son 2026-12-12.** Two-player check still to do.
+10. Loadout menu categories (new 2026-12-12, relayed from the owner via a side chat): items should show in their proper
+    categories. Not yet specified which. Likely: the weapon list mixes primaries and secondaries in one list (only a
+    small "PRIMARY"/"SECONDARY" tag per row). Attachments already group by Optic/Barrel/Grip/Mag. Confirm with owner.
+    Not on the CLAUDE.md fix list yet (waiting for the owner to OK that edit).
 Sound request extended 2026-12-12: ambient loops per map/lobby and obby sounds added to docs/SOUNDS.md.
 Sound source changed 2026-12-12: owner chose Creator Store sounds instead of uploading their own, each gun type with
 its own sound. 90 free candidates (2-4 per slot) were all loaded and confirmed playable in Studio. Owner and son pick in
@@ -172,3 +176,18 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
   fine; RoundTime/ScoreLimit is item 8. FPS could not be measured (Studio caps an unfocused window at 15 fps,
   the lobby read the same). Not yet played through a real vote onto Dustyard (tested by swapping the map in a match).
 - Screenshots: docs/screenshots/dustyard (before_*, after_*).
+
+### 4. Neon Complex rebuilt: APPROVED by the owner 2026-12-12
+- Size 200 -> 250 studs (same +25% step as Dustyard). Designed layout replaces 30 random crates:
+  reactor centre ringed by low panels; balconies N and S with four enterable rooms underneath each (doors and
+  windows, joined inside); two railed catwalks joining the balconies (x = +-62, height 14); two-storey server
+  building west (racks downstairs, stairs to floor 1 and roof); two kiosks with roof access, planters with trees and
+  a glowing fountain east; neon-topped cover panels and glass screens in the middle.
+- k.house got trimMat / floorMat / stairColor / stairMat options (Dustyard unchanged by default).
+- Counts: parts 130 -> 438, lights 29 -> 22 (fewer, the neon carries it), spawns 24 -> 24 spread out (0 blocked),
+  build 2 -> ~6 ms.
+- Walked in play (test15; the vote landed on Neon Complex): N ramp -> balcony -> catwalk across -> S balcony,
+  room under the balcony through a door, server building to the roof, both kiosks to the roof.
+  Fixed on the way: balcony spawns 1.5 studs too low (inside the floor), kiosk doors blocked by their stairs.
+- Ground "after" shot taken 15 studs east of the before viewpoint (that spot is now inside the server building).
+- Screenshots: docs/screenshots/neon.
