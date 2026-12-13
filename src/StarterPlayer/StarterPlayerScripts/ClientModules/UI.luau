@@ -672,6 +672,9 @@ function UI.Init(ctx)
 		self.ApplyCamera()
 	end
 	player:GetAttributeChangedSignal("InMatch"):Connect(applyMode)
+	Remotes.Notify.OnClientEvent:Connect(function(msg, good) -- server messages (Golden Shot pickups and drops)
+		if type(msg) == "string" then self.Toast(msg, good) end
+	end)
 	applyMode()
 
 	local accum, lastState = 0, nil
@@ -729,6 +732,10 @@ function UI.Init(ctx)
 				sub = modeName .. "  -  " .. (lives > 0 and ("LIVES: " .. lives) or "YOU'RE OUT") .. "  -  PLAYERS LEFT: " .. left
 			else
 				sub = mapName .. "  -  FIRST TO " .. limit .. "  -  YOU: " .. (ls and ls.Kills.Value or 0)
+				if RS:GetAttribute("ModeId") == "GOLD" then -- Golden Shot: who has the gun
+					local h = RS:GetAttribute("GoldenHolder")
+					sub ..= "  -  GOLDEN GUN: " .. (h == player.Name and "YOU!" or h or "up for grabs")
+				end
 			end
 			topSub.TextColor3 = myTeam and Config.TeamColors[myTeam] or T.Dim
 		elseif s == "Results" then main, sub = "MATCH OVER", "Returning to lobby in " .. math.ceil(remain) end

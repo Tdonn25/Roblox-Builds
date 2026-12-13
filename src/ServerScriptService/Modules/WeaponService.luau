@@ -36,6 +36,22 @@ function WeaponService.Equip(player)
 	if not ok then warn("[Weapon] world gun failed: " .. tostring(err)) end
 end
 
+-- Golden Shot (fix-list item 22): replace the loadout with one special gun that cannot be switched away from.
+-- Stats come from the base gun with Damage replaced (Config.Modes GOLD).
+function WeaponService.GiveSpecial(player, weaponId, skin, damage)
+	local st = states[player]
+	if not st then return false end
+	local stats = Config.GetStats(weaponId, {})
+	stats.Damage = damage
+	st.Weapons = {{Id = weaponId, Skin = skin, Attach = {}, Stats = stats, Mag = stats.Mag, Reserve = stats.Reserve, Last = 0}}
+	st.Current, st.Reloading = 1, false
+	st.Token += 1
+	st.BlockUntil = os.clock() + 0.35
+	Remotes.Equip:FireClient(player, {{Id = weaponId, Skin = skin, Attach = {}, Mag = stats.Mag, Reserve = stats.Reserve}})
+	pcall(attachWorld, player)
+	return true
+end
+
 function WeaponService.Clear(player)
 	if states[player] then
 		states[player] = nil
@@ -69,7 +85,7 @@ function WeaponService.Init(remotes, dataService)
 
 	Remotes.Switch.OnServerEvent:Connect(function(player, idx)
 		local st = states[player]
-		if not st or (idx ~= 1 and idx ~= 2) or idx == st.Current then return end
+		if not st or (idx ~= 1 and idx ~= 2) or idx == st.Current or not st.Weapons[idx] then return end -- a special gun has no slot 2
 		st.Current = idx
 		st.Reloading = false
 		st.Token += 1

@@ -15,6 +15,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	local options, votes = {}, {}
 	local modeOptions, modeVotes = {}, {}
 	WeaponService.CanDamage = ModeService.CanDamage
+	ModeService.Init(Remotes, WeaponService)
 	local matchOver = false
 	local _, lobbySpawns = Lobby.Build()
 
@@ -68,6 +69,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	local spawnPlayer
 	local function onDied(player, char)
 		WeaponService.Clear(player)
+		ModeService.HolderDied(player, char) -- Golden Shot: the gun drops here
 		local canRespawn = ModeService.CanPlay(player) -- out players who die in the lobby stay out
 		if player:GetAttribute("InMatch") and (state == "Match" or state == "Starting") then
 			canRespawn = ModeService.OnDeath(player) -- Last Stand: false once out of lives
@@ -222,6 +224,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		RS:SetAttribute("MapName", mapCfg.Name)
 		matchOver = false
 		local roundTime = ModeService.Start(modeId)
+		ModeService.MatchReady(mapSpawns, mapOrigin, deathY)
 		for _, pl in Players:GetPlayers() do
 			local ls = pl:FindFirstChild("leaderstats")
 			if ls then ls.Kills.Value = 0; ls.Deaths.Value = 0 end

@@ -403,6 +403,16 @@ Config.Modes = {
 	{Id = "LMS", Name = "Last Stand", Desc = "Everyone gets 2 lives. Lose them all and you're out. Last one standing wins.",
 		Teams = false, MinPlayers = 2, RoundTime = 480,
 		Lives = 2}, -- lives per player (owner OK). If time runs out: most lives left wins, then most kills (owner to confirm)
+	{Id = "GOLD", Name = "Golden Shot", Desc = "One golden pistol waits in the middle. It kills in one hit, but everyone can see who has it.",
+		Teams = false, MinPlayers = 2, RoundTime = 480,
+		ScoreLimit = 25,            -- kills to win (suggestion, owner to confirm)
+		Golden = {
+			Weapon = "Pistol",      -- base gun (handling, ammo, sound); its damage is replaced
+			Skin = "GoldRush",      -- look of the golden gun
+			Damage = 1000,          -- any hit kills
+			PickupDelay = 5,        -- seconds after the match starts before the gun appears
+			DropDelay = 1.5,        -- seconds a dropped gun waits before it can be picked up again
+		}},
 }
 
 return Config
