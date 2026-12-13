@@ -706,3 +706,5 @@ Logs: known noise only (client also shows Roblox CoreGui player-list errors from
 Note: master's auto-AFK (Config.Afk.IdleTime 90 s) flags scripted test players as AFK mid-match; came back with
 their teams kept. Not a bug, but a match where everyone goes AFK keeps running empty until the timer (also true
 before game modes).
+Son approved Zombie Horde and the new vote screen (2026-12-13). Item 22 is done: all 8 modes approved.
+Final master merge: master had nothing new after 088b8d5. Branch claude/game-modes-60d6e5 is ready to merge into master.
