@@ -708,3 +708,24 @@ their teams kept. Not a bug, but a match where everyone goes AFK keeps running e
 before game modes).
 Son approved Zombie Horde and the new vote screen (2026-12-13). Item 22 is done: all 8 modes approved.
 Final master merge: master had nothing new after 088b8d5. Branch claude/game-modes-60d6e5 is ready to merge into master.
+
+### Items 23 (Ranked) and 24 (ability spins): built 2026-12-13, awaiting the son and a two-player test
+- Owner said "yes to all" to docs/RANKED_SPINS_PROPOSAL.md (Q1-Q10), including the six new saved fields:
+  Rating, RankedGames, PeakRating, Abilities, Ability, LastFreeSpin (new fields only; old saves get the defaults).
+- New: RankedService (Elo, Config.Ranked), AbilityService (abilities, spins, PolicyService check),
+  ClientModules/Abilities (F key, cooldown box, Dash, Radar Ping). Changes: MatchService (start/join/finish,
+  lobby rank badge), ShopService (EquipAbility, FreeSpin, LuckySpin actions, Lucky Spin receipt), WeaponService
+  (Quick Hands reload), Movement (Adrenaline), UI (ABILITIES tab with odds table, rating on lobby card and results),
+  Main (Ability and SpinResult remotes; a leaver is rated before saving).
+- Decision: "abilities off in rated matches" = off only when a match actually counts (2+ real players in
+  FFA/TDM/LMS/CP/CTF). Solo matches, Golden Shot, Keep Away and Zombie Horde keep abilities.
+- Second Wind changed slightly from the proposal: the game has no regen delay to shorten, so it heals 4 health a
+  second after 3 s without damage (on top of normal regen).
+- Checked in Studio (builds/ArenaStrike-ranked1.rbxlx, solo): free spin works once and then shows "ready in 23h 59m";
+  lucky spin is granted free in Studio; a duplicate paid 200 coins; an invalid equip is refused. In a match: Radar Ping
+  echo and 35 s cooldown, Overshield 100 -> 140 -> 100, Second Wind heals after 3 s, Quick Hands reload 2.1 -> 1.68 s,
+  Dash moved 19.6 studs, Adrenaline walk 15 -> 18.8 -> 15. Lobby card shows "SILVER 1000". No errors in the log.
+- Not checked yet: rating changes (need 2 players), the leaver penalty, the ABILITIES tab and spin popup on screen
+  (screenshot pending), the restricted-region path (Test > Player Emulator).
+- Owner, when publishing: create developer product "Lucky Spin" (25 Robux), put its id in Config.Spins.LuckyProductId,
+  answer yes to paid random items in the experience questionnaire.
