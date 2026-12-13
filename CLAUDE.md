@@ -199,7 +199,9 @@ For example Q/E, so players can shoot around cover. Keep hits server-checked.
 ### 21. AFK mode — built 2026-12-13, awaiting the son (test34)
 Ask what it should do (sit out of matches, kick after a time, a toggle) before building.
 
-### 22. Game modes and a mode vote
+### 22. Game modes and a mode vote — DONE 2026-12-13
+Closed: 8 modes (FFA, Team Deathmatch, Last Stand, Golden Shot, Keep Away, Capture Point, Capture the Flag, Zombie
+Horde) with a mode vote showing every mode and its rule; all approved by the son (see docs/PROGRESS.md).
 1v1, 2v2, 3v3, Capture Point, Capture the Flag, Zombie Horde. Needs teams and per-mode rules; start with the simpler
 modes and confirm each one's rules with us.
 
