@@ -106,6 +106,107 @@ function UI.Init(ctx)
 		task.delay(dur, function() if hmToken == tok then hm.Visible = false end end)
 	end
 
+	-- Getting hit (item 30): a soft red glow round the screen edges, plus a stronger arc on the side the hit came
+	-- from. Only the server's Hurt event starts it (Config.HurtFeedback). Built from frames with gradients, no images.
+	local hurtColor = Config.HurtFeedback and Config.HurtFeedback.Color or C3(200, 20, 20)
+	-- one red strip along a screen edge, solid at the edge and fading inward. span = share of the side it covers (centred)
+	local function edge(parent, side, depth, span)
+		local horiz = side == "Top" or side == "Bottom"
+		local off = (1 - span) / 2
+		local f = New("Frame", {Parent = parent, BorderSizePixel = 0, BackgroundColor3 = hurtColor,
+			Size = horiz and UDim2.fromScale(span, depth) or UDim2.fromScale(depth, span),
+			Position = side == "Top" and UDim2.fromScale(off, 0) or side == "Bottom" and UDim2.fromScale(off, 1 - depth)
+				or side == "Left" and UDim2.fromScale(0, off) or UDim2.fromScale(1 - depth, off)})
+		New("UIGradient", {Parent = f, Rotation = ({Top = 90, Bottom = -90, Left = 0, Right = 180})[side],
+			Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.6), NumberSequenceKeypoint.new(1, 1)})})
+		return f
+	end
+	local SIDES = {"Top", "Bottom", "Left", "Right"}
+	local hurtGlow = New("CanvasGroup", {Parent = hud, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 0})
+	for _, side in SIDES do edge(hurtGlow, side, (side == "Top" or side == "Bottom") and 0.16 or 0.12, 1) end
+	local hurtArcs = {} -- the direction hint: a deeper strip over the middle half of one side
+	for _, side in SIDES do
+		hurtArcs[side] = New("CanvasGroup", {Parent = hud, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 0})
+		edge(hurtArcs[side], side, (side == "Top" or side == "Bottom") and 0.12 or 0.09, 0.5)
+	end
+	local hurtTween, arcTweens = nil, {}
+	Remotes.Hurt.OnClientEvent:Connect(function(dealt, from)
+		local H = Config.HurtFeedback
+		if not (H and H.Enabled) or type(dealt) ~= "number" or dealt <= 0 or not hud.Visible then return end
+		local strength = math.clamp(H.Intensity * math.clamp(dealt / H.FullAt, 0.35, 1), 0, 1)
+		hurtGlow.GroupTransparency = math.min(hurtGlow.GroupTransparency, 1 - strength)
+		if hurtTween then hurtTween:Cancel() end
+		hurtTween = TweenService:Create(hurtGlow, TweenInfo.new(H.FadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {GroupTransparency = 1})
+		hurtTween:Play()
+		if H.ShowDirection and typeof(from) == "Vector3" then
+			-- which side of the view the hit came from: front = top edge, behind = bottom edge
+			local rel = workspace.CurrentCamera.CFrame:PointToObjectSpace(from)
+			local ang = math.deg(math.atan2(rel.X, -rel.Z))
+			local side = math.abs(ang) <= 45 and "Top" or math.abs(ang) >= 135 and "Bottom" or ang > 0 and "Right" or "Left"
+			local g = hurtArcs[side]
+			g.GroupTransparency = 1 - math.min(1, strength * 2)
+			if arcTweens[side] then arcTweens[side]:Cancel() end
+			arcTweens[side] = TweenService:Create(g, TweenInfo.new(H.DirectionTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {GroupTransparency = 1})
+			arcTweens[side]:Play()
+		end
+	end)
+
+	-- Damage numbers (fix-list item 30). Drawn only when the server's Hit event says how much your hit did and to
+	-- whom. Hits on the same enemy within StackWindow add to one number that pops each time (Config.DamageNumbers).
+	local dmgParent = gui.Parent -- PlayerGui: billboards there draw over their Adornee in the world
+	local stacks = setmetatable({}, {__mode = "k"}) -- target model -> its current number
+	function self.DamageNumber(target, dealt, head, killed, kind)
+		local D = Config.DamageNumbers
+		if not (D and D.Enabled) or typeof(target) ~= "Instance" or not target:IsA("Model") or type(dealt) ~= "number" or dealt <= 0 then return end
+		if not D.ShowOnZombies and not Players:GetPlayerFromCharacter(target) then return end
+		local anchor = target:FindFirstChild("Head") or target.PrimaryPart
+		if not anchor then return end
+		local now = os.clock()
+		local s = stacks[target]
+		if not (s and s.gui.Parent and now - s.last < D.StackWindow) then
+			-- a fresh number, nudged sideways a little so it doesn't sit right on top of the last one
+			local bb = New("BillboardGui", {Name = "DamageNumber", Parent = dmgParent, Adornee = anchor, AlwaysOnTop = true, Size = UDim2.fromOffset(160, 70),
+				MaxDistance = D.MaxDistance, ResetOnSpawn = false, LightInfluence = 0})
+			local holder = New("Frame", {Parent = bb, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1)})
+			local scale = New("UIScale", {Parent = holder})
+			local tag = Label(holder, "", UDim2.new(1, 0, 0, D.TagSize + 4), UDim2.new(), D.TagSize,
+				{TextXAlignment = CENTER, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.3})
+			local num = Label(holder, "", UDim2.new(1, 0, 1, -(D.TagSize + 4)), UDim2.fromOffset(0, D.TagSize + 4), D.TextSize,
+				{TextXAlignment = CENTER, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.2})
+			s = {gui = bb, num = num, tag = tag, scale = scale, total = 0, head = false, kill = false, grenade = false,
+				x = (math.random() - 0.5) * 1.2, token = 0}
+			stacks[target] = s
+		end
+		s.last = now
+		s.total += dealt
+		s.head = s.head or head == true
+		s.kill = s.kill or killed == true
+		s.grenade = s.grenade or kind == "Grenade"
+		s.token += 1
+		local tok = s.token
+		local col = s.kill and D.Colors.Kill or (s.head and D.Colors.Headshot) or (s.grenade and D.Colors.Grenade) or D.Colors.Body
+		s.num.Text = tostring(math.floor(s.total + 0.5))
+		s.num.TextColor3 = col
+		s.num.TextSize = math.floor(D.TextSize * (s.head and D.HeadshotScale or 1))
+		s.tag.Text = s.kill and (s.head and "HEADSHOT KILL" or "KILL") or (s.head and "HEADSHOT" or "")
+		s.tag.TextColor3 = col
+		for _, l in {s.num, s.tag} do l.TextTransparency = 0; l.TextStrokeTransparency = 0.25 end
+		-- pop, then float up and fade out over Lifetime (restarted by every hit on this stack)
+		s.scale.Scale = D.PopScale
+		TweenService:Create(s.scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), {Scale = 1}):Play()
+		s.gui.StudsOffset = Vector3.new(s.x, 1.6, 0)
+		TweenService:Create(s.gui, TweenInfo.new(D.Lifetime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {StudsOffset = Vector3.new(s.x, 1.6 + D.Rise, 0)}):Play()
+		local fade = TweenInfo.new(D.Lifetime * 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, D.Lifetime * 0.5)
+		for _, l in {s.num, s.tag} do TweenService:Create(l, fade, {TextTransparency = 1, TextStrokeTransparency = 1}):Play() end
+		local bbGui = s.gui
+		task.delay(D.Lifetime + 0.05, function()
+			if s.token == tok then
+				bbGui:Destroy()
+				if stacks[target] == s then stacks[target] = nil end
+			end
+		end)
+	end
+
 	local hpBack = New("Frame", {Parent = hud, Size = UDim2.fromOffset(280, 18), Position = UDim2.new(0, 24, 1, -44), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.3})
 	Corner(hpBack, 6)
 	-- pale "damage taken" bar behind the health bar: it catches up a moment after you get hit (item 8)
@@ -203,8 +304,8 @@ function UI.Init(ctx)
 	end)
 
 	-- death overlay + countdown
-	local death = New("Frame", {Parent = hud, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, Visible = false})
-	local deathText = Label(death, "ELIMINATED", UDim2.fromScale(1, 0.1), UDim2.fromScale(0, 0.42), 36, {TextXAlignment = CENTER, TextColor3 = T.Bad})
+	local death = New("Frame", {Parent = hud, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1 - Config.Death.OverlayDarkness, Visible = false})
+	local deathText = Label(death, "ELIMINATED", UDim2.new(1, 0, 0, 48), UDim2.fromScale(0, 0.2), 36, {TextXAlignment = CENTER, TextColor3 = T.Bad, TextStrokeTransparency = 0.5}) -- higher up since item 33, so the middle stays clear
 	local countdown = Label(hud, "", UDim2.fromScale(1, 0.2), UDim2.fromScale(0, 0.25), 70, {TextXAlignment = CENTER, TextColor3 = T.Accent, Visible = false})
 
 	-- scoreboard (hold TAB)
@@ -618,9 +719,13 @@ function UI.Init(ctx)
 	for _, n in order do
 		tabButtons[n] = Button(tabBar, n:upper(), UDim2.fromOffset(130, 36), nil, function() currentTab = n; render() end)
 	end
-	function self.Open(tab) currentTab = tab or currentTab; menu.Visible = true; render() end
+	function self.Open(tab)
+		menu.Parent = lobby.Visible and lobby or gui -- the death screen opens it during a match (item 33)
+		currentTab = tab or currentTab; menu.Visible = true; render()
+	end
 	function self.Close()
 		menu.Visible = false
+		menu.Parent = lobby
 		if previewConn then previewConn:Disconnect(); previewConn = nil end
 	end
 	Button(menu, "X", UDim2.fromOffset(34, 34), UDim2.new(1, -46, 0, 10), self.Close, T.Bad)
@@ -738,7 +843,55 @@ function UI.Init(ctx)
 	local resTitle = Label(results, "MATCH OVER", UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 8), 28, {TextXAlignment = CENTER, TextColor3 = T.Accent})
 	local resList = New("Frame", {Parent = results, Size = UDim2.new(1, -32, 1, -70), Position = UDim2.fromOffset(16, 58), BackgroundTransparency = 1})
 	New("UIListLayout", {Parent = resList, Padding = UDim.new(0, 4)})
-	Remotes.Results.OnClientEvent:Connect(function(rows, title)
+
+	-- End-of-match awards (fix-list item 31): a column of cards to the right of the results, sliding in one at a
+	-- time (Config.Awards). Your own awards get a gold edge, a "YOU" tag and a chime.
+	local AW, AH, AGAP = 320, 54, 6
+	local awardCol = New("Frame", {Parent = results, BackgroundTransparency = 1, Size = UDim2.new(0, AW, 1, 0), Position = UDim2.new(1, 14, 0, 0)})
+	local awardToken = 0
+	local function showAwards(list)
+		awardToken += 1
+		local tok = awardToken
+		clear(awardCol)
+		local any = #list > 0
+		-- with awards the two panels sit side by side, centred together; without, the results stay centred
+		local w = 520 + (any and AW + 14 or 0)
+		results.Position = UDim2.new(0.5, -w / 2, 0.5, -190)
+		if not any then return end
+		Label(awardCol, "AWARDS", UDim2.new(1, 0, 0, 36), UDim2.fromOffset(0, 4), 24, {TextXAlignment = CENTER, TextColor3 = T.Accent, Font = Enum.Font.GothamBlack})
+		local delay = Config.Awards and Config.Awards.CardDelay or 0.5
+		for i, a in list do
+			local mine, names = false, {}
+			for _, wn in a.Winners or {} do
+				table.insert(names, wn.Name)
+				if wn.UserId == player.UserId then mine = true end
+			end
+			local col = typeof(a.Color) == "Color3" and a.Color or T.Accent
+			-- the aCard is a fixed slot; its inner panel slides in from the right and fades in
+			local slot = New("Frame", {Parent = awardCol, BackgroundTransparency = 1, Size = UDim2.fromOffset(AW, AH), Position = UDim2.fromOffset(0, 44 + (i - 1) * (AH + AGAP)), ClipsDescendants = false})
+			local aCard = New("CanvasGroup", {Parent = slot, Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(60, 0), GroupTransparency = 1,
+				BackgroundColor3 = mine and C3(48, 40, 18) or T.Panel})
+			Corner(aCard, 10); Stroke(aCard, mine and C3(255, 210, 60) or col, mine and 2 or 1)
+			local badge = New("Frame", {Parent = aCard, Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(8, 7), BackgroundColor3 = col})
+			Corner(badge, 20); Stroke(badge, C3(255, 255, 255), 2)
+			Label(badge, tostring(a.Symbol or "*"), UDim2.fromScale(1, 1), nil, 22, {TextXAlignment = CENTER, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.4})
+			Label(aCard, tostring(a.Name), UDim2.new(1, -110, 0, 24), UDim2.fromOffset(58, 4), 18, {TextColor3 = col, Font = Enum.Font.GothamBlack})
+			Label(aCard, table.concat(names, " & ") .. "  -  " .. tostring(a.Text), UDim2.new(1, -66, 0, 20), UDim2.fromOffset(58, 28), 14,
+				{TextColor3 = T.Text, Font = Enum.Font.Gotham, TextTruncate = Enum.TextTruncate.AtEnd})
+			if mine then
+				Label(aCard, "YOU", UDim2.fromOffset(44, 22), UDim2.new(1, -52, 0, 5), 14, {TextXAlignment = CENTER, BackgroundTransparency = 0,
+					BackgroundColor3 = C3(255, 210, 60), TextColor3 = T.Bg, Font = Enum.Font.GothamBlack})
+			end
+			task.delay(0.4 + (i - 1) * delay, function()
+				if awardToken ~= tok or not aCard.Parent then return end
+				TweenService:Create(aCard, TweenInfo.new(0.35 * Config.UIAnimSpeed, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					{Position = UDim2.new(), GroupTransparency = 0}):Play()
+				if mine then ctx.Audio.Play("Award") end
+			end)
+		end
+	end
+
+	Remotes.Results.OnClientEvent:Connect(function(rows, title, awards)
 		clear(resList)
 		New("UIListLayout", {Parent = resList, Padding = UDim.new(0, 4)})
 		resTitle.Text = title or (rows[1] and ("WINNER: " .. rows[1].Name)) or "MATCH OVER"
@@ -752,6 +905,7 @@ function UI.Init(ctx)
 			Label(f, r.Kills .. " kills", UDim2.new(0.2, 0, 1, 0), UDim2.new(0.6, 0, 0, 0), 14, {TextColor3 = T.Good})
 			Label(f, r.Deaths .. " deaths", UDim2.new(0.2, 0, 1, 0), UDim2.new(0.8, 0, 0, 0), 14, {TextColor3 = T.Bad})
 		end
+		showAwards(type(awards) == "table" and awards or {})
 	end)
 
 	----------------------------------------------------------------------------------
@@ -787,6 +941,150 @@ function UI.Init(ctx)
 	end)
 	applyMode()
 
+	----------------------------------------------------------------------------------
+	-- Death screen (fix-list item 33): respawn, spectate, loadout and shop while you wait. The buttons only ask;
+	-- the server decides (Remotes.DeathAction) and tells us the timers through the RespawnAt, AutoRespawnAt and
+	-- DeadMode attributes ("Respawn", "Out" = Last Stand out of lives, "Down" = Zombie Horde until the next wave).
+	local DC = Config.Death
+	local deadSince, myBody, spectating, specTarget = nil, nil, false, nil
+	local deathStatus = Label(death, "", UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0.2, 52), 20, {TextXAlignment = CENTER, TextColor3 = T.Text, TextStrokeTransparency = 0.5})
+	local deathBar = New("Frame", {Parent = death, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), Position = UDim2.new(0, 0, 1, -140)})
+	New("UIListLayout", {Parent = deathBar, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 10)})
+	local function deathButton(text, cb, col)
+		local b = Button(deathBar, text, UDim2.fromOffset(160, 50), nil, cb, col or T.Panel)
+		b.TextSize = 17
+		return b
+	end
+	local function candidates() -- living players in the match; your own team first in team modes
+		local list, myTeam = {}, player:GetAttribute("Team")
+		for _, pl in Players:GetPlayers() do
+			local h = pl ~= player and pl:GetAttribute("InMatch") and pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
+			if h and h.Health > 0 and pl.Character:FindFirstChild("HumanoidRootPart") then table.insert(list, pl) end
+		end
+		table.sort(list, function(a, b)
+			local ta, tb = myTeam ~= nil and a:GetAttribute("Team") == myTeam, myTeam ~= nil and b:GetAttribute("Team") == myTeam
+			if ta ~= tb then return ta end
+			return a.Name < b.Name
+		end)
+		return list
+	end
+	local function cycle(step)
+		local list = candidates()
+		if #list == 0 then specTarget = nil return end
+		local i = table.find(list, specTarget)
+		if i then i = (i - 1 + step) % #list + 1 else i = 1 end
+		specTarget = list[i]
+	end
+	local function startSpectate()
+		spectating = true
+		local killer = lastKiller and Players:FindFirstChild(lastKiller)
+		specTarget = nil
+		if killer and table.find(candidates(), killer) then specTarget = killer else cycle(1) end
+	end
+	local respawnBtn = deathButton("RESPAWN", function() Remotes.DeathAction:FireServer("Respawn") end, T.Good)
+	local specBtn = deathButton("SPECTATE", function()
+		if spectating then spectating = false else startSpectate() end
+	end)
+	deathButton("LOADOUT", function() self.Open("Loadout") end)
+	deathButton("SHOP", function() self.Open("Shop") end)
+	local lobbyBtn = deathButton("BACK TO LOBBY", function() Remotes.DeathAction:FireServer("Lobby") end)
+	-- who you're watching, with arrows (A / D or the arrow keys too)
+	local specBar = New("Frame", {Parent = death, Size = UDim2.fromOffset(420, 46), Position = UDim2.new(0.5, -210, 1, -200), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.2, Visible = false})
+	Corner(specBar, 8); Stroke(specBar, T.Accent, 1)
+	Button(specBar, "<", UDim2.fromOffset(46, 38), UDim2.fromOffset(4, 4), function() cycle(-1) end)
+	Button(specBar, ">", UDim2.fromOffset(46, 38), UDim2.new(1, -50, 0, 4), function() cycle(1) end)
+	local specName = Label(specBar, "", UDim2.new(1, -110, 1, 0), UDim2.fromOffset(55, 0), 18, {TextXAlignment = CENTER})
+
+	local function enterDeath()
+		deadSince, myBody = os.clock(), player.Character
+		spectating, specTarget = false, nil
+		-- free the mouse so the buttons can be clicked
+		player.CameraMode = Enum.CameraMode.Classic
+		UIS.MouseBehavior = Enum.MouseBehavior.Default
+		UIS.MouseIconEnabled = true
+	end
+	local function leaveDeath()
+		deadSince, myBody, spectating, specTarget = nil, nil, false, nil
+		local cam = workspace.CurrentCamera
+		cam.CameraType = Enum.CameraType.Custom
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then cam.CameraSubject = hum end
+		specBar.Visible = false
+		self.Close()
+		self.ApplyCamera()
+	end
+	local camParams = RaycastParams.new()
+	camParams.FilterType = Enum.RaycastFilterType.Exclude
+	local function deathCamera(dt)
+		local cam = workspace.CurrentCamera
+		cam.CameraType = Enum.CameraType.Scriptable
+		local tChar = spectating and specTarget and specTarget.Character
+		local tr = tChar and tChar:FindFirstChild("HumanoidRootPart")
+		local k = math.min(1, dt * 8)
+		if tr then
+			-- over the shoulder of the player you're watching, pulled in if a wall is in the way
+			local eye = tr.Position + Vector3.new(0, 2, 0)
+			local want = (tr.CFrame * CFrame.new(1.8, 2.6, 8)).Position
+			camParams.FilterDescendantsInstances = {tChar, workspace:FindFirstChild("Corpses")}
+			local hit = workspace:Raycast(eye, want - eye, camParams)
+			if hit then want = hit.Position + (eye - want).Unit * 0.6 end
+			cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(want, tr.Position + tr.CFrame.LookVector * 14 + Vector3.new(0, 1.5, 0)), k)
+			return
+		end
+		-- your own body, from above, slowly circling
+		local body = myBody and (myBody:FindFirstChild("UpperTorso") or myBody:FindFirstChild("Head"))
+		if body and body.Parent then
+			-- first person hid your own body from you; show it again
+			for _, d in myBody:GetDescendants() do
+				if d:IsA("BasePart") or d:IsA("Decal") then d.LocalTransparencyModifier = 0 end
+			end
+			local p = body.Position
+			local a = (os.clock() - deadSince) * 0.3
+			local want = p + Vector3.new(math.cos(a) * 9, 7, math.sin(a) * 9)
+			camParams.FilterDescendantsInstances = {myBody}
+			local hit = workspace:Raycast(p, want - p, camParams)
+			if hit then want = hit.Position + (p - want).Unit * 0.6 end
+			cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(want, p), k)
+		end
+	end
+	local function updateDeath(dt)
+		local mode = player:GetAttribute("DeadMode")
+		local now = workspace:GetServerTimeNow()
+		local readyIn = (player:GetAttribute("RespawnAt") or 0) - now
+		local autoIn = (player:GetAttribute("AutoRespawnAt") or 0) - now
+		respawnBtn.Visible = mode == "Respawn"
+		lobbyBtn.Visible = mode ~= "Respawn"
+		specBtn.Visible = DC.SpectateEnabled
+		specBtn.Text = spectating and "STOP WATCHING" or "SPECTATE"
+		if mode == "Respawn" then
+			local ready = readyIn <= 0
+			respawnBtn.Text = ready and "RESPAWN" or ("RESPAWN (" .. math.ceil(readyIn) .. ")")
+			respawnBtn.BackgroundColor3 = ready and T.Good or T.Panel2
+			deathStatus.Text = "Back in " .. math.max(0, math.ceil(autoIn)) .. (ready and "  -  click RESPAWN or press SPACE to go now" or "")
+		elseif mode == "Down" then
+			deathStatus.Text = "You're down - you'll be back when the next wave starts"
+		else
+			deathStatus.Text = "Out of lives - watch the rest of the round"
+		end
+		-- players who are out start watching on their own after the death cam
+		if DC.SpectateEnabled and mode ~= "Respawn" and not spectating and not specTarget and os.clock() - deadSince > DC.DeathCamTime then startSpectate() end
+		if spectating then
+			local tChar = specTarget and specTarget.Character
+			local th = tChar and tChar:FindFirstChildOfClass("Humanoid")
+			if not (th and th.Health > 0) then cycle(1) end
+			specName.Text = specTarget and ("WATCHING  " .. specTarget.Name) or "No one to watch"
+			specName.TextColor3 = specTarget and specTarget:GetAttribute("Team") and Config.TeamColors[specTarget:GetAttribute("Team")] or T.Text
+		end
+		specBar.Visible = spectating
+		deathCamera(dt)
+	end
+	UIS.InputBegan:Connect(function(i, gp)
+		if gp or not deadSince then return end
+		if i.KeyCode == Enum.KeyCode.Space then Remotes.DeathAction:FireServer("Respawn")
+		elseif spectating and (i.KeyCode == Enum.KeyCode.A or i.KeyCode == Enum.KeyCode.Left) then cycle(-1)
+		elseif spectating and (i.KeyCode == Enum.KeyCode.D or i.KeyCode == Enum.KeyCode.Right) then cycle(1) end
+	end)
+
 	local accum, lastState = 0, nil
 	RunService.RenderStepped:Connect(function(dt)
 		if hud.Visible then
@@ -802,10 +1100,20 @@ function UI.Init(ctx)
 			local dead = not hum or hum.Health <= 0
 			if dead and not death.Visible then -- fade the dark overlay in instead of snapping (item 8)
 				death.BackgroundTransparency = 1
-				TweenService:Create(death, TweenInfo.new(0.4 * Config.UIAnimSpeed), {BackgroundTransparency = 0.6}):Play()
+				TweenService:Create(death, TweenInfo.new(0.4 * Config.UIAnimSpeed), {BackgroundTransparency = 1 - Config.Death.OverlayDarkness}):Play()
 			end
 			death.Visible = dead
 			if dead then deathText.Text = lastKiller and ("ELIMINATED BY " .. lastKiller) or "ELIMINATED" end
+			-- the death screen proper (item 33) runs while the server says you're on it
+			if dead and player:GetAttribute("DeadMode") then
+				if not deadSince then enterDeath() end
+				updateDeath(dt)
+				cross.Visible = false; centreDot.Visible = false
+			elseif deadSince then
+				leaveDeath()
+			end
+		elseif deadSince then
+			leaveDeath()
 		end
 
 		accum += dt

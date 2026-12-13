@@ -155,8 +155,9 @@ function Weapons.Init(ctx)
 		ctx.Audio.Play("Reload", nil, loadout and loadout[cur] and loadout[cur].Id)
 	end)
 
-	Remotes.Hit.OnClientEvent:Connect(function(head, killed)
+	Remotes.Hit.OnClientEvent:Connect(function(head, killed, dealt, target, kind)
 		ctx.UI.Hitmarker(head, killed)
+		ctx.UI.DamageNumber(target, dealt, head, killed, kind) -- item 30: the server says how much and on whom
 		ctx.Audio.Play(killed and "Kill" or (head and "Headshot" or "Hit"))
 	end)
 

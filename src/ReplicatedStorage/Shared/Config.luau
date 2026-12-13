@@ -14,9 +14,9 @@ Config.SprintFireRaise = 0.35     -- seconds the gun comes up from the sprint po
 Config.PreMatchTime = 4
 Config.RoundTime = 480         -- seconds per match (8 minutes; was 300). Owner picked 8 minutes for first to 50
 Config.ScoreLimit = 50         -- first to this many kills wins (was 30)
-Config.RespawnTime = 3
+Config.RespawnTime = 3          -- respawn time outside matches (lobby, obby). In matches see Config.Death (item 33)
 Config.SpawnProtection = 2.5
-Config.ResultsTime = 12
+Config.ResultsTime = 15      -- seconds on the results screen (was 12; 15 leaves time to read the award cards, item 31)
 Config.LobbyCenter = V(0, 600, 0)
 Config.MapOrigin = V(0, 0, 3000)
 
@@ -142,6 +142,7 @@ Config.Sounds = {
 	Purchase = "rbxassetid://131737037329240",
 	Slide = "rbxassetid://105544173943722",         -- Slide SFX
 	ObbyCheckpoint = "rbxassetid://113797062703876", -- for the lobby obby (fix-list item 6)
+	Award = "rbxassetid://113797062703876",          -- an award card of yours slides in (item 31): the obby checkpoint chime
 	ObbyFall = "rbxassetid://9116421827",
 	ObbyFinish = "rbxassetid://9040193225",
 	Explosion = "rbxassetid://115615756582347",     -- grenade: "Explosion_Clean_1", the owner's own clip (uploaded 2026-12-13). Old: 9114361763
@@ -306,6 +307,73 @@ Config.GunHold = {
 Config.UIAnimSpeed = 1     -- length of HUD animations (health bar, hit marker, kill feed, death fade). 0.5 = twice as fast, 2 = slower
 Config.KillFeedTime = 5    -- seconds a kill feed line stays before fading out
 Config.KillFeedMax = 6     -- most kill feed lines shown at once (oldest goes first)
+
+-- Damage numbers (fix-list item 30): when your hit lands, a number pops up over that enemy. Only you see it,
+-- and only after the server has confirmed the hit. It shows the health your hit really took off.
+Config.DamageNumbers = {
+	Enabled = true,          -- false = no damage numbers
+	TextSize = 26,           -- size of the number (pixels; stays the same size at any distance)
+	HeadshotScale = 1.3,     -- headshot numbers are this much bigger
+	TagSize = 14,            -- size of the small "HEADSHOT" / "KILL" tag above the number
+	Colors = {
+		Body = Color3.fromRGB(255, 255, 255),     -- normal hit
+		Headshot = Color3.fromRGB(255, 196, 40),  -- a headshot anywhere in the stack
+		Kill = Color3.fromRGB(255, 70, 70),       -- the hit that finished them
+		Grenade = Color3.fromRGB(255, 140, 40),   -- grenade blast
+	},
+	Lifetime = 0.9,          -- seconds a number stays after the last hit, then it's gone
+	Rise = 1.5,              -- how far it floats up while it fades (studs)
+	StackWindow = 0.6,       -- hits on the same enemy closer together than this add to one number (0 = every hit its own number)
+	PopScale = 1.35,         -- how big it "pops" on each hit before settling (1 = no pop)
+	MaxDistance = 300,       -- no numbers on enemies further away than this (studs)
+	ShowOnZombies = true,    -- Zombie Horde: numbers on zombies too
+}
+
+-- Getting hit (item 30, owner's request): a mild red glow at the edges of your screen, sent by the server when
+-- you really lose health. Kept soft on purpose (no blood).
+Config.HurtFeedback = {
+	Enabled = true,          -- false = no glow
+	Intensity = 0.35,        -- how strong the glow gets (0 = none, 1 = strong). A big hit uses all of it
+	FullAt = 50,             -- damage that gives the full Intensity (smaller hits glow less)
+	Color = Color3.fromRGB(200, 20, 20),
+	FadeTime = 0.5,          -- seconds for the glow to fade away
+	ShowDirection = true,    -- also a red arc on the side the hit came from
+	DirectionTime = 0.8,     -- seconds the arc stays
+}
+Config.ShowOverheadHealth = false -- Roblox's health bar over hurt players' heads (names still show). Item 30
+
+-- Dying in a match (fix-list item 33): the body goes limp and stays a while, and a death screen lets you respawn,
+-- spectate, or open the loadout and shop. The server decides when you may come back.
+Config.Death = {
+	Ragdoll = true,          -- true = the body goes limp and falls; false = it breaks apart like before
+	BodyTime = 6,            -- seconds a body stays after death before it fades away (it never blocks shots or players)
+	MinRespawnTime = 2,      -- seconds before the RESPAWN button (or Space) works
+	AutoRespawnTime = 5,     -- seconds until you respawn on your own if you don't click (was 3 before item 33)
+	DeathCamTime = 2,        -- seconds the camera looks at your body before spectating can start on its own
+	SpectateEnabled = true,  -- false = no spectate button (players who are out just see their body / the map)
+	OverlayDarkness = 0.35,  -- how dark the death screen is (0 = clear, 1 = black). Before item 33 it was 0.4
+}
+
+-- End-of-match awards (fix-list item 31). Cards slide in next to the results, one at a time, in this order.
+-- Players who tie share an award. An award nobody reaches the minimum for is skipped that match.
+-- Per award: Name (on the card), Text (%d = the number), TextOne / TextZero (wording for 1 / 0), Color, Symbol
+-- (drawn in the badge), Min (smallest number that wins it), MinKills / MinShots (needed to qualify at all),
+-- Lower = true (fewest wins), On = false (turn that award off).
+Config.Awards = {
+	Enabled = true,     -- false = no awards
+	CardDelay = 0.5,    -- seconds between cards sliding in
+	Coins = 0,          -- coins for each award you win (0 = off; 25 is a moderate start). VIP doubles it
+	List = {
+		{Id = "FirstBlood", Name = "FIRST BLOOD", Text = "first kill of the match", Color = Color3.fromRGB(230, 60, 60), Symbol = "1"},
+		{Id = "FinalBlow", Name = "FINAL BLOW", Text = "last kill of the match", Color = Color3.fromRGB(170, 90, 255), Symbol = "!"},
+		{Id = "Sharpshooter", Name = "SHARPSHOOTER", Text = "%d headshot kills", Color = Color3.fromRGB(255, 196, 40), Symbol = "+", Min = 2},
+		{Id = "OnFire", Name = "ON FIRE", Text = "%d kills in a row", Color = Color3.fromRGB(255, 120, 30), Symbol = "x", Min = 3},
+		{Id = "HeavyHitter", Name = "HEAVY HITTER", Text = "%d damage dealt", Color = Color3.fromRGB(240, 80, 130), Symbol = "#", Min = 300},
+		{Id = "Boom", Name = "BOOM!", Text = "%d grenade kills", TextOne = "1 grenade kill", Color = Color3.fromRGB(255, 150, 50), Symbol = "*", Min = 1},
+		{Id = "Survivor", Name = "SURVIVOR", Text = "only %d deaths", TextOne = "only 1 death", TextZero = "never died", Color = Color3.fromRGB(80, 220, 120), Symbol = "S", Lower = true, MinKills = 3},
+		{Id = "DeadEye", Name = "DEAD EYE", Text = "%d%% of shots hit", Color = Color3.fromRGB(80, 190, 255), Symbol = "o", MinShots = 20},
+	},
+}
 
 -- Grenades (fix-list item 13). Press G to throw. Free; refilled every time you respawn.
 Config.Grenade = {

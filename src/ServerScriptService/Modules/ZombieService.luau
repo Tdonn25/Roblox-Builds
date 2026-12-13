@@ -92,7 +92,11 @@ local function think(m, hum, root, myToken)
 					if os.clock() - lastHit >= cfg.HitCooldown then
 						lastHit = os.clock()
 						local th = target.Character:FindFirstChildOfClass("Humanoid")
-						if th and not target.Character:FindFirstChildOfClass("ForceField") then th:TakeDamage(cfg.HitDamage) end
+						if th and not target.Character:FindFirstChildOfClass("ForceField") then
+							th:TakeDamage(cfg.HitDamage)
+							local hurt = RS:FindFirstChild("Remotes") and RS.Remotes:FindFirstChild("Hurt")
+							if hurt then hurt:FireClient(target, cfg.HitDamage, root.Position) end -- red edge glow toward the zombie (item 30)
+						end
 					end
 					hum:MoveTo(tRoot.Position)
 					task.wait(0.2)

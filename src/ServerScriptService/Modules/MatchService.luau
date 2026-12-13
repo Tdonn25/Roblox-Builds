@@ -4,10 +4,13 @@ local RS = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 local HttpService = game:GetService("HttpService")
 local Debris = game:GetService("Debris")
+local PhysicsService = game:GetService("PhysicsService") -- collision group for dead bodies (item 33)
+local TweenService = game:GetService("TweenService")
 local Config = require(RS.Shared.Config)
 local ModeService = require(script.Parent.ModeService) -- game modes (fix-list item 22)
 local RankedService = require(script.Parent.RankedService) -- ranked rating (fix-list item 23)
 local AbilityService = require(script.Parent.AbilityService) -- abilities (fix-list item 24)
+local AwardService = require(script.Parent.AwardService) -- end-of-match awards (fix-list item 31)
 
 local MatchService = {}
 
@@ -70,25 +73,116 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	end
 
 	local spawnPlayer
+
+	-- Bodies (fix-list item 33). A dead body goes limp, can't be shot (raycasts pass through), doesn't block
+	-- players (its own collision group) and fades away after Config.Death.BodyTime.
+	pcall(function()
+		PhysicsService:RegisterCollisionGroup("Characters")
+		PhysicsService:RegisterCollisionGroup("Corpses")
+		PhysicsService:CollisionGroupSetCollidable("Corpses", "Characters", false)
+		PhysicsService:CollisionGroupSetCollidable("Corpses", "Corpses", false)
+	end)
+	local corpses = Instance.new("Folder")
+	corpses.Name = "Corpses"; corpses.Parent = workspace
+	local dying = {} -- player -> {Char, Can (may respawn), At (os.clock of death)}: who is on the death screen
+
+	local function ragdoll(char)
+		local D = Config.Death
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum then hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
+		-- Roblox lets go of the root joint on death; without this the invisible root part falls through the floor
+		local hrp, lt = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("LowerTorso")
+		if hrp and lt then
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = hrp, lt
+			w.Parent = hrp
+		end
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanQuery = false; d.CanTouch = false -- shots go through, nothing can touch it
+				d.CollisionGroup = "Corpses"
+				if d.Name == "HumanoidRootPart" then d.CanCollide = false
+				elseif D.Ragdoll and not d:FindFirstAncestorOfClass("Accessory") and not d:FindFirstAncestor("WorldGun") then d.CanCollide = true end
+			elseif D.Ragdoll and (d:IsA("AnimationConstraint") or d:IsA("Motor6D")) and d.Name ~= "Root" then -- Root holds the (non-colliding) root part to the body
+				d.Enabled = false -- the ball-socket joints the body already has take over: limbs go loose
+			end
+		end
+	end
+	local function fadeBody(body)
+		for _, d in body:GetDescendants() do
+			if (d:IsA("BasePart") and d.Transparency < 1) or d:IsA("Decal") then TweenService:Create(d, TweenInfo.new(0.6), {Transparency = 1}):Play() end
+		end
+		Debris:AddItem(body, 0.7)
+	end
+	-- turn a dead character into a body that is no one's: GetPlayerFromCharacter no longer finds it, so it can't be
+	-- hit, scored or killed again. It stays until BodyTime after the death.
+	local function keepBody(player, char, diedAt)
+		if player.Character == char then player.Character = nil end
+		for _, d in char:GetDescendants() do
+			if d:IsA("BaseScript") then d:Destroy()
+			elseif d:IsA("BasePart") then pcall(d.SetNetworkOwner, d, nil) end
+		end
+		char.Parent = corpses
+		task.delay(math.max(0, Config.Death.BodyTime - (os.clock() - diedAt)), function()
+			if char.Parent == corpses then fadeBody(char) end
+		end)
+	end
+
 	local function onDied(player, char)
 		WeaponService.Clear(player)
 		ModeService.HolderDied(player, char) -- Golden Shot: the gun drops here
 		ModeService.FlagCarrierDied(player, char) -- Capture the Flag: the flag drops here
 		local canRespawn = ModeService.CanPlay(player) -- out players who die in the lobby stay out
-		if player:GetAttribute("InMatch") and (state == "Match" or state == "Starting") then
+		local inMatch = player:GetAttribute("InMatch") and (state == "Match" or state == "Starting")
+		if inMatch then
 			canRespawn = ModeService.OnDeath(player) -- Last Stand: false once out of lives
 			local ls = player:FindFirstChild("leaderstats")
 			if ls then ls.Deaths.Value += 1 end
 			local p = DataService.Get(player)
 			if p then p.Deaths += 1 end
+			AwardService.Death(player) -- ends the kill streak (item 31)
 		end
-		task.delay(player:GetAttribute("InMatch") and Config.RespawnTime or 3, function()
-			if not player.Parent or player.Character ~= char then return end
+		pcall(ragdoll, char)
+		if not inMatch then -- lobby (obby falls) and between rounds: as before item 33
+			task.delay(Config.RespawnTime, function()
+				if not player.Parent or player.Character ~= char then return end
+				local live = state == "Match" or state == "Starting"
+				if live and not player:GetAttribute("AFK") then spawnPlayer(player, canRespawn)
+				elseif live or state == "Waiting" or state == "Intermission" or state == "Voting" then spawnPlayer(player, false) end
+			end)
+			return
+		end
+		-- the death screen (item 33): the client reads these; the server keeps the real timers
+		local D = Config.Death
+		local rec = {Char = char, Can = canRespawn, At = os.clock()}
+		dying[player] = rec
+		local now = workspace:GetServerTimeNow()
+		player:SetAttribute("RespawnAt", now + D.MinRespawnTime)
+		player:SetAttribute("AutoRespawnAt", canRespawn and now + D.AutoRespawnTime or 0)
+		player:SetAttribute("DeadMode", canRespawn and "Respawn" or (player:GetAttribute("Down") and "Down" or "Out"))
+		task.delay(canRespawn and D.AutoRespawnTime or D.BodyTime, function()
+			if dying[player] ~= rec or not player.Parent then return end
 			local live = state == "Match" or state == "Starting"
-			if live and not player:GetAttribute("AFK") then spawnPlayer(player, canRespawn) -- canRespawn: Last Stand / Zombie Horde may keep you out
-			elseif live or state == "Waiting" or state == "Intermission" or state == "Voting" then spawnPlayer(player, false) end -- AFK players go back to the lobby (item 21)
+			if not live then return end -- the round ended: everyone goes back to the lobby anyway
+			if player:GetAttribute("AFK") then spawnPlayer(player, false) -- AFK players go back to the lobby (item 21)
+			elseif canRespawn then spawnPlayer(player, true)
+			elseif player.Character == char then keepBody(player, char, rec.At) end -- out / down: keep spectating, tidy the body away
 		end)
 	end
+
+	-- the death screen's buttons. Only asks: the server checks the player really is dead in this match, may come
+	-- back, and has waited MinRespawnTime.
+	Remotes.DeathAction.OnServerEvent:Connect(function(player, action)
+		local rec = dying[player]
+		if not rec or (action ~= "Respawn" and action ~= "Lobby") then return end
+		if not (state == "Match" or state == "Starting") or player:GetAttribute("AFK") then return end
+		if action == "Respawn" then
+			if not rec.Can or os.clock() - rec.At < Config.Death.MinRespawnTime - 0.1 then return end
+			task.spawn(spawnPlayer, player, true)
+		elseif not rec.Can then -- out of lives / down: wait in the lobby instead of spectating
+			task.spawn(spawnPlayer, player, false)
+		end
+	end)
 
 	-- Smooth bodies (fix-list item 15): spawn with a rounder body in place of a blocky one (Config.SmoothBodies).
 	-- The player's own avatar is read once per visit; head, face, clothes, accessories and colours are kept.
@@ -164,6 +258,15 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	spawnPlayer = function(player, inMatch)
 		if not player.Parent or not DataService.Get(player) then return end
 		if inMatch and not mapSpawns then inMatch = false end
+		-- leaving the death screen (item 33): during a match the old body stays behind for a few seconds
+		local rec = dying[player]
+		dying[player] = nil
+		player:SetAttribute("DeadMode", nil)
+		local old = player.Character
+		local oldHum = old and old:FindFirstChildOfClass("Humanoid")
+		if rec and old == rec.Char and oldHum and oldHum.Health <= 0 and (state == "Match" or state == "Starting") then
+			pcall(keepBody, player, old, rec.At)
+		end
 		player:SetAttribute("InMatch", inMatch)
 		loadCharacter(player)
 		local char = player.Character
@@ -177,6 +280,11 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		hum.UseJumpPower = true
 		hum.JumpPower = 50
 		hum.Died:Connect(function() onDied(player, char) end)
+		-- item 33: keep the joints on death so the body can go limp; living bodies don't collide with dead ones
+		if Config.Death.Ragdoll then hum.BreakJointsOnDeath = false end
+		for _, d in char:GetDescendants() do if d:IsA("BasePart") then d.CollisionGroup = "Characters" end end
+		-- no Roblox health bar over hurt players' heads (item 30); the name above the head stays
+		if not Config.ShowOverheadHealth then hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff end
 		setAfkTag(player)
 		setRankTag(player)
 		AbilityService.Spawned(player, inMatch)
@@ -194,8 +302,12 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	WeaponService.IsTarget = ModeService.IsTarget
 	WeaponService.GetTargets = ModeService.GetTargets
 	-- Zombie Horde: a zombie was killed
+	-- per-match numbers for the end-of-match awards (item 31)
+	WeaponService.OnShot = AwardService.Shot
+	WeaponService.OnDamage = AwardService.Damage
 	WeaponService.OnTargetKill = function(killer, _model, head)
 		if state ~= "Match" then return end
+		AwardService.Kill(killer, false, head)
 		local ls = killer:FindFirstChild("leaderstats")
 		if ls then ls.Kills.Value += 1 end
 		local m = ModeService.Get(RS:GetAttribute("ModeId") or "")
@@ -211,6 +323,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 
 	WeaponService.OnKill = function(killer, victim, weaponId, head)
 		if state ~= "Match" then return end
+		AwardService.Kill(killer, weaponId == "Grenade", head)
 		local ls = killer:FindFirstChild("leaderstats")
 		if ls then ls.Kills.Value += 1 end
 		local p = DataService.Get(killer)
@@ -327,6 +440,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		task.wait(Config.PreMatchTime)
 
 		-- match
+		AwardService.Start() -- award numbers count from here (item 31)
 		setState("Match", roundTime)
 		WeaponService.Enabled = true
 		local endT = os.clock() + roundTime
@@ -363,12 +477,30 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 				ShopService.Push(pl)
 			end
 		end
+		-- end-of-match awards (item 31), for players on the results screen; optional coins per award
+		local onScreen = {}
+		for _, r in rows do onScreen[r.UserId] = true end
+		local awards = AwardService.Results(onScreen)
+		local awardCoins = Config.Awards and Config.Awards.Coins or 0
+		if awardCoins > 0 then
+			for _, a in awards do
+				for _, w in a.Winners do
+					local pl = Players:GetPlayerByUserId(w.UserId)
+					local p = pl and DataService.Get(pl)
+					if p then
+						p.Coins += awardCoins * ((p._Passes and p._Passes.VIP) and 2 or 1)
+						ShopService.Push(pl)
+					end
+				end
+			end
+		end
 		setState("Results", Config.ResultsTime)
-		Remotes.Results:FireAllClients(rows, title)
+		Remotes.Results:FireAllClients(rows, title, awards)
 		task.wait(Config.ResultsTime)
 
 		-- back to lobby
 		for _, pl in Players:GetPlayers() do WeaponService.Clear(pl) end
+		corpses:ClearAllChildren() -- bodies left from the match (item 33)
 		ModeService.Stop()
 		RankedService.Stop()
 		if currentMap then currentMap:Destroy() end
@@ -398,7 +530,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, pl in Players:GetPlayers() do task.spawn(onPlayerAdded, pl) end
-	Players.PlayerRemoving:Connect(function(pl) votes[pl] = nil; modeVotes[pl] = nil; lastAfk[pl] = nil end)
+	Players.PlayerRemoving:Connect(function(pl) votes[pl] = nil; modeVotes[pl] = nil; lastAfk[pl] = nil; dying[pl] = nil end)
 
 	task.spawn(function()
 		while true do
