@@ -141,3 +141,17 @@ one list.
 Owner confirmed 2026-12-12: weapons, attachments, skins etc. all feel like one general list; everything should be in
 its own category. Plan: category tabs (Primary, Secondary in the weapon panel; Optic, Barrel, Grip, Mag, Skins in the
 right panel) so only one category shows at a time. Show the son a before/after of the menu.
+
+### 11. Other players can't be seen holding guns (added 2026-12-12, regression on item 9)
+Reported by the owner from test11. Item 9's fix showed the gun in single-player screenshots, but another player
+still doesn't see it. Needs a real two-player test. Do this one first (owner's choice), before Skyline.
+
+### 12. Coins: 50 per kill and a coin counter in matches (added 2026-12-12)
+Config.KillCoins is 20 now (plus HeadshotBonus, doubled for VIP, in MatchService). Show the player's coin total
+on screen during matches. Use the existing Coins field; the saved-data shape stays as it is.
+
+### 13. Grenades (added 2026-12-12)
+Owner decided: G throws; 2 per life, refilled on respawn; a direct hit or the blast centre kills instantly and damage
+falls off with distance; pick a Roblox-licensed explosion sound from the Creator Store and balance it in
+Config.SoundLevels. Blast radius, fuse time and throw strength are ours to choose, in Config with comments. Free (no
+coin cost) unless the owner says otherwise. Server validates throws and explosions. After the maps.

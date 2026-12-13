@@ -219,7 +219,7 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
 - Ground "after" shot from 13 studs south of the before spot (a crate stack now sits in front of the old one).
 - Screenshots: docs/screenshots/jungle.
 
-### Owner feedback from playing test11 (relayed via a side chat, 2026-12-12): not on the CLAUDE.md fix list yet
+### Owner feedback from playing test11 (relayed via a side chat, 2026-12-12): now fix-list items 11-13 in CLAUDE.md
 1. Coins: 50 per kill (now Config.KillCoins = 20, plus HeadshotBonus, doubled for VIP, in MatchService) and an
    on-screen coin total during matches. Uses the existing Coins field, so the saved-data shape is unchanged.
 2. Grenades: new feature. Owner decided (relayed 2026-12-12): G throws; 2 per life, refilled on respawn; a direct
