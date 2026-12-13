@@ -304,8 +304,8 @@ function UI.Init(ctx)
 	end)
 
 	-- death overlay + countdown
-	local death = New("Frame", {Parent = hud, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, Visible = false})
-	local deathText = Label(death, "ELIMINATED", UDim2.fromScale(1, 0.1), UDim2.fromScale(0, 0.42), 36, {TextXAlignment = CENTER, TextColor3 = T.Bad})
+	local death = New("Frame", {Parent = hud, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1 - Config.Death.OverlayDarkness, Visible = false})
+	local deathText = Label(death, "ELIMINATED", UDim2.new(1, 0, 0, 48), UDim2.fromScale(0, 0.2), 36, {TextXAlignment = CENTER, TextColor3 = T.Bad, TextStrokeTransparency = 0.5}) -- higher up since item 33, so the middle stays clear
 	local countdown = Label(hud, "", UDim2.fromScale(1, 0.2), UDim2.fromScale(0, 0.25), 70, {TextXAlignment = CENTER, TextColor3 = T.Accent, Visible = false})
 
 	-- scoreboard (hold TAB)
@@ -719,9 +719,13 @@ function UI.Init(ctx)
 	for _, n in order do
 		tabButtons[n] = Button(tabBar, n:upper(), UDim2.fromOffset(130, 36), nil, function() currentTab = n; render() end)
 	end
-	function self.Open(tab) currentTab = tab or currentTab; menu.Visible = true; render() end
+	function self.Open(tab)
+		menu.Parent = lobby.Visible and lobby or gui -- the death screen opens it during a match (item 33)
+		currentTab = tab or currentTab; menu.Visible = true; render()
+	end
 	function self.Close()
 		menu.Visible = false
+		menu.Parent = lobby
 		if previewConn then previewConn:Disconnect(); previewConn = nil end
 	end
 	Button(menu, "X", UDim2.fromOffset(34, 34), UDim2.new(1, -46, 0, 10), self.Close, T.Bad)
@@ -937,6 +941,150 @@ function UI.Init(ctx)
 	end)
 	applyMode()
 
+	----------------------------------------------------------------------------------
+	-- Death screen (fix-list item 33): respawn, spectate, loadout and shop while you wait. The buttons only ask;
+	-- the server decides (Remotes.DeathAction) and tells us the timers through the RespawnAt, AutoRespawnAt and
+	-- DeadMode attributes ("Respawn", "Out" = Last Stand out of lives, "Down" = Zombie Horde until the next wave).
+	local DC = Config.Death
+	local deadSince, myBody, spectating, specTarget = nil, nil, false, nil
+	local deathStatus = Label(death, "", UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0.2, 52), 20, {TextXAlignment = CENTER, TextColor3 = T.Text, TextStrokeTransparency = 0.5})
+	local deathBar = New("Frame", {Parent = death, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), Position = UDim2.new(0, 0, 1, -140)})
+	New("UIListLayout", {Parent = deathBar, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 10)})
+	local function deathButton(text, cb, col)
+		local b = Button(deathBar, text, UDim2.fromOffset(160, 50), nil, cb, col or T.Panel)
+		b.TextSize = 17
+		return b
+	end
+	local function candidates() -- living players in the match; your own team first in team modes
+		local list, myTeam = {}, player:GetAttribute("Team")
+		for _, pl in Players:GetPlayers() do
+			local h = pl ~= player and pl:GetAttribute("InMatch") and pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
+			if h and h.Health > 0 and pl.Character:FindFirstChild("HumanoidRootPart") then table.insert(list, pl) end
+		end
+		table.sort(list, function(a, b)
+			local ta, tb = myTeam ~= nil and a:GetAttribute("Team") == myTeam, myTeam ~= nil and b:GetAttribute("Team") == myTeam
+			if ta ~= tb then return ta end
+			return a.Name < b.Name
+		end)
+		return list
+	end
+	local function cycle(step)
+		local list = candidates()
+		if #list == 0 then specTarget = nil return end
+		local i = table.find(list, specTarget)
+		if i then i = (i - 1 + step) % #list + 1 else i = 1 end
+		specTarget = list[i]
+	end
+	local function startSpectate()
+		spectating = true
+		local killer = lastKiller and Players:FindFirstChild(lastKiller)
+		specTarget = nil
+		if killer and table.find(candidates(), killer) then specTarget = killer else cycle(1) end
+	end
+	local respawnBtn = deathButton("RESPAWN", function() Remotes.DeathAction:FireServer("Respawn") end, T.Good)
+	local specBtn = deathButton("SPECTATE", function()
+		if spectating then spectating = false else startSpectate() end
+	end)
+	deathButton("LOADOUT", function() self.Open("Loadout") end)
+	deathButton("SHOP", function() self.Open("Shop") end)
+	local lobbyBtn = deathButton("BACK TO LOBBY", function() Remotes.DeathAction:FireServer("Lobby") end)
+	-- who you're watching, with arrows (A / D or the arrow keys too)
+	local specBar = New("Frame", {Parent = death, Size = UDim2.fromOffset(420, 46), Position = UDim2.new(0.5, -210, 1, -200), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.2, Visible = false})
+	Corner(specBar, 8); Stroke(specBar, T.Accent, 1)
+	Button(specBar, "<", UDim2.fromOffset(46, 38), UDim2.fromOffset(4, 4), function() cycle(-1) end)
+	Button(specBar, ">", UDim2.fromOffset(46, 38), UDim2.new(1, -50, 0, 4), function() cycle(1) end)
+	local specName = Label(specBar, "", UDim2.new(1, -110, 1, 0), UDim2.fromOffset(55, 0), 18, {TextXAlignment = CENTER})
+
+	local function enterDeath()
+		deadSince, myBody = os.clock(), player.Character
+		spectating, specTarget = false, nil
+		-- free the mouse so the buttons can be clicked
+		player.CameraMode = Enum.CameraMode.Classic
+		UIS.MouseBehavior = Enum.MouseBehavior.Default
+		UIS.MouseIconEnabled = true
+	end
+	local function leaveDeath()
+		deadSince, myBody, spectating, specTarget = nil, nil, false, nil
+		local cam = workspace.CurrentCamera
+		cam.CameraType = Enum.CameraType.Custom
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then cam.CameraSubject = hum end
+		specBar.Visible = false
+		self.Close()
+		self.ApplyCamera()
+	end
+	local camParams = RaycastParams.new()
+	camParams.FilterType = Enum.RaycastFilterType.Exclude
+	local function deathCamera(dt)
+		local cam = workspace.CurrentCamera
+		cam.CameraType = Enum.CameraType.Scriptable
+		local tChar = spectating and specTarget and specTarget.Character
+		local tr = tChar and tChar:FindFirstChild("HumanoidRootPart")
+		local k = math.min(1, dt * 8)
+		if tr then
+			-- over the shoulder of the player you're watching, pulled in if a wall is in the way
+			local eye = tr.Position + Vector3.new(0, 2, 0)
+			local want = (tr.CFrame * CFrame.new(1.8, 2.6, 8)).Position
+			camParams.FilterDescendantsInstances = {tChar, workspace:FindFirstChild("Corpses")}
+			local hit = workspace:Raycast(eye, want - eye, camParams)
+			if hit then want = hit.Position + (eye - want).Unit * 0.6 end
+			cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(want, tr.Position + tr.CFrame.LookVector * 14 + Vector3.new(0, 1.5, 0)), k)
+			return
+		end
+		-- your own body, from above, slowly circling
+		local body = myBody and (myBody:FindFirstChild("UpperTorso") or myBody:FindFirstChild("Head"))
+		if body and body.Parent then
+			-- first person hid your own body from you; show it again
+			for _, d in myBody:GetDescendants() do
+				if d:IsA("BasePart") or d:IsA("Decal") then d.LocalTransparencyModifier = 0 end
+			end
+			local p = body.Position
+			local a = (os.clock() - deadSince) * 0.3
+			local want = p + Vector3.new(math.cos(a) * 9, 7, math.sin(a) * 9)
+			camParams.FilterDescendantsInstances = {myBody}
+			local hit = workspace:Raycast(p, want - p, camParams)
+			if hit then want = hit.Position + (p - want).Unit * 0.6 end
+			cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(want, p), k)
+		end
+	end
+	local function updateDeath(dt)
+		local mode = player:GetAttribute("DeadMode")
+		local now = workspace:GetServerTimeNow()
+		local readyIn = (player:GetAttribute("RespawnAt") or 0) - now
+		local autoIn = (player:GetAttribute("AutoRespawnAt") or 0) - now
+		respawnBtn.Visible = mode == "Respawn"
+		lobbyBtn.Visible = mode ~= "Respawn"
+		specBtn.Visible = DC.SpectateEnabled
+		specBtn.Text = spectating and "STOP WATCHING" or "SPECTATE"
+		if mode == "Respawn" then
+			local ready = readyIn <= 0
+			respawnBtn.Text = ready and "RESPAWN" or ("RESPAWN (" .. math.ceil(readyIn) .. ")")
+			respawnBtn.BackgroundColor3 = ready and T.Good or T.Panel2
+			deathStatus.Text = "Back in " .. math.max(0, math.ceil(autoIn)) .. (ready and "  -  click RESPAWN or press SPACE to go now" or "")
+		elseif mode == "Down" then
+			deathStatus.Text = "You're down - you'll be back when the next wave starts"
+		else
+			deathStatus.Text = "Out of lives - watch the rest of the round"
+		end
+		-- players who are out start watching on their own after the death cam
+		if DC.SpectateEnabled and mode ~= "Respawn" and not spectating and not specTarget and os.clock() - deadSince > DC.DeathCamTime then startSpectate() end
+		if spectating then
+			local tChar = specTarget and specTarget.Character
+			local th = tChar and tChar:FindFirstChildOfClass("Humanoid")
+			if not (th and th.Health > 0) then cycle(1) end
+			specName.Text = specTarget and ("WATCHING  " .. specTarget.Name) or "No one to watch"
+			specName.TextColor3 = specTarget and specTarget:GetAttribute("Team") and Config.TeamColors[specTarget:GetAttribute("Team")] or T.Text
+		end
+		specBar.Visible = spectating
+		deathCamera(dt)
+	end
+	UIS.InputBegan:Connect(function(i, gp)
+		if gp or not deadSince then return end
+		if i.KeyCode == Enum.KeyCode.Space then Remotes.DeathAction:FireServer("Respawn")
+		elseif spectating and (i.KeyCode == Enum.KeyCode.A or i.KeyCode == Enum.KeyCode.Left) then cycle(-1)
+		elseif spectating and (i.KeyCode == Enum.KeyCode.D or i.KeyCode == Enum.KeyCode.Right) then cycle(1) end
+	end)
+
 	local accum, lastState = 0, nil
 	RunService.RenderStepped:Connect(function(dt)
 		if hud.Visible then
@@ -952,10 +1100,20 @@ function UI.Init(ctx)
 			local dead = not hum or hum.Health <= 0
 			if dead and not death.Visible then -- fade the dark overlay in instead of snapping (item 8)
 				death.BackgroundTransparency = 1
-				TweenService:Create(death, TweenInfo.new(0.4 * Config.UIAnimSpeed), {BackgroundTransparency = 0.6}):Play()
+				TweenService:Create(death, TweenInfo.new(0.4 * Config.UIAnimSpeed), {BackgroundTransparency = 1 - Config.Death.OverlayDarkness}):Play()
 			end
 			death.Visible = dead
 			if dead then deathText.Text = lastKiller and ("ELIMINATED BY " .. lastKiller) or "ELIMINATED" end
+			-- the death screen proper (item 33) runs while the server says you're on it
+			if dead and player:GetAttribute("DeadMode") then
+				if not deadSince then enterDeath() end
+				updateDeath(dt)
+				cross.Visible = false; centreDot.Visible = false
+			elseif deadSince then
+				leaveDeath()
+			end
+		elseif deadSince then
+			leaveDeath()
 		end
 
 		accum += dt

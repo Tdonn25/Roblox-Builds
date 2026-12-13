@@ -225,7 +225,7 @@ function ModeService.Tick()
 			local h = pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
 			if pl:GetAttribute("InMatch") and h and h.Health > 0 then return false end
 		end
-		for _, pl in Players:GetPlayers() do if pl:GetAttribute("InMatch") then return false end end -- a respawn in progress
+		for _, pl in Players:GetPlayers() do if pl:GetAttribute("InMatch") and not pl:GetAttribute("Down") then return false end end -- a respawn in progress (players who are down stay in the match spectating, item 33)
 		return true
 	end
 	if ModeService.CarryTick() then return true end

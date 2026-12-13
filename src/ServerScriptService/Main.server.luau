@@ -7,7 +7,7 @@ Players.CharacterAutoLoads = false -- MatchService decides where/when players sp
 
 local Remotes = Instance.new("Folder")
 Remotes.Name = "Remotes"
-for _, n in {"Fire", "Reload", "Switch", "Vote", "Equip", "Ammo", "ReloadStart", "Hit", "Tracer", "KillFeed", "Results", "Notify", "ProfileUpdate", "Pose", "Aim", "Grenade", "AFK", "Ability", "SpinResult", "Hurt"} do
+for _, n in {"Fire", "Reload", "Switch", "Vote", "Equip", "Ammo", "ReloadStart", "Hit", "Tracer", "KillFeed", "Results", "Notify", "ProfileUpdate", "Pose", "Aim", "Grenade", "AFK", "Ability", "SpinResult", "Hurt", "DeathAction"} do
 	local e = Instance.new("RemoteEvent"); e.Name = n; e.Parent = Remotes
 end
 local shop = Instance.new("RemoteFunction"); shop.Name = "Shop"; shop.Parent = Remotes

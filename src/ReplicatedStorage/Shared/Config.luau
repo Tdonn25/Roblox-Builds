@@ -14,7 +14,7 @@ Config.SprintFireRaise = 0.35     -- seconds the gun comes up from the sprint po
 Config.PreMatchTime = 4
 Config.RoundTime = 480         -- seconds per match (8 minutes; was 300). Owner picked 8 minutes for first to 50
 Config.ScoreLimit = 50         -- first to this many kills wins (was 30)
-Config.RespawnTime = 3
+Config.RespawnTime = 3          -- respawn time outside matches (lobby, obby). In matches see Config.Death (item 33)
 Config.SpawnProtection = 2.5
 Config.ResultsTime = 15      -- seconds on the results screen (was 12; 15 leaves time to read the award cards, item 31)
 Config.LobbyCenter = V(0, 600, 0)
@@ -341,6 +341,18 @@ Config.HurtFeedback = {
 	DirectionTime = 0.8,     -- seconds the arc stays
 }
 Config.ShowOverheadHealth = false -- Roblox's health bar over hurt players' heads (names still show). Item 30
+
+-- Dying in a match (fix-list item 33): the body goes limp and stays a while, and a death screen lets you respawn,
+-- spectate, or open the loadout and shop. The server decides when you may come back.
+Config.Death = {
+	Ragdoll = true,          -- true = the body goes limp and falls; false = it breaks apart like before
+	BodyTime = 6,            -- seconds a body stays after death before it fades away (it never blocks shots or players)
+	MinRespawnTime = 2,      -- seconds before the RESPAWN button (or Space) works
+	AutoRespawnTime = 5,     -- seconds until you respawn on your own if you don't click (was 3 before item 33)
+	DeathCamTime = 2,        -- seconds the camera looks at your body before spectating can start on its own
+	SpectateEnabled = true,  -- false = no spectate button (players who are out just see their body / the map)
+	OverlayDarkness = 0.35,  -- how dark the death screen is (0 = clear, 1 = black). Before item 33 it was 0.4
+}
 
 -- End-of-match awards (fix-list item 31). Cards slide in next to the results, one at a time, in this order.
 -- Players who tie share an award. An award nobody reaches the minimum for is skipped that match.
