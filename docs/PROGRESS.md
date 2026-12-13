@@ -759,7 +759,7 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   15 joints found, not throttled out to 250 studs). It looks one-handed because the left hand can't reach the
   handguard and slides back next to the right hand. Avatar assets don't load in this Studio (401 "Authentication
   required"), so test bodies were black and smooth bodies were not tested.
-- Item 27, iron sights: built, waiting for the son. Cause: at rest the post top was exactly on the centre, but each
+- Item 27, iron sights: APPROVED by the owner 2026-12-13 ("Looks good"). Cause: at rest the post top was exactly on the centre, but each
   shot lifted and tipped the gun model (post top 20-33 px above centre at 1080p; centre landed 39-73% down the post).
   New Config.ADSKick (Lift 0, Tilt 0, Back 1, Sway 0.25): while aiming the kick goes straight back and mouse sway is
   quartered, so the post top stays on centre (measured 0.0 px after a shot on all five iron-sight guns, and in play on
