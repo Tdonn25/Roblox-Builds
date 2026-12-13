@@ -71,8 +71,15 @@ v1 is done when:
 | 22 | Game modes (8) and mode vote | Done | | |
 | 23 | Ranked | Done | | |
 | 24 | Ability spins | Done | | Owner creates the Lucky Spin product when publishing |
+| 25 | Two-handed grip for other players (pistol stance too) | Done | | |
+| 26 | AR 4x scope you look through (sniper unchanged) | Done | | |
+| 27 | Iron sights stay on centre while firing, shorter post | Done | | |
+| 28 | Gun textures (materials, detail parts; uploaded textures off until images load) | Done | | Paste the two image ids once Studio can load images |
+| 29 | Reflex red dot, 4 reticle shapes | Done | | Two-player look at red dot and 4x |
+| 30 | Damage numbers on hits | Open | | Thread started 2026-12-13 |
+| 31 | End-of-match achievement awards (daily goals later, needs saved-data OK) | Open | | Thread started 2026-12-13 |
 
-The newest build, `builds/ArenaStrike-test35.rbxlx`, contains everything above.
+The newest build, `builds/ArenaStrike-test36-guns.rbxlx`, contains items 1-29.
 
 ---
 
@@ -310,3 +317,15 @@ Needs a saved rating, which changes the saved-data shape in DataService (ground 
 Closed: six abilities (F), daily free spin, 25 Robux lucky spin with odds shown and PolicyService check; approved by the son. Owner creates the Lucky Spin product when publishing (see docs/PROGRESS.md).
 Touches the Robux code (ground rule: owner OK first). Paid random items need PolicyService checks and visible % odds
 for every prize (Roblox policy).
+
+### 25-29. Weapons overhaul (added 2026-12-13, owner and son) — DONE 2026-12-13
+Grip looked one-handed to others, AR scope behaved like the sniper's, shots landed mid-post on iron sights, guns
+needed better textures, red dot in a Rainbow Six Siege-inspired (original) style. Plan: docs/GUNS_OVERHAUL_PLAN.md.
+
+### 30. Damage numbers (added 2026-12-13, owner and son)
+Numbers pop up over an opponent when your shots land (headshots stand out), shown only to the shooter after the
+server confirms the hit.
+
+### 31. Achievement bulletins at the end of a match (added 2026-12-13, owner and son)
+Per-match awards on the results screen. Daily goals with claimable rewards would change the saved-data shape:
+only with the owner's OK, as a later step.
