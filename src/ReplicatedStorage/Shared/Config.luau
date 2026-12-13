@@ -384,4 +384,19 @@ Config.PostEffects = {
 	SunRaysEffect = {Intensity = 0.08, Spread = 0.6},
 }
 
+-- Game modes (fix-list item 22) ----------------------------------------------
+-- Players vote a mode next to the map. Modes needing more players than are in the server are not offered.
+Config.ModeVoteCount = 3        -- how many modes are offered in each vote
+Config.FriendlyFire = false     -- team modes: can bullets and grenades hurt teammates?
+Config.TeamNames = {"Red", "Blue"}
+Config.TeamColors = {Red = C(220, 70, 70), Blue = C(70, 130, 230)}
+Config.Modes = {
+	{Id = "FFA", Name = "Free for All", Desc = "Everyone for themselves. First to the kill limit wins.",
+		Teams = false, MinPlayers = 1}, -- uses Config.ScoreLimit and Config.RoundTime
+	{Id = "TDM", Name = "Team Deathmatch", Desc = "Red vs Blue. Every kill scores for your team.",
+		Teams = true, MinPlayers = 2, RoundTime = 480,
+		-- team kills to win, by players per team (1v1, 2v2, 3v3); bigger teams use the last one. Owner to confirm.
+		ScoreLimitByTeamSize = {15, 25, 35}},
+}
+
 return Config

@@ -5,6 +5,7 @@ local Lighting = game:GetService("Lighting")
 local HttpService = game:GetService("HttpService")
 local Debris = game:GetService("Debris")
 local Config = require(RS.Shared.Config)
+local ModeService = require(script.Parent.ModeService) -- game modes (fix-list item 22)
 
 local MatchService = {}
 
@@ -12,6 +13,8 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	local state = "Waiting"
 	local currentMap, mapOrigin, mapSpawns, deathY
 	local options, votes = {}, {}
+	local modeOptions, modeVotes = {}, {}
+	WeaponService.CanDamage = ModeService.CanDamage
 	local matchOver = false
 	local _, lobbySpawns = Lobby.Build()
 
@@ -54,7 +57,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 			local s = mapSpawns[math.random(#mapSpawns)]
 			local minD = 1e9
 			for _, other in Players:GetPlayers() do
-				local r = other ~= player and other:GetAttribute("InMatch") and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+				local r = other ~= player and other:GetAttribute("InMatch") and not ModeService.SameTeam(player, other) and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
 				if r then minD = math.min(minD, (r.Position - s).Magnitude) end
 			end
 			if not bestScore or minD > bestScore then best, bestScore = s, minD end
@@ -152,11 +155,13 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		local kHum = killer.Character and killer.Character:FindFirstChildOfClass("Humanoid")
 		if kHum and kHum.Health > 0 then kHum.Health = math.min(kHum.MaxHealth, kHum.Health + Config.KillHeal) end
 		Remotes.KillFeed:FireAllClients(killer.Name, victim.Name, Config.Weapons[weaponId] and Config.Weapons[weaponId].Name or weaponId, head) -- weaponId can be "Grenade"
-		if ls and ls.Kills.Value >= Config.ScoreLimit then matchOver = true end
+		if ModeService.OnKill(killer, ls and ls.Kills.Value or 0) then matchOver = true end
 	end
 
 	Remotes.Vote.OnServerEvent:Connect(function(player, id)
-		if state == "Voting" and table.find(options, id) then votes[player] = id end
+		if state ~= "Voting" or type(id) ~= "string" then return end
+		if table.find(options, id) then votes[player] = id
+		elseif table.find(modeOptions, id) then modeVotes[player] = id end
 	end)
 
 	local function runRound()
@@ -166,6 +171,10 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		for i = #pool, 2, -1 do local j = math.random(i); pool[i], pool[j] = pool[j], pool[i] end
 		options = {table.unpack(pool, 1, math.min(3, #pool))}
 		votes = {}
+		modeOptions = ModeService.Offer(#Players:GetPlayers())
+		modeVotes = {}
+		RS:SetAttribute("ModeOptions", HttpService:JSONEncode(modeOptions))
+		RS:SetAttribute("ModeVotes", "{}")
 		local previews = Instance.new("Folder"); previews.Name = "MapPreviews" -- mini views for the vote cards
 		for _, id in options do pcall(MapBuilder.BuildPreview, id, previews) end
 		previews.Parent = RS
@@ -177,6 +186,9 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 			local tally = {}
 			for _, id in votes do tally[id] = (tally[id] or 0) + 1 end
 			RS:SetAttribute("Votes", HttpService:JSONEncode(tally))
+			local mt = {}
+			for _, id in modeVotes do mt[id] = (mt[id] or 0) + 1 end
+			RS:SetAttribute("ModeVotes", HttpService:JSONEncode(mt))
 		end
 		local counts = {}
 		for _, id in votes do counts[id] = (counts[id] or 0) + 1 end
@@ -186,6 +198,16 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 			if n > bestN then best, bestN = {id}, n elseif n == bestN then table.insert(best, id) end
 		end
 		local mapId = best[math.random(#best)]
+		local function winner(list, ballots)
+			local c, top, topN = {}, {}, 0
+			for _, id in ballots do c[id] = (c[id] or 0) + 1 end
+			for _, id in list do
+				local n = c[id] or 0
+				if n > topN then top, topN = {id}, n elseif n == topN then table.insert(top, id) end
+			end
+			return top[math.random(#top)]
+		end
+		local modeId = #modeOptions > 0 and winner(modeOptions, modeVotes) or "FFA"
 		previews:Destroy()
 		local mapCfg
 		for _, m in Config.Maps do if m.Id == mapId then mapCfg = m end end
@@ -197,6 +219,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		applyEffects(mapCfg.PostEffects)
 		RS:SetAttribute("MapName", mapCfg.Name)
 		matchOver = false
+		local roundTime = ModeService.Start(modeId)
 		for _, pl in Players:GetPlayers() do
 			local ls = pl:FindFirstChild("leaderstats")
 			if ls then ls.Kills.Value = 0; ls.Deaths.Value = 0 end
@@ -206,9 +229,9 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		task.wait(Config.PreMatchTime)
 
 		-- match
-		setState("Match", Config.RoundTime)
+		setState("Match", roundTime)
 		WeaponService.Enabled = true
-		local endT = os.clock() + Config.RoundTime
+		local endT = os.clock() + roundTime
 		while os.clock() < endT and not matchOver do
 			task.wait(0.5)
 			for _, pl in Players:GetPlayers() do
@@ -227,22 +250,25 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 			if ls then table.insert(rows, {Name = pl.Name, UserId = pl.UserId, Kills = ls.Kills.Value, Deaths = ls.Deaths.Value}) end
 		end
 		table.sort(rows, function(a, b) return a.Kills > b.Kills end)
-		for i, r in rows do
+		local title, winners = ModeService.Results(rows)
+		for _, r in rows do
 			local pl = Players:GetPlayerByUserId(r.UserId)
 			local p = pl and DataService.Get(pl)
 			if p then
 				local vip = p._Passes and p._Passes.VIP
-				p.Coins += (50 + (i == 1 and r.Kills > 0 and Config.WinBonus or 0)) * (vip and 2 or 1)
-				if i == 1 and r.Kills > 0 then p.Wins += 1 end
+				local won = winners[r.UserId] == true
+				p.Coins += (50 + (won and Config.WinBonus or 0)) * (vip and 2 or 1)
+				if won then p.Wins += 1 end
 				ShopService.Push(pl)
 			end
 		end
 		setState("Results", Config.ResultsTime)
-		Remotes.Results:FireAllClients(rows)
+		Remotes.Results:FireAllClients(rows, title)
 		task.wait(Config.ResultsTime)
 
 		-- back to lobby
 		for _, pl in Players:GetPlayers() do WeaponService.Clear(pl) end
+		ModeService.Stop()
 		if currentMap then currentMap:Destroy() end
 		currentMap, mapSpawns, mapOrigin = nil, nil, nil
 		applyLighting(Config.LobbyLighting)
@@ -262,11 +288,12 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		for _, n in {"Kills", "Deaths"} do
 			local v = Instance.new("IntValue"); v.Name = n; v.Parent = ls
 		end
+		if state == "Match" or state == "Starting" then ModeService.JoinLate(player) end
 		spawnPlayer(player, (state == "Match" or state == "Starting") and mapSpawns ~= nil)
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, pl in Players:GetPlayers() do task.spawn(onPlayerAdded, pl) end
-	Players.PlayerRemoving:Connect(function(pl) votes[pl] = nil end)
+	Players.PlayerRemoving:Connect(function(pl) votes[pl] = nil; modeVotes[pl] = nil end)
 
 	task.spawn(function()
 		while true do

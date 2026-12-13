@@ -540,10 +540,31 @@ function UI.Init(ctx)
 
 	----------------------------------------------------------------------------------
 	-- Map vote
-	local voteFrame = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(780, 352), Position = UDim2.new(0.5, -390, 0, 88), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false, ZIndex = 20})
+	local voteFrame = New("Frame", {Parent = lobby, Size = UDim2.fromOffset(780, 410), Position = UDim2.new(0.5, -390, 0, 88), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.05, Visible = false, ZIndex = 20})
 	Corner(voteFrame, 12); Stroke(voteFrame, T.Accent, 2)
 	Label(voteFrame, "MAP VOTE  -  click the map you want to play!", UDim2.new(1, -60, 0, 34), UDim2.fromOffset(18, 8), 22, {TextColor3 = T.Accent})
 	local voteCards, myVote, builtFor, voteHidden = {}, nil, nil, false
+	-- mode vote row under the map cards (fix-list item 22)
+	local modeBtns, myModeVote, modesBuiltFor = {}, nil, nil
+	local modeById = {}
+	for _, m in Config.Modes do modeById[m.Id] = m end
+	Label(voteFrame, "MODE:", UDim2.fromOffset(70, 40), UDim2.fromOffset(18, 356), 16, {TextColor3 = T.Accent})
+	local function buildModes(optsJson)
+		for _, b in modeBtns do b:Destroy() end
+		modeBtns = {}
+		modesBuiltFor = optsJson
+		myModeVote = nil
+		local ok, opts = pcall(HttpService.JSONDecode, HttpService, optsJson)
+		if not ok then return end
+		for i, id in opts do
+			local m = modeById[id]
+			if m then
+				local b = Button(voteFrame, m.Name, UDim2.fromOffset(220, 40), UDim2.fromOffset(88 + (i - 1) * 228, 356), function() myModeVote = id; Remotes.Vote:FireServer(id); ctx.Audio.Play("Click") end, T.Panel2)
+				b:SetAttribute("ModeId", id)
+				table.insert(modeBtns, b)
+			end
+		end
+	end
 	-- close after voting (fix-list item 7); the button below the top bar brings it back while the vote runs
 	local voteClose = Button(voteFrame, "X", UDim2.fromOffset(34, 34), UDim2.new(1, -46, 0, 10), function() voteHidden = true; ctx.Audio.Play("Click") end, T.Bad)
 	local voteOpen = Button(lobby, "SHOW MAP VOTE", UDim2.fromOffset(180, 36), UDim2.new(0.5, -90, 0, 88), function() voteHidden = false; ctx.Audio.Play("Click") end, T.Accent)
@@ -600,14 +621,14 @@ function UI.Init(ctx)
 	local resTitle = Label(results, "MATCH OVER", UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 8), 28, {TextXAlignment = CENTER, TextColor3 = T.Accent})
 	local resList = New("Frame", {Parent = results, Size = UDim2.new(1, -32, 1, -70), Position = UDim2.fromOffset(16, 58), BackgroundTransparency = 1})
 	New("UIListLayout", {Parent = resList, Padding = UDim.new(0, 4)})
-	Remotes.Results.OnClientEvent:Connect(function(rows)
+	Remotes.Results.OnClientEvent:Connect(function(rows, title)
 		clear(resList)
 		New("UIListLayout", {Parent = resList, Padding = UDim.new(0, 4)})
-		resTitle.Text = rows[1] and ("WINNER: " .. rows[1].Name) or "MATCH OVER"
+		resTitle.Text = title or (rows[1] and ("WINNER: " .. rows[1].Name)) or "MATCH OVER"
 		for i, r in rows do
 			if i > 8 then break end
 			local f = New("Frame", {Parent = resList, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = r.Name == player.Name and T.Panel2 or T.Panel}); Corner(f, 6)
-			Label(f, i .. ".  " .. r.Name, UDim2.new(0.6, 0, 1, 0), UDim2.fromOffset(10, 0), 15)
+			Label(f, i .. ".  " .. r.Name, UDim2.new(0.6, 0, 1, 0), UDim2.fromOffset(10, 0), 15, r.Team and Config.TeamColors[r.Team] and {TextColor3 = Config.TeamColors[r.Team]} or nil)
 			Label(f, r.Kills .. " kills", UDim2.new(0.2, 0, 1, 0), UDim2.new(0.6, 0, 0, 0), 14, {TextColor3 = T.Good})
 			Label(f, r.Deaths .. " deaths", UDim2.new(0.2, 0, 1, 0), UDim2.new(0.8, 0, 0, 0), 14, {TextColor3 = T.Bad})
 		end
@@ -669,21 +690,34 @@ function UI.Init(ctx)
 		accum = 0
 		local s = RS:GetAttribute("State") or "Waiting"
 		if s ~= lastState then
-			if s == "Voting" then self.Toast("Map vote started! Pick a map.", true); ctx.Audio.Play("Click"); voteHidden = false end
+			if s == "Voting" then self.Toast("Vote started! Pick a map and a mode.", true); ctx.Audio.Play("Click"); voteHidden = false end
 			lastState = s
 		end
 		local remain = math.max(0, (RS:GetAttribute("EndTime") or 0) - workspace:GetServerTimeNow())
 		local mapName = RS:GetAttribute("MapName") or ""
 		local main, sub = "", ""
+		topSub.TextColor3 = T.Dim
 		if s == "Waiting" then main, sub = "WAITING FOR PLAYERS", "Need " .. Config.MinPlayers .. " player(s) to start"
 		elseif s == "Intermission" then main, sub = "NEXT MATCH IN " .. fmtTime(remain), "Customize your loadout while you wait"
-		elseif s == "Voting" then main, sub = "MAP VOTE  " .. math.ceil(remain), "Click a map to vote"
+		elseif s == "Voting" then main, sub = "MAP VOTE  " .. math.ceil(remain), "Click a map and a mode to vote"
 		elseif s == "Loading" then main = "LOADING MAP..."
-		elseif s == "Starting" then main, sub = "GET READY", mapName
+		elseif s == "Starting" then main, sub = "GET READY", mapName .. "  -  " .. (RS:GetAttribute("ModeName") or "")
 		elseif s == "Match" then
 			local ls = player:FindFirstChild("leaderstats")
 			main = fmtTime(remain)
-			sub = mapName .. "  -  FIRST TO " .. Config.ScoreLimit .. "  -  YOU: " .. (ls and ls.Kills.Value or 0)
+			local limit = RS:GetAttribute("ScoreLimit") or Config.ScoreLimit
+			local modeName = RS:GetAttribute("ModeName") or ""
+			local myTeam = player:GetAttribute("Team")
+			if myTeam then -- team mode: show both team scores
+				local ok, sc = pcall(HttpService.JSONDecode, HttpService, RS:GetAttribute("TeamScores") or "{}")
+				if not ok then sc = {} end
+				local parts = {}
+				for _, name in Config.TeamNames do table.insert(parts, string.upper(name) .. " " .. (sc[name] or 0)) end
+				sub = modeName .. "  -  " .. table.concat(parts, " : ") .. "  -  FIRST TO " .. limit .. "  -  YOU ARE " .. string.upper(myTeam)
+			else
+				sub = mapName .. "  -  FIRST TO " .. limit .. "  -  YOU: " .. (ls and ls.Kills.Value or 0)
+			end
+			topSub.TextColor3 = myTeam and Config.TeamColors[myTeam] or T.Dim
 		elseif s == "Results" then main, sub = "MATCH OVER", "Returning to lobby in " .. math.ceil(remain) end
 		topMain.Text, topSub.Text = main, sub
 
@@ -706,6 +740,16 @@ function UI.Init(ctx)
 				local n = tally[id] or 0
 				c.Count.Text = n .. (n == 1 and " vote" or " votes")
 				c.BackgroundColor3 = id == myVote and C3(70, 76, 110) or T.Panel2
+			end
+			local mopts = RS:GetAttribute("ModeOptions") or "[]"
+			if mopts ~= modesBuiltFor then buildModes(mopts) end
+			local ok2, mt = pcall(HttpService.JSONDecode, HttpService, RS:GetAttribute("ModeVotes") or "{}")
+			if not ok2 then mt = {} end
+			for _, b in modeBtns do
+				local id = b:GetAttribute("ModeId")
+				local n = mt[id] or 0
+				b.Text = modeById[id].Name .. "  (" .. n .. ")"
+				b.BackgroundColor3 = id == myModeVote and C3(70, 76, 110) or T.Panel2
 			end
 		end
 	end)

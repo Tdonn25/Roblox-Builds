@@ -125,7 +125,8 @@ function WeaponService.Init(remotes, dataService)
 				local model = result.Instance:FindFirstAncestorOfClass("Model")
 				local vh = model and model:FindFirstChildOfClass("Humanoid")
 				local victim = model and Players:GetPlayerFromCharacter(model)
-				if vh and victim and victim ~= player and vh.Health > 0 and victim:GetAttribute("InMatch") then
+				if vh and victim and victim ~= player and vh.Health > 0 and victim:GetAttribute("InMatch")
+					and (not WeaponService.CanDamage or WeaponService.CanDamage(player, victim)) then -- team modes: no friendly fire
 					local dmg = stats.Damage * (1 - 0.35 * math.clamp((endPos - origin).Magnitude / stats.Range, 0, 1))
 					local isHead = result.Instance.Name == "Head"
 					if isHead then dmg *= stats.Head end
@@ -164,7 +165,8 @@ function WeaponService.Init(remotes, dataService)
 			local char = victim.Character
 			local vh = char and char:FindFirstChildOfClass("Humanoid")
 			local root = char and char:FindFirstChild("HumanoidRootPart")
-			if vh and root and vh.Health > 0 and victim:GetAttribute("InMatch") and not char:FindFirstChildOfClass("ForceField") then
+			if vh and root and vh.Health > 0 and victim:GetAttribute("InMatch") and not char:FindFirstChildOfClass("ForceField")
+				and (victim == thrower or not WeaponService.CanDamage or WeaponService.CanDamage(thrower, victim)) then -- team modes: no friendly fire
 				local d = (root.Position - pos).Magnitude
 				local dmg = 0
 				if victim == directVictim or d <= G.KillRadius then
