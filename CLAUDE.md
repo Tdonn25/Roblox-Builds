@@ -36,7 +36,9 @@ Commit after each approved item. Keep docs/PROGRESS.md current (what's done, wha
 ## Fix list
 These diagnoses come from reading the code, not from running it. Confirm each one in Studio before acting on it.
 
-### 1. Recoil is out of control (the AR for sure, probably every gun)
+### 1. Recoil is out of control (the AR for sure, probably every gun) — DONE 2026-12-12
+Closed: fixed as a true camera offset, confirmed in Studio, approved at Config.RecoilScale 1.2 (see docs/PROGRESS.md).
+
 Likely cause, in ClientModules/Weapons `step`: every frame it runs
 `cam.CFrame = cam.CFrame * CFrame.Angles(math.rad(recoilP), math.rad(recoilY), 0)`.
 The comment calls this a visual offset. But Roblox's default camera builds each new frame from the camera's current look direction, so the rotation gets baked in and then applied again on top of itself the next frame. The decaying value ends up acting like a speed, not an offset. By my arithmetic one AR shot (Recoil 1.0, which adds 1.4) totals about 16 degrees of climb at 60 fps, never recovers, and is worse at higher frame rates. Sideways recoil random-walks the same way. All six guns share this code, so expect all of them to be affected in proportion to their Recoil stat.

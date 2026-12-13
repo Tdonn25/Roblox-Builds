@@ -52,7 +52,7 @@ Config.Sounds = {
 
 -- Recoil (camera kick per shot; each gun's Recoil stat multiplies these) ----------
 -- With these values a full AR mag from the hip climbs about 5 degrees, then the view settles back.
-Config.RecoilScale = 1.0           -- global multiplier for every gun: 0.5 = half the kick, 2 = double
+Config.RecoilScale = 1.2           -- global multiplier for every gun: 0.5 = half the kick, 2 = double (was 1.0; raised after first playtest)
 Config.RecoilKick = 0.42           -- degrees of upward kick per shot, per point of a gun's Recoil stat
 Config.RecoilSideKick = 0.3        -- max sideways kick (degrees, either direction) per point of Recoil
 Config.RecoilADSReduction = 0.4    -- aiming down sights removes this fraction of the kick (0.4 = 40% less)
