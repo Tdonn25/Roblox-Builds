@@ -76,8 +76,10 @@ v1 is done when:
 | 27 | Iron sights stay on centre while firing, shorter post | Done | | |
 | 28 | Gun textures (materials, detail parts; uploaded textures off until images load) | Done | | Paste the two image ids once Studio can load images |
 | 29 | Reflex red dot, 4 reticle shapes | Done | | Two-player look at red dot and 4x |
-| 30 | Damage numbers on hits | Open | | Thread started 2026-12-13 |
+| 30 | Damage numbers on hits, red hurt glow, no overhead health bars | Open | | Thread started 2026-12-13 |
 | 31 | End-of-match achievement awards (daily goals later, needs saved-data OK) | Open | | Thread started 2026-12-13 |
+| 32 | No hiding in or shooting out of trees | Open | | Thread started 2026-12-13 |
+| 33 | Death: body falls, death screen with menus, respawn or spectate | Open | | In the items 30-31 thread, after them |
 
 The newest build, `builds/ArenaStrike-test36-guns.rbxlx`, contains items 1-29.
 
@@ -329,3 +331,11 @@ server confirms the hit.
 ### 31. Achievement bulletins at the end of a match (added 2026-12-13, owner and son)
 Per-match awards on the results screen. Daily goals with claimable rewards would change the saved-data shape:
 only with the owner's OK, as a later step.
+
+### 32. Trees used as hiding spots (added 2026-12-13, owner and son)
+Players get into or onto trees and shoot out while staying out of sight. Trees must not work as hiding spots.
+
+### 33. Death: body falls, death screen (added 2026-12-13, owner and son)
+On death the body falls to the ground instead of vanishing at once. While dead you can open the menus, choose to
+respawn, or watch the ongoing match. Item 30 also gained (same date): a subtle red flash when you are hit, and no
+health bar over opponents' heads.
