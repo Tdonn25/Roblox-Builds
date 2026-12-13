@@ -177,6 +177,11 @@ function Weapons.Init(ctx)
 		ctx.Audio.Play(silent and "ShotSilenced" or "Shot", from, weaponId)
 	end)
 
+	-- grenade explosions (the server decides damage; this is only the sound)
+	Remotes.Grenade.OnClientEvent:Connect(function(pos)
+		if typeof(pos) == "Vector3" then ctx.Audio.Play("Explosion", pos) end
+	end)
+
 	-- input (mouse buttons always count in a match; there is nothing clickable on the HUD) -----------
 	UIS.InputBegan:Connect(function(i, gp)
 		if not loadout then return end
@@ -188,6 +193,9 @@ function Weapons.Init(ctx)
 		elseif i.KeyCode == Enum.KeyCode.One then switchTo(1)
 		elseif i.KeyCode == Enum.KeyCode.Two then switchTo(2)
 		elseif i.KeyCode == Enum.KeyCode.Q then switchTo(cur == 1 and 2 or 1)
+		elseif i.KeyCode == Enum.KeyCode.G and (player:GetAttribute("Grenades") or 0) > 0 then
+			Remotes.Grenade:FireServer(getCam().CFrame.LookVector) -- the server checks the count and throws it
+			ctx.Audio.Play("Switch")
 		end
 	end)
 	UIS.InputEnded:Connect(function(i)

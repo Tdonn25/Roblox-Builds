@@ -62,6 +62,7 @@ Config.Sounds = {
 	ObbyCheckpoint = "rbxassetid://113797062703876", -- for the lobby obby (fix-list item 6)
 	ObbyFall = "rbxassetid://9116421827",
 	ObbyFinish = "rbxassetid://9040193225",
+	Explosion = "rbxassetid://9114361763",          -- grenade: "Explosion Oxyacetylene Gas 1", Pro Sound Effects (Roblox-licensed)
 }
 -- Each gun can also have its own ShotSound and ReloadSound (see Config.Weapons). Left "", it uses Shot / Reload above.
 -- Ids look like "rbxassetid://1234567890".
@@ -79,6 +80,7 @@ Config.SoundLevels = {
 	SniperShot = 4, RevolverShot = 1.2, PistolShot = 0.65,   -- sniper file is quiet; pistol shouldn't beat the AR
 	PistolReload = 2, SMGReload = 1.3, ShotSilenced = 0.6, Switch = 5, Click = 1.5,
 	Headshot = 0.75, Slide = 2.4,   -- headshot sits between hit and kill; slide file is quiet
+	Explosion = 1.5,                -- grenade blast
 	Ambient_Lobby = 7.4, Ambient_Dustyard = 1.2, Ambient_NeonComplex = 0.6, Ambient_FrostOutpost = 0.47,
 	Ambient_JungleTemple = 12, Ambient_Skyline = 2.5, Ambient_Foundry = 0.28,
 	-- Ambient_Indoor = 14 when the indoor map exists
@@ -124,6 +126,19 @@ Config.AimPitchSplit = {Waist = 0.4, Shoulders = 0.6, Neck = 0.6}
 Config.AimPitchMax = 80       -- degrees up or down other players can see you aim
 Config.AimSendStep = 3        -- only tell the server when your aim has moved this many degrees (less network)
 
+
+-- Grenades (fix-list item 13). Press G to throw. Free; refilled every time you respawn.
+Config.Grenade = {
+	PerLife = 2,        -- grenades you get each life
+	Fuse = 2.5,         -- seconds from throw to explosion (a direct hit on a player explodes at once)
+	ThrowSpeed = 60,    -- how hard it's thrown (studs per second)
+	ThrowLift = 0.2,    -- extra upward angle so it arcs (0 = straight where you look)
+	Cooldown = 0.8,     -- seconds between throws
+	Radius = 18,        -- blast radius in studs; damage fades to 0 at the edge
+	KillRadius = 4,     -- this close to the centre (or a direct hit) kills instantly
+	MaxDamage = 90,     -- damage just outside the kill radius
+	SelfDamage = 0.5,   -- your own grenade hurts you this much (0.5 = half); never counts as a kill
+}
 -- Weapons ------------------------------------------------------------------
 -- Gun shapes are in Shared/GunModels. Guns point toward -Z. Rail, Muzzle, GripPos, MagPos: where attachments go.
 -- Sight: eye height when aiming with iron sights (studs above the gun centre).

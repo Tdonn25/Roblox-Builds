@@ -121,8 +121,12 @@ function UI.Init(ctx)
 
 	local ammoText = Label(hud, "", UDim2.fromOffset(260, 48), UDim2.new(1, -284, 1, -86), 40, {TextXAlignment = RIGHT})
 	local wpnText = Label(hud, "", UDim2.fromOffset(260, 22), UDim2.new(1, -284, 1, -112), 16, {TextXAlignment = RIGHT, TextColor3 = T.Accent})
+	local nadeText = Label(hud, "", UDim2.fromOffset(260, 20), UDim2.new(1, -284, 1, -134), 14, {TextXAlignment = RIGHT, TextColor3 = T.Dim})
+	local function showNades() local n = player:GetAttribute("Grenades") or 0; nadeText.Text = "GRENADES  " .. string.rep("● ", n) .. (n == 0 and "-" or ""); nadeText.TextColor3 = n > 0 and T.Text or T.Dim end
+	player:GetAttributeChangedSignal("Grenades"):Connect(showNades)
+	showNades()
 	local reloadText = Label(hud, "RELOADING", UDim2.fromOffset(300, 26), UDim2.new(0.5, -150, 0.62, 0), 20, {TextXAlignment = CENTER, TextColor3 = T.Accent, Visible = false})
-	Label(hud, "1/2 Switch   R Reload   RMB Aim   SHIFT Sprint   C Slide   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
+	Label(hud, "1/2 Switch   R Reload   RMB Aim   G Grenade   SHIFT Sprint   C Slide   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
 
 	function self.SetAmmo(name, mag, reserve)
 		if not name then ammoText.Text = ""; wpnText.Text = ""; reloadText.Visible = false return end

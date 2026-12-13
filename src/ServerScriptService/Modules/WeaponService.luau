@@ -27,6 +27,8 @@ function WeaponService.Equip(player)
 		st.Weapons[i] = {Id = d.Id, Skin = d.Skin, Attach = d.Attach, Stats = stats, Mag = stats.Mag, Reserve = stats.Reserve, Last = 0}
 		payload[i] = {Id = d.Id, Skin = d.Skin, Attach = d.Attach, Mag = stats.Mag, Reserve = stats.Reserve}
 	end
+	st.Grenades, st.LastThrow = Config.Grenade.PerLife, 0 -- refilled every life
+	player:SetAttribute("Grenades", st.Grenades)
 	states[player] = st
 	Remotes.Equip:FireClient(player, payload)
 	local ok, err = pcall(attachWorld, player)
@@ -36,6 +38,7 @@ end
 function WeaponService.Clear(player)
 	if states[player] then
 		states[player] = nil
+		player:SetAttribute("Grenades", 0)
 		Remotes.Equip:FireClient(player, nil)
 	end
 end
@@ -148,6 +151,94 @@ function WeaponService.Init(remotes, dataService)
 		Remotes.Ammo:FireClient(player, st.Current, w.Mag, w.Reserve)
 	end)
 
+
+	-- Grenades (fix-list item 13). The client only says which way it's looking; the server checks it may throw,
+	-- throws from the player's own head, runs the physics and decides all damage.
+	local G = Config.Grenade
+	local function blastHits(thrower, pos, ignore, directVictim)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = ignore
+		for _, victim in Players:GetPlayers() do
+			local char = victim.Character
+			local vh = char and char:FindFirstChildOfClass("Humanoid")
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if vh and root and vh.Health > 0 and victim:GetAttribute("InMatch") and not char:FindFirstChildOfClass("ForceField") then
+				local d = (root.Position - pos).Magnitude
+				local dmg = 0
+				if victim == directVictim or d <= G.KillRadius then
+					dmg = vh.MaxHealth * 2
+				elseif d <= G.Radius then
+					-- walls block the blast: look for anything solid between the blast and the body
+					local block = workspace:Raycast(pos, root.Position - pos, params)
+					local blocked = block and not block.Instance:IsDescendantOf(char)
+					if not blocked then dmg = G.MaxDamage * (1 - (d - G.KillRadius) / (G.Radius - G.KillRadius)) end
+				end
+				if victim == thrower then dmg *= G.SelfDamage end
+				if dmg > 0 then
+					vh:TakeDamage(dmg)
+					local killed = vh.Health <= 0
+					if victim ~= thrower then
+						Remotes.Hit:FireClient(thrower, false, killed)
+						if killed and not vh:GetAttribute("Counted") then
+							vh:SetAttribute("Counted", true)
+							if WeaponService.OnKill then WeaponService.OnKill(thrower, victim, "Grenade", false) end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	Remotes.Grenade.OnServerEvent:Connect(function(player, look)
+		local st = states[player]
+		if not st or not WeaponService.Enabled then return end
+		if typeof(look) ~= "Vector3" or look ~= look or look.Magnitude < 0.5 or look.Magnitude > 2 then return end
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local head = char and char:FindFirstChild("Head")
+		if not hum or hum.Health <= 0 or not head then return end
+		local now = os.clock()
+		if st.Grenades <= 0 or now - st.LastThrow < G.Cooldown then return end
+		st.Grenades -= 1
+		st.LastThrow = now
+		player:SetAttribute("Grenades", st.Grenades)
+
+		local dir = (look.Unit + Vector3.new(0, G.ThrowLift, 0)).Unit
+		local nade = Instance.new("Part")
+		nade.Name = "Grenade"; nade.Shape = Enum.PartType.Ball; nade.Size = Vector3.one * 0.6
+		nade.Color = Color3.fromRGB(60, 80, 50); nade.Material = Enum.Material.Metal
+		nade.CustomPhysicalProperties = PhysicalProperties.new(2, 0.6, 0.3)
+		nade.CanTouch = true; nade.CanQuery = false
+		nade.CFrame = CFrame.new(head.Position + look.Unit * 2)
+		local light = Instance.new("PointLight"); light.Color = Color3.fromRGB(255, 80, 40); light.Range = 6; light.Brightness = 2; light.Parent = nade
+		nade.Parent = workspace
+		nade:SetNetworkOwner(nil) -- the server runs its physics, not the thrower
+		nade.AssemblyLinearVelocity = dir * G.ThrowSpeed + head.AssemblyLinearVelocity * 0.5
+		local nadeChar = char
+
+		local done = false
+		local function explode(directVictim)
+			if done then return end
+			done = true
+			local pos = nade.Position
+			nade:Destroy()
+			local boom = Instance.new("Explosion") -- looks only: no pressure, breaks nothing; damage is ours below
+			boom.BlastPressure = 0; boom.DestroyJointRadiusPercent = 0; boom.BlastRadius = G.Radius * 0.5
+			boom.Position = pos; boom.Parent = workspace
+			Remotes.Grenade:FireAllClients(pos) -- each client plays the explosion sound there
+			local ignore = {}
+			for _, p in Players:GetPlayers() do if p.Character then table.insert(ignore, p.Character) end end
+			if player.Parent then blastHits(player, pos, ignore, directVictim) end
+		end
+		nade.Touched:Connect(function(hit)
+			if done then return end
+			local model = hit:FindFirstAncestorOfClass("Model")
+			local victim = model and Players:GetPlayerFromCharacter(model)
+			if victim and model ~= nadeChar and victim:GetAttribute("InMatch") then explode(victim) end
+		end)
+		task.delay(G.Fuse, explode)
+	end)
 	Players.PlayerRemoving:Connect(function(player) states[player] = nil end)
 end
 
