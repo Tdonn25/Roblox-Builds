@@ -539,6 +539,6 @@ from that game. Per-mode values would go in Config with comments.
 - Hold the flag: one flag on the map; holding it scores over time; the holder can't shoot (or is slowed); killing
   the holder drops it.
 - One special pistol: a single special pistol spawns, kills in one shot, its holder is marked, drops on death.
-- One-hit kills: every hit kills.
+- One-hit kills: dropped (owner update relayed 2026-12-13).
 These would join 1v1/2v2/3v3, Capture Point, CTF and Zombie Horde in the mode vote. Owner to pick the build order
 when item 22 starts.
