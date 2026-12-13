@@ -125,3 +125,9 @@ These extend items 3 to 5 and add two new ones. Same rules: before/after evidenc
 - Leave the Robux code (gamepasses, products, receipts) and the saved-data shape in DataService alone unless I ask. Changing the profile format can corrupt existing saves.
 - Don't retrofit `--!strict` or restyle the existing files wholesale; match the code that's there. If you run StyLua across the project, do it once in its own commit so later diffs stay readable.
 - When unsure whether an API is current, check the Roblox docs through the MCP docs tool instead of trusting memory.
+
+### 9. Crouch and slide animations (added 2026-12-12)
+Crouch and slide only lower the camera; the body stays standing, so other players see someone gliding upright.
+R15 characters now use AnimationConstraint joints (Avatar Joint Upgrade), so poses are set through joint.Transform,
+not C0. The same change breaks GunBuilder.AttachToCharacter (shoulder.C0 is read-only): other players never see a
+gun in your hand ("[Weapon] world gun failed" in the log). Fix both together.

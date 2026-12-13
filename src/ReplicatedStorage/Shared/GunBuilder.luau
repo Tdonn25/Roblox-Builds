@@ -100,16 +100,11 @@ function GunBuilder.AddArms(model, weaponId, skinColor)
 	if w.HandL then arm(w.HandL, Vector3.new(-0.75, -0.8, 1.7)) end
 end
 
--- Third-person gun: raise the right arm and weld the gun to the hand (R15).
+-- Third-person gun: weld the gun to the right hand (R15). Each client raises the arms to hold it
+-- (ClientModules/Poses, Config.GunArmPose); R15 joints no longer allow C0 edits.
 function GunBuilder.AttachToCharacter(char, model)
 	local hand = char:FindFirstChild("RightHand")
-	local upper = char:FindFirstChild("RightUpperArm")
 	if not hand or not model.PrimaryPart then model:Destroy() return end
-	local shoulder = upper and upper:FindFirstChild("RightShoulder")
-	if shoulder and not char:GetAttribute("ArmRaised") then
-		char:SetAttribute("ArmRaised", true)
-		shoulder.C0 = shoulder.C0 * CFrame.Angles(math.rad(85), 0, 0)
-	end
 	model.Name = "WorldGun"
 	model.Parent = char
 	local wd = Instance.new("Weld")

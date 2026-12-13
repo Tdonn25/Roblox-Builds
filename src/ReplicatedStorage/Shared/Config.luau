@@ -95,6 +95,27 @@ Config.RecoilRecoverySpeed = 6     -- how fast the view settles back after you s
 Config.RecoilRecoveryFiring = 0.8  -- how fast it settles while you are still shooting (low = recoil builds up)
 Config.RecoilRecoveryDelay = 0.12  -- seconds after a shot before the fast settle starts
 
+-- Crouch and slide poses (fix-list item 9). The body really lowers, so crouching or sliding makes you a smaller
+-- target: the server checks hits against the lowered body. A standing player's hitbox is about 4.9 studs tall.
+Config.CrouchDrop = 1.2       -- studs the body lowers when crouching
+Config.SlideDrop = 1.6        -- studs the body lowers while sliding
+Config.PoseBlendSpeed = 10    -- how fast the body moves into and out of a pose (higher = snappier)
+-- Joint bends in degrees: {forward/back, twist, sideways}. Positive first number bends that joint forwards.
+Config.CrouchPose = {
+	LeftHip = {70, 0, 0}, RightHip = {70, 0, 0}, LeftKnee = {-110, 0, 0}, RightKnee = {-110, 0, 0},
+	LeftAnkle = {40, 0, 0}, RightAnkle = {40, 0, 0}, Waist = {15, 0, 0},
+}
+Config.SlidePose = {
+	Root = {-30, 0, 0}, Waist = {-10, 0, 0},                 -- lean back
+	RightHip = {115, 0, 0}, RightKnee = {-5, 0, 0},         -- front leg out straight
+	LeftHip = {30, 0, 0}, LeftKnee = {-110, 0, 0},          -- back leg tucked under
+	RightShoulder = {-35, 0, 0}, LeftShoulder = {-35, 0, 0}, -- keeps the gun level while leaning back
+}
+Config.GunArmPose = { -- how other players see you hold your gun
+	RightShoulder = {85, 0, 0},
+	LeftShoulder = {75, 0, -30}, LeftElbow = {20, 0, 0},
+}
+
 -- Weapons ------------------------------------------------------------------
 -- Parts ={size, offset, role}; first part is the body. Guns point toward -Z.
 Config.WeaponOrder = {"AR", "SMG", "Shotgun", "Sniper", "Pistol", "Revolver"}

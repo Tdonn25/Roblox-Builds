@@ -13,7 +13,7 @@ end
 local ctx = {
 	Remotes = Remotes, Config = Config, Profile = nil,
 	Settings = {Music = 0.5, SFX = 0.8, Sens = 1, FOV = 80},
-	State = {ADS = 0, Sprinting = false, Sliding = false, Crouching = false, Firing = false, Reloading = false, CrossSpread = 2, SpeedMod = 0},
+	State = {ADS = 0, Sprinting = false, Sliding = false, Crouching = false, Firing = false, Reloading = false, CrossSpread = 2, SpeedMod = 0, PoseDrop = 0},
 	Events = {Profile = Instance.new("BindableEvent")},
 }
 function ctx.SetProfile(p)
@@ -25,6 +25,7 @@ Remotes.ProfileUpdate.OnClientEvent:Connect(ctx.SetProfile)
 require(Mods.Audio).Init(ctx)
 require(Mods.UI).Init(ctx)
 require(Mods.Movement).Init(ctx)
+require(Mods.Poses).Init(ctx)
 require(Mods.Weapons).Init(ctx)
 
 task.spawn(function() -- profile loads server-side after join; retry until it's ready

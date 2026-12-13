@@ -112,7 +112,7 @@ function Movement.Init(ctx)
 
 		local target = sliding and -2.2 or (crouching and -1.2 or 0)
 		camY += (target - camY) * math.min(dt * 12, 1)
-		hum.CameraOffset = Vector3.new(0, camY, 0)
+		hum.CameraOffset = Vector3.new(0, camY + St.PoseDrop, 0) -- the body itself drops (Poses), so offset only the rest
 	end)
 end
 

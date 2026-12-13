@@ -6,7 +6,7 @@ Players.CharacterAutoLoads = false -- MatchService decides where/when players sp
 
 local Remotes = Instance.new("Folder")
 Remotes.Name = "Remotes"
-for _, n in {"Fire", "Reload", "Switch", "Vote", "Equip", "Ammo", "ReloadStart", "Hit", "Tracer", "KillFeed", "Results", "Notify", "ProfileUpdate"} do
+for _, n in {"Fire", "Reload", "Switch", "Vote", "Equip", "Ammo", "ReloadStart", "Hit", "Tracer", "KillFeed", "Results", "Notify", "ProfileUpdate", "Pose"} do
 	local e = Instance.new("RemoteEvent"); e.Name = n; e.Parent = Remotes
 end
 local shop = Instance.new("RemoteFunction"); shop.Name = "Shop"; shop.Parent = Remotes
@@ -39,4 +39,13 @@ end)
 game:BindToClose(function()
 	for _, pl in Players:GetPlayers() do task.spawn(DataService.Save, pl) end
 	task.wait(3)
+end)
+
+-- crouch/slide pose, so other players' clients can draw it. Looks only: the hitbox shrinks because the owning
+-- client lowers its own character, which it already controls.
+local POSES = {Stand = true, Crouch = true, Slide = true}
+Remotes.Pose.OnServerEvent:Connect(function(player, pose)
+	if type(pose) ~= "string" or not POSES[pose] then return end
+	local char = player.Character
+	if char and char:GetAttribute("Pose") ~= pose then char:SetAttribute("Pose", pose) end
 end)

@@ -92,6 +92,7 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
 6. Lobby (new 2026-12-12): signs mounted on the pillars, more detail, obby/minigame, lobby sign seen in match sky.
 7. Map vote screen (new 2026-12-12): map pictures on the cards, close the screen after voting.
 8. Match length and UI feel (new 2026-12-12): first to 50 kills (RoundTime to revisit), smoother in-game UI (needs specifics).
+9. Crouch/slide animations (new 2026-12-12): body stays upright today; also the third-person gun never attaches (C0 read-only under the new R15 joints).
 Sound request extended 2026-12-12: ambient loops per map/lobby and obby sounds added to docs/SOUNDS.md.
 Sound source changed 2026-12-12: owner chose Creator Store sounds instead of uploading their own, each gun type with
 its own sound. 90 free candidates (2-4 per slot) were all loaded and confirmed playable in Studio. Owner and son pick in
@@ -141,3 +142,17 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
 - Tested on builds/ArenaStrike-test8.rbxlx: lobby music + ambience playing, Jungle Temple ambience faded in at match
   start and lobby music stopped, pistol shot and reload played at their levels. Output log: only known old messages.
 - Approved by ear by the son. Two-player test of enemy shot sounds still not done (known gap).
+
+### 9. Crouch/slide poses: built, waiting for the son's yes (2026-12-12, not committed)
+- Cause confirmed: crouch/slide only moved the camera; body stayed upright and the server hitbox stayed 4.9 studs.
+  R15 joints are AnimationConstraints now (Avatar Joint Upgrade), and the world-gun code wrote shoulder.C0, which
+  errors, so other players never saw a gun in your hand.
+- New ClientModules/Poses.luau: each client layers crouch/slide/gun-arm poses on every character's joint.Transform
+  (PreSimulation). Own pose from Movement; others' from a "Pose" character attribute the server sets from a new
+  validated "Pose" remote (Stand/Crouch/Slide only). Own HipHeight lowers by Config.CrouchDrop / SlideDrop, which is
+  what shrinks the real hitbox (the owning client already controls its character's position).
+- Server-measured head height above ground: standing 4.95, crouching 3.75, sliding 3.13 (lowest).
+- GunBuilder.AttachToCharacter no longer writes C0; gun now appears in hand; arms raised by Config.GunArmPose.
+- Tuning in Config: CrouchDrop, SlideDrop, PoseBlendSpeed, CrouchPose, SlidePose, GunArmPose.
+- Screenshots: docs/screenshots/poses (before_*, after_*). Tested in test10/test11, log clean.
+- Not checked with two real players yet (others' clients drawing the pose).
