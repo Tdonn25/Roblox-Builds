@@ -698,3 +698,11 @@ After: panel 1000 wide, maps on the left, all 8 modes as tiles on the right with
 Config.ModeVoteCount picks a subset), and a UIScale that shrinks the panel to fit short or narrow screens
 (vote_after_1080.jpg, vote_after_600.jpg). Server still only accepts votes for offered modes. Waiting for the son.
 Still to do: two-player smoke test of FFA, TDM and an objective mode on the merged build, plus Horde comeback.
+Two-player smoke test on the merged build (2026-12-13): vote showed all 8 modes open with 2 players.
+FFA (Frost Outpost): kill counted, "WINNER: Player1" at 50. TDM: Red/Blue assigned, kill scored for Red, match ended
+at 35 well before the timer. CTF (Dustyard): grab, capture, 3 captures -> "BLUE TEAM WINS Red 0 - Blue 3".
+Zombie Horde: Player2 died in wave 1 -> Down, in the lobby; came back into the map when wave 2 started.
+Logs: known noise only (client also shows Roblox CoreGui player-list errors from the local test, not game code).
+Note: master's auto-AFK (Config.Afk.IdleTime 90 s) flags scripted test players as AFK mid-match; came back with
+their teams kept. Not a bug, but a match where everyone goes AFK keeps running empty until the timer (also true
+before game modes).
