@@ -175,7 +175,7 @@ function Weapons.Init(ctx)
 		lastEnemyShot[shooter] = now
 		if muzzle and muzzle:IsA("Attachment") then
 			local MF = Config.MuzzleFlash
-			GunBuilder.MuzzleFlash(muzzle.WorldCFrame, (MF.PerGun[weaponId] or 1) * (silent and MF.Silenced or 1), fx)
+			GunBuilder.MuzzleFlash(muzzle.WorldCFrame, (MF.PerGun[weaponId] or 1) * (silent and MF.Silenced or 1) * gun:GetScale(), fx)
 		end
 		ctx.Audio.Play(silent and "ShotSilenced" or "Shot", from, weaponId)
 	end)

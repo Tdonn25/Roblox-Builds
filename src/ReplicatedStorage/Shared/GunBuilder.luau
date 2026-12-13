@@ -161,6 +161,9 @@ function GunBuilder.AttachToCharacter(char, model)
 	local hand = char:FindFirstChild("RightHand")
 	if not hand or not model.PrimaryPart then model:Destroy() return end
 	model.Name = "WorldGun"
+	-- drawn a bit smaller than your own first-person gun so both hands fit on it (Config.GunHold.WorldScale, item 25)
+	local s = Config.GunHold.WorldScale or 1
+	if s ~= 1 then model:ScaleTo(s) end
 	model.Parent = char
 	local wd = Instance.new("Weld")
 	wd.Part0 = hand; wd.Part1 = model.PrimaryPart

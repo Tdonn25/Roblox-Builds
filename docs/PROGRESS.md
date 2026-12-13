@@ -766,3 +766,10 @@ the Rojo plugin isn't used; master's port 34872 untouched).
   the AR through single shots and a burst). Front post: a short bright tip (Config.IronPostHeight 0.06, per gun
   Iron.PostHeight) on a thin dark stalk; the bright part was the full 0.15 on the AR. Pictures
   sights_<gun>_before_shot / after_shot (staged just after a shot, red line = screen centre), after_ar_aimed.jpg (play).
+- Item 25, grip: built, waiting for the son. The gun others see is held closer and more across the chest
+  (GunHold Ready/Aim/Sprint Pos and Twist; old values kept in a comment), drawn at 80% size
+  (Config.GunHold.WorldScale; enemy muzzle flash scales with it), and if the left hand still can't reach the
+  handguard the gun slides back up to GunHold.GunPullBack (0.35 studs) before the hand slides (LeftSlide).
+  Two-player test (Dustyard FFA): Player2's left hand sits on the AR's front grip (gun-space z -0.90, was -0.20)
+  in Ready, Aim and Sprint. Only the AR was checked from the other player's view; other guns and smooth (non-blocky)
+  bodies not checked. Your own first-person gun is unchanged. Pictures after_grip_*.jpg (before_grip_* for the old hold).

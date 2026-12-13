@@ -186,14 +186,25 @@ function Poses.Init(ctx)
 							-- the gun: swung around a point near the right shoulder, facing where the player looks
 							local gunCF = CFrame.new((torso * CFrame.new(H.Pivot)).Position) * root.CFrame.Rotation
 								* CFrame.Angles(p * r.follow, 0, 0) * r.hold
+							local def = Config.Weapons[gun:GetAttribute("WeaponId") or ""]
+							local gs = gun:GetScale() -- the held gun is drawn smaller (GunHold.WorldScale), so its hand spots are too
+							local front = (def and def.HandL or Vector3.new(0, -0.15, -0.8)) * gs
+							local back = (def and def.HandR or Vector3.new(0, -0.2, 0.4)) * gs
+							local LS, LE, LW = r.j.LeftShoulder, r.j.LeftElbow, r.j.LeftWrist
+							local reach = (LE.Attachment0.Position - LS.Attachment1.Position).Magnitude + (LW.Attachment0.Position - LE.Attachment1.Position).Magnitude
+							local sp = (torso * LS.Attachment0.CFrame).Position
+							local function reaches(cf, at)
+								return ((cf * CFrame.new(at) * LW.Attachment1.CFrame).Position - sp).Magnitude <= reach - 0.05
+							end
+							if not throwing and (H.GunPullBack or 0) > 0 and not reaches(gunCF, front) then
+								-- item 25: pull the gun back toward the body (a little at a time) so the left hand can stay on the front
+								for i = 1, 6 do
+									local tryCF = gunCF * CFrame.new(0, 0, H.GunPullBack * i / 6)
+									if reaches(tryCF, front) or i == 6 then gunCF = tryCF; break end
+								end
+							end
 							solveArm({r.j.RightShoulder, r.j.RightElbow, r.j.RightWrist}, torso, gunCF * weld.C0:Inverse(), root.CFrame:VectorToWorldSpace(H.ElbowR))
 							if not throwing then
-								local def = Config.Weapons[gun:GetAttribute("WeaponId") or ""]
-								local front = def and def.HandL or Vector3.new(0, -0.15, -0.8)
-								local back = def and def.HandR or Vector3.new(0, -0.2, 0.4)
-								local LS, LE, LW = r.j.LeftShoulder, r.j.LeftElbow, r.j.LeftWrist
-								local reach = (LE.Attachment0.Position - LS.Attachment1.Position).Magnitude + (LW.Attachment0.Position - LE.Attachment1.Position).Magnitude
-								local sp = (torso * LS.Attachment0.CFrame).Position
 								local grip = front
 								if H.LeftSlide then -- long gun: slide back toward the receiver until the hand can reach
 									for i = 0, 8 do

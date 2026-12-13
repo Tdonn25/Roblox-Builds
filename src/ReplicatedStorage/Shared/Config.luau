@@ -266,9 +266,16 @@ Config.AimSendStep = 3        -- only tell the server when your aim has moved th
 Config.GunHold = {
 	Enabled = true,          -- false = the old arm pose (GunArmPose) layered on the default animations
 	Pivot = V(0.45, 0.4, 0), -- point near the right shoulder (from the chest centre) the gun swings around when you look up/down
-	Ready = {Pos = V(-0.25, -0.35, -1.0), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -25},      -- normal: gun at chest height, pointing ahead
-	Aim = {Pos = V(-0.4, 0.6, -0.9), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -30},        -- aiming down sights: raised so the sights are at the eye
-	Sprint = {Pos = V(-0.45, -0.75, -0.7), Rot = {-35, 35, 0}, PitchFollow = 0.3, Twist = -10}, -- sprinting: angled down across the body
+	-- Item 25 (2026-12-13): guns were held too far out for the left hand to reach the front, so it slid back next
+	-- to the right hand and the hold looked one-handed. Now closer, more central, left shoulder further forward.
+	-- Old values: Ready Pos (-0.25, -0.35, -1.0) Twist -25; Aim Pos (-0.4, 0.6, -0.9) Twist -30; Sprint Twist -10.
+	Ready = {Pos = V(-0.3, -0.3, -0.6), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -35},      -- normal: gun at chest height, pointing ahead
+	Aim = {Pos = V(-0.42, 0.62, -0.55), Rot = {0, 0, 0}, PitchFollow = 1, Twist = -38},     -- aiming down sights: raised so the sights are at the eye
+	Sprint = {Pos = V(-0.45, -0.75, -0.55), Rot = {-35, 35, 0}, PitchFollow = 0.3, Twist = -20}, -- sprinting: angled down across the body
+	WorldScale = 0.8,        -- size of the gun other players see in your hands (1 = same as your own view). Arms on
+	                         -- Roblox bodies are short, so a full-size rifle is too long to hold with both hands
+	GunPullBack = 0.35,      -- if the left hand can't reach the front of the gun, the gun moves this far (studs) back toward
+	                         -- the body first; only then does the hand slide back along the gun (LeftSlide)
 	-- Twist: degrees the shoulders turn toward the gun (negative = left shoulder forward, like a real rifle stance);
 	-- the head turns back so it still faces ahead
 	ElbowR = V(1, -1, 0.5),  -- which way the right elbow points (x right, y up, z back)
