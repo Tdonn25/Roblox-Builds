@@ -47,7 +47,8 @@ Confirm it: log camera pitch before a single shot and one second after. If the v
 
 Fix direction: make it a true offset. Track what was applied last frame and apply only the difference, so the kick rises and then recovers, and the result no longer depends on frame rate. Then tune. Starting target: a full AR magazine fired from the hip with no compensation climbs roughly 4 to 6 degrees and stays controllable, less when aiming; the shotgun, revolver and sniper kick hard once and settle. Add a global recoil scale and recovery speed to Config.
 
-### 2. Too bright
+### 2. Too bright — DONE 2026-12-12
+Closed: moderate per-map pass approved as is; before/after shots in docs/screenshots/brightness (see docs/PROGRESS.md).
 What I found:
 - Config.Maps[*].Lighting and Config.LobbyLighting set Ambient and OutdoorAmbient between about 110 and 230 per channel. That much ambient light flattens shadows and washes everything out.
 - Brightness is 3 to 3.5 everywhere, and the lobby, Neon Complex and Foundry add ExposureCompensation of 0.3 to 0.5.

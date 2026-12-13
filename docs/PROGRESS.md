@@ -45,7 +45,7 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
    **Measured on builds/ArenaStrike-test3.rbxlx at 60 fps (Neon Complex, AR, hip, full mag):** climbs 5.96 deg over
    ~3 s, sideways spread 1.6 deg, drops back to within 0.1 deg ~0.8 s after release. No new Output messages.
    Son approved test3 (2026-12-12).
-2. Brightness: **moderate first pass written, waiting for the son's verdict** (not seen in Studio by Claude).
+2. Brightness: **DONE, approved by the son 2026-12-12 as is (first pass kept).** Seen in Studio by Claude.
    All values in Config with the old values in comments. Ambient/OutdoorAmbient cut ~30-45%, Brightness 3-3.5 -> 2.6-2.8,
    ExposureCompensation 0 (lobby 0.2), Atmosphere Haze 1 -> 0.6 and Glare 0.2 -> 0.1, Frost/Jungle density 0.3 -> 0.25/0.27.
    Neon Complex (2.2) and Foundry (2.0) are darker on purpose (suggestion for the son; brighter alternative in a comment).
@@ -54,6 +54,13 @@ MatchService `mapOrigin`, UI `gp`, UI `nameL`). Two pure style rules are turned 
    Lighting technology: not forced (Roblox moved to Unified Lighting / LightingStyle). MatchService prints
    "[Lighting] LightingStyle: ... Technology: ..." to Output at server start: ask the son what it says.
    Not touched yet: PointLight/Neon counts and brightness in LobbyBuilder/MapBuilder.
+   LightingStyle in Output: Enum.LightingStyle.Soft (Technology can't be read by scripts any more).
+   Before/after screenshots captured 2026-12-12 (docs/screenshots/brightness, page index.html, also published as a
+   private artifact). Method: one Studio session, each scene built once, old vs new lighting values applied in turn
+   and shot from the same two cameras (overview + eye level). Lobby neon animation frozen for the shots.
+   Observations: biggest change Neon Complex and Frost Outpost (snow no longer blown out); Dustyard, Jungle, Skyline
+   subtle. Skies stay daytime blue everywhere (ClockTime 15-17), so "darker" Neon Complex/Foundry still have a bright
+   sky; an evening ClockTime is an idea for the son, not done. Son approved: keep it (2026-12-12).
 3. Gun sounds: sound request list sent to owner (docs/SOUNDS.md); waiting on uploaded asset ids.
 4. Map size: not started
 5. Gun models: not started
