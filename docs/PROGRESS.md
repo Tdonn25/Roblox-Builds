@@ -192,3 +192,16 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
   Fixed on the way: balcony spawns 1.5 studs too low (inside the floor), kiosk doors blocked by their stairs.
 - Ground "after" shot taken 15 studs east of the before viewpoint (that spot is now inside the server building).
 - Screenshots: docs/screenshots/neon.
+
+### 4. Frost Outpost rebuilt: APPROVED by the owner 2026-12-12
+- Size 260 -> 320 studs (+25%). Designed layout replaces 22 random containers and scatter:
+  frozen pond in the middle under the sniper bridge (kept); towers now have a low wall, a snow-covered canopy and
+  bridge rails; research station north (two-storey main building, two huts, radio mast, generators); container yard
+  south in three rows (walk-through containers, four with ramps to the top) under a yellow gantry crane; log cabin,
+  pines and a campfire with log benches west; hangar with fuel tanks and pipes east; snow walls, rocks, ice spikes
+  and a snowman in between.
+- New kit helpers: container (solid or walk-through), snowman.
+- Counts: parts 109 -> 620, lights 18 -> 16, spawns 12 (one ring) -> 26 spread out (0 blocked), build 1.7 -> ~8 ms.
+- Walked in play (test16): W ramp -> tower -> bridge -> E tower; station ground -> floor 1 -> roof; hut, cabin and
+  container tops; through an open container; into the hangar. No fixes needed beyond my own route mistakes.
+- Screenshots: docs/screenshots/frost.

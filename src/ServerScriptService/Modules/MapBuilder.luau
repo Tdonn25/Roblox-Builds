@@ -237,6 +237,35 @@ local function kit(o, folder)
 		k.box(x, z, s, s, s, color, M.Wood, yaw)
 		if stack and stack > 1 then k.box(x, z, s * 0.8, s * 0.8, s * 0.8, color, M.Wood, yaw + 0.3, s) end
 	end
+	-- shipping container 24 x 9 x 10, long side along "x" or "z". open = walk-through shell with both ends open.
+	function k.container(x, z, along, color, open)
+		local L, W, H, t = 24, 10, 9, 0.6
+		local sx, sz = L, W
+		if along == "z" then sx, sz = W, L end
+		local dark = color:Lerp(C(20, 20, 24), 0.35)
+		if not open then
+			k.box(x, z, sx, H, sz, color, M.CorrodedMetal)
+			if along == "x" then k.box(x + L / 2 + 0.1, z, 0.2, H - 1, W - 1, dark, M.Metal, 0, 0.5)
+			else k.box(x, z + L / 2 + 0.1, W - 1, H - 1, 0.2, dark, M.Metal, 0, 0.5) end
+			return
+		end
+		k.box(x, z, sx, 0.4, sz, dark, M.Metal)
+		k.box(x, z, sx, t, sz, color, M.CorrodedMetal, 0, H - t)
+		if along == "x" then
+			k.box(x, z - W / 2 + t / 2, L, H - t, t, color, M.CorrodedMetal)
+			k.box(x, z + W / 2 - t / 2, L, H - t, t, color, M.CorrodedMetal)
+		else
+			k.box(x - W / 2 + t / 2, z, t, H - t, L, color, M.CorrodedMetal)
+			k.box(x + W / 2 - t / 2, z, t, H - t, L, color, M.CorrodedMetal)
+		end
+	end
+	function k.snowman(x, z)
+		local s = C(240, 245, 250)
+		k.ball(x, 2.5, z, 5, s, M.Snow)
+		k.ball(x, 6.3, z, 3.8, s, M.Snow)
+		k.ball(x, 9.2, z, 2.8, s, M.Snow)
+		k.box(x, z - 1.6, 0.4, 0.4, 1, C(240, 130, 40), M.SmoothPlastic, 0, 9)
+	end
 	function k.nearSpawn(x, z, r)
 		for _, s in k.Spawns do
 			if (V(s.X - o.X, 0, s.Z - o.Z) - V(x, 0, z)).Magnitude < r then return true end
@@ -457,59 +486,115 @@ builders.NeonComplex = function(o, folder)
 end
 
 ---------------------------------------------------------------------------------------
+-- Snowy outpost, 320 x 320 (was 260 with random containers). Frozen pond in the middle under the sniper bridge;
+-- research station north, container yard with a gantry crane south, log cabin and pines west, hangar and fuel east.
 builders.FrostOutpost = function(o, folder)
 	local k = kit(o, folder)
 	local steel = C(70, 86, 104)
+	local snow = C(235, 242, 250)
 	local rng = Random.new(21)
-	k.arena(260, 30, C(235, 242, 250), M.Snow, C(170, 200, 225), M.Ice)
-	k.ringSpawns(115, 12, 3)
-	part(folder, V(64, 0.4, 64), CFrame.new(o.X, o.Y + 0.2, o.Z), C(150, 205, 240), M.Ice)
-	-- sniper towers + bridge
+	local S = 320
+	k.arena(S, 30, snow, M.Snow, C(170, 200, 225), M.Ice)
+	part(folder, V(70, 0.4, 70), CFrame.new(o.X, o.Y + 0.2, o.Z), C(150, 205, 240), M.Ice)
+
+	-- sniper towers (platform top at 20) with a low wall, a canopy, ramps from the outside, bridge between them
 	for _, s in {-1, 1} do
-		for _, dx in {-9, 9} do for _, dz in {-9, 9} do k.box(s * 85 + dx, dz, 2, 18, 2, steel, M.Metal) end end
-		k.box(s * 85, 0, 22, 2, 22, steel, M.Metal, 0, 18)
-		k.ramp(s * 123, 0, 10, 28, 20, s == 1 and math.pi / 2 or -math.pi / 2, steel, M.DiamondPlate)
-		k.lamp(s * 85, 22, 0, C(255, 220, 150), 45, 2.5)
+		local tx = s * 95
+		for _, dx in {-9, 9} do for _, dz in {-9, 9} do k.box(tx + dx, dz, 2, 18, 2, steel, M.Metal) end end
+		k.box(tx, 0, 22, 2, 22, steel, M.Metal, 0, 18)
+		k.wall(tx + s * 10.7, 0, "z", 22, 3, 0.6, {{0, 10.5, 0, 3}}, steel, M.Metal, 20)
+		k.wall(tx - s * 10.7, 0, "z", 22, 3, 0.6, {{0, 7, 0, 3}}, steel, M.Metal, 20)
+		k.wall(tx, -10.7, "x", 22, 3, 0.6, nil, steel, M.Metal, 20)
+		k.wall(tx, 10.7, "x", 22, 3, 0.6, nil, steel, M.Metal, 20)
+		for _, dx in {-10.5, 10.5} do for _, dz in {-10.5, 10.5} do k.box(tx + dx, dz, 0.8, 7, 0.8, steel, M.Metal, 0, 20) end end
+		k.box(tx, 0, 23, 0.6, 23, snow, M.Snow, 0, 27)
+		k.ramp(s * 133, 0, 10, 28, 20, s == 1 and math.pi / 2 or -math.pi / 2, steel, M.DiamondPlate)
+		k.lamp(tx, 25, 0, C(255, 220, 150), 45, 2)
 	end
-	k.box(0, 0, 140, 1.5, 6, steel, M.DiamondPlate, 0, 18.5)
-	for x = -60, 60, 20 do k.lamp(x, 22.5, 3.3, C(255, 235, 170), 22, 1.5) end
-	-- campfire
-	k.lamp(0, 1.2, -58, C(255, 130, 40), 45, 3)
-	for a = 0, 2 do k.box(-0.0, -58, 3, 0.7, 0.7, C(90, 62, 40), M.Wood, a * 1.05, 0) end
-	-- containers
+	k.box(0, 0, 168, 1.5, 6, steel, M.DiamondPlate, 0, 18.5)
+	for _, side in {-2.9, 2.9} do k.box(0, side, 168, 1.2, 0.3, steel, M.Metal, 0, 20) end
+	for _, x in {-45, 45} do k.box(x, 0, 2, 18.5, 2, steel, M.Metal) end
+	for _, x in {-50, 0, 50} do k.lamp(x, 22.5, 3.3, C(255, 235, 170), 22, 1.5) end
+
+	-- pond edge: ice spikes, rocks and a snowman
+	for i = 0, 7 do
+		local a = i * math.pi / 4 + 0.3
+		k.box(math.cos(a) * 42, math.sin(a) * 42, 2.2, 6 + (i % 3) * 2, 2.2, C(170, 220, 255), M.Ice, a).Transparency = 0.25
+	end
+	k.snowman(-22, 44)
+
+	-- north: research station (two storeys) with two huts, a radio mast and generators
+	local red, white = C(190, 75, 55), C(225, 230, 236)
+	k.house(0, -118, 44, 26, {floors = 2, fh = 11, color = red, mat = M.Metal, trim = white, trimMat = M.SmoothPlastic,
+		floorColor = C(90, 96, 104), floorMat = M.Metal, stairColor = steel, stairMat = M.DiamondPlate, doors = {S = {-12, 12}, N = {8}}})
+	local hut = {color = white, mat = M.SmoothPlastic, trim = red, trimMat = M.Metal, floorColor = C(90, 96, 104), floorMat = M.Metal,
+		stairColor = steel, stairMat = M.DiamondPlate}
+	hut.doors = {S = {0}, E = {0}}; k.house(-70, -120, 22, 18, hut)
+	hut = table.clone(hut); hut.doors = {S = {0}, E = {0}}; k.house(70, -120, 22, 18, hut)
+	k.box(35, -145, 1.2, 40, 1.2, steel, M.Metal)
+	for y = 8, 32, 8 do k.box(35, -145, 6, 0.5, 0.5, steel, M.Metal, 0, y) end
+	k.lamp(35, 40.8, -145, C(255, 60, 50), 20, 1.5)
+	for _, g in {{-30, -100}, {30, -100}} do k.box(g[1], g[2], 6, 4, 4, C(200, 170, 40), M.Metal); k.box(g[1], g[2], 4, 0.6, 3, C(60, 60, 66), M.Metal, 0, 4) end
+
+	-- south: container yard in three rows, some walk-through, some with ramps to the top, under a gantry crane
 	local cols = {C(200, 90, 40), C(50, 100, 170), C(170, 50, 50), C(60, 130, 80)}
-	for _ = 1, 22 do
-		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
-		if V(x, 0, z).Magnitude > 48 and math.abs(z) > 14 and not k.nearSpawn(x, z, 18) then
-			local turned = rng:NextInteger(0, 1) == 1
-			k.box(x, z, 24, 9, 10, cols[rng:NextInteger(1, #cols)], M.CorrodedMetal, turned and math.pi / 2 or 0)
-			if rng:NextNumber() > 0.5 then
-				if turned then k.ramp(x, z - 24, 8, 12, 9, math.pi, steel, M.DiamondPlate)
-				else k.ramp(x - 24, z, 8, 12, 9, -math.pi / 2, steel, M.DiamondPlate) end
-			end
-		end
+	local yard = {
+		{-70, 72, "x", 1, false}, {-38, 72, "x", 2, false}, {22, 72, "x", 3, true}, {55, 72, "x", 4, false}, {92, 72, "x", 1, true},
+		{-100, 110, "z", 3, false}, {-60, 110, "z", 2, true}, {-20, 110, "z", 4, false}, {25, 110, "z", 1, true}, {65, 110, "z", 3, false}, {105, 110, "z", 2, true},
+		{-75, 145, "x", 4, false}, {-20, 145, "x", 1, true}, {40, 145, "x", 2, false}, {95, 145, "x", 3, false},
+	}
+	for _, c in yard do k.container(c[1], c[2], c[3], cols[c[4]], c[5]) end
+	k.ramp(-38, 89, 8, 12, 9, 0, steel, M.DiamondPlate)
+	k.ramp(55, 55, 8, 12, 9, math.pi, steel, M.DiamondPlate)
+	k.ramp(-83, 110, 8, 12, 9, math.pi / 2, steel, M.DiamondPlate)
+	k.ramp(48, 110, 8, 12, 9, -math.pi / 2, steel, M.DiamondPlate)
+	local yellow = C(220, 180, 40)
+	for _, x in {-62, 62} do for _, z in {124, 132} do k.box(x, z, 2, 26, 2, yellow, M.Metal) end end
+	for _, z in {124, 132} do k.box(0, z, 126, 2, 1.5, yellow, M.Metal, 0, 26) end
+	k.box(10, 128, 4, 2, 9, C(60, 60, 66), M.Metal, 0, 24)
+	k.box(10, 128, 0.3, 9, 0.3, C(30, 30, 34), M.Metal, 0, 15)
+	k.box(10, 128, 1.5, 1.5, 1.5, yellow, M.Metal, 0, 13.5)
+	for _, b in {{-5, 90}, {-2, 92}, {70, 92}, {115, 128}, {-120, 75}} do k.barrel(b[1], b[2], C(190, 70, 40)) end
+
+	-- west: log cabin among pines, campfire with log benches
+	k.house(-130, -55, 22, 18, {color = C(120, 84, 54), mat = M.WoodPlanks, trim = C(90, 62, 40), doors = {E = {0}, S = {0}}})
+	k.lamp(-60, 1.2, 35, C(255, 130, 40), 40, 2.5)
+	for a = 0, 2 do k.box(-60, 35, 3, 0.7, 0.7, C(90, 62, 40), M.Wood, a * 1.05, 0) end
+	for i = 0, 2 do
+		local a = i * 2.1
+		k.box(-60 + math.cos(a) * 6, 35 + math.sin(a) * 6, 6, 1.5, 1.5, C(100, 70, 45), M.Wood, -a + math.pi / 2)
 	end
-	-- rocks, ice spikes, pines, lamp posts
-	for _ = 1, 14 do
-		local x, z = rng:NextInteger(-115, 115), rng:NextInteger(-115, 115)
-		if V(x, 0, z).Magnitude > 40 and not k.nearSpawn(x, z, 12) then
-			k.box(x, z, rng:NextInteger(4, 8), rng:NextInteger(3, 6), rng:NextInteger(4, 8), C(90, 100, 110), M.Slate, rng:NextNumber(0, math.pi))
-		end
+	for _, p in {{-150, -140, 1.4}, {-138, -150, 1.1}, {-148, -100, 1.3}, {-120, -92, 1.0}, {-150, -75, 1.2}, {-105, -70, 1.1},
+		{-150, -30, 1.4}, {-118, -25, 1.0}, {-150, 30, 1.3}, {-135, 50, 1.1}, {-150, 70, 1.2}, {-112, -140, 1.2},
+		{148, 148, 1.4}, {135, 130, 1.1}, {150, 115, 1.2}, {-150, 150, 1.3}, {-100, 150, 1.0}, {150, -150, 1.2}} do
+		k.pine(p[1], p[2], p[3])
 	end
-	for _ = 1, 10 do
-		local x, z = rng:NextInteger(-110, 110), rng:NextInteger(-110, 110)
-		if V(x, 0, z).Magnitude > 38 and not k.nearSpawn(x, z, 12) then
-			k.box(x, z, 2.2, rng:NextInteger(6, 10), 2.2, C(170, 220, 255), M.Ice, rng:NextNumber(0, 1)).Transparency = 0.25
-		end
+
+	-- east: hangar with fuel tanks and pipes
+	k.house(125, -50, 30, 36, {floors = 1, fh = 13, color = C(120, 130, 140), mat = M.Metal, trim = yellow, trimMat = M.Metal,
+		floorColor = C(90, 96, 104), floorMat = M.Concrete, stairColor = steel, stairMat = M.DiamondPlate, doors = {W = {10}, S = {0}, N = {0}}})
+	k.lamp(125, 11, -50, C(255, 235, 200), 30, 1.2)
+	k.tank(115, -122, 10, 12, C(210, 210, 200))
+	k.tank(140, -102, 8, 10, C(210, 210, 200))
+	k.pipe(115, -112, 115, -70, 2, 1.4)
+	k.pipe(140, -97, 140, -70, 2, 1.4)
+	for _, b in {{103, -85}, {105, -88}, {100, -88}} do k.barrel(b[1], b[2], C(60, 120, 170)) end
+
+	-- middle cover: snow walls, rocks, lamp posts
+	for _, w in {{-50, -45, 0}, {50, 45, 0}, {-52, 48, math.pi / 2}, {52, -48, math.pi / 2}, {0, -62, 0}, {0, 54, 0},
+		{-95, -40, 0.4}, {95, 40, 0.4}, {-95, 75, 0}, {95, -80, 0}, {-40, -85, 0}, {40, -85, 0}} do
+		k.box(w[1], w[2], 10, 3.5, 2.5, snow, M.Snow, w[3])
 	end
-	for _ = 1, 30 do
-		local x, z = rng:NextInteger(-122, 122), rng:NextInteger(-122, 122)
-		if V(x, 0, z).Magnitude > 40 and (math.abs(x) > 100 or math.abs(z) > 100) and not k.nearSpawn(x, z, 10) then k.pine(x, z, rng:NextNumber(0.9, 1.5)) end
+	for _, r in {{-95, 30, 5}, {95, -30, 5}, {-125, 100, 6}, {130, 20, 4}, {-25, -150, 5}, {-140, 120, 6}} do k.rock(r[1], r[2], r[3], rng, C(90, 100, 110)) end
+	for _, p in {{-42, -42}, {42, -42}, {-42, 42}, {42, 42}, {0, -95}, {0, 90}, {-100, -88}, {100, -95}} do k.post(p[1], p[2], 12) end
+
+	-- 26 spawns spread through every area
+	for _, p in {{5, -112}, {-66, -118}, {74, -118}, {128, -45}, {-127, -52}, {-10, 90}, {40, 90}, {-80, 90}, {78, 130},
+		{-45, 130}, {10, 130}, {-125, 135}, {132, 95}, {-145, -20}, {-100, 40}, {140, 22}, {110, -88}, {-40, -95},
+		{40, -95}, {-110, -112}, {122, -148}, {-60, -20}, {60, 20}} do
+		k.spawn(p[1], p[2])
 	end
-	for i = 1, 8 do
-		local a = i / 8 * math.pi * 2
-		k.post(math.cos(a) * 92, math.sin(a) * 92, 12)
-	end
+	k.spawn(-95, 0, 23); k.spawn(95, 0, 23); k.spawn(-38, 72, 12)
 	return k.Spawns
 end
 
