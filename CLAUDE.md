@@ -137,4 +137,7 @@ gun in your hand ("[Weapon] world gun failed" in the log). Fix both together.
 Items should show up in their proper categories in the loadout menus. Which items are wrong is not yet confirmed.
 What the code does now (UI.luau renderLoadout): all six weapons sit in one list with only a small PRIMARY/SECONDARY
 tag per row; attachments are already grouped by Optic/Barrel/Grip/Mag per Config.Weapons[id].Categories; skins are
-one list. Likely fix: split the weapon list into Primary and Secondary sections. Confirm with the owner first.
+one list.
+Owner confirmed 2026-12-12: weapons, attachments, skins etc. all feel like one general list; everything should be in
+its own category. Plan: category tabs (Primary, Secondary in the weapon panel; Optic, Barrel, Grip, Mag, Skins in the
+right panel) so only one category shows at a time. Show the son a before/after of the menu.
