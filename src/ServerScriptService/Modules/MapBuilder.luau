@@ -82,6 +82,159 @@ local function kit(o, folder)
 			table.insert(k.Spawns, V(o.X + math.cos(a) * radius, o.Y + (y or 3), o.Z + math.sin(a) * radius))
 		end
 	end
+	function k.spawn(x, z, y)
+		table.insert(k.Spawns, V(o.X + x, o.Y + (y or 3), o.Z + z))
+	end
+	-- straight wall centred at (x,z), running along "x" or "z". holes = {{offset along wall, width, bottom, height}}
+	-- for doors and windows; the pieces around each hole are built so the hole stays open.
+	function k.wall(x, z, axis, len, h, t, holes, color, mat, y0)
+		y0 = y0 or 0
+		local list = table.clone(holes or {})
+		table.sort(list, function(a, b) return a[1] < b[1] end)
+		local function seg(a, b, bottom, top)
+			if b - a < 0.05 or top - bottom < 0.05 then return end
+			local mid, l = (a + b) / 2, b - a
+			if axis == "x" then k.box(x + mid, z, l, top - bottom, t, color, mat, 0, y0 + bottom)
+			else k.box(x, z + mid, t, top - bottom, l, color, mat, 0, y0 + bottom) end
+		end
+		local cur = -len / 2
+		for _, hl in list do
+			local a, b = hl[1] - hl[2] / 2, hl[1] + hl[2] / 2
+			seg(cur, a, 0, h)
+			seg(a, b, 0, hl[3])
+			seg(a, b, hl[3] + hl[4], h)
+			cur = b
+		end
+		seg(cur, len / 2, 0, h)
+	end
+	-- floor slab whose top is at `level`, with an optional rectangular hole {x0, x1, z0, z1} (stairwell)
+	function k.slab(cx, cz, w, d, level, hole, color, mat)
+		local x0, x1, z0, z1 = cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2
+		local function piece(ax, bx, az, bz)
+			if bx - ax > 0.05 and bz - az > 0.05 then k.box((ax + bx) / 2, (az + bz) / 2, bx - ax, 1, bz - az, color, mat, 0, level - 1) end
+		end
+		if not hole then piece(x0, x1, z0, z1) return end
+		piece(x0, hole[1], z0, z1)
+		piece(hole[2], x1, z0, z1)
+		piece(hole[1], hole[2], z0, hole[3])
+		piece(hole[1], hole[2], hole[4], z1)
+	end
+	-- enterable building, w along X and d along Z. opts: floors, fh (floor height), color, mat, trim,
+	-- doors = {N = {offsets}, S = ..., E = ..., W = ...} (N is the -Z side). Every wall gets windows where there's room,
+	-- the roof has a waist-high parapet, and ramps climb along the inside walls through each floor to the roof.
+	function k.house(cx, cz, w, d, opts)
+		local floors, fh, t = opts.floors or 1, opts.fh or 11, 1
+		local col, mat, trim = opts.color, opts.mat or M.Brick, opts.trim or C(120, 84, 54)
+		local doors = opts.doors or {}
+		local DW, DH, WW, WB, WH = 5, 8, 3.5, 4.5, 3
+		k.box(cx, cz, w, 0.4, d, opts.floorColor or C(150, 110, 76), M.WoodPlanks)
+		local sides = {
+			N = {cx, cz - d / 2 + t / 2, "x", w}, S = {cx, cz + d / 2 - t / 2, "x", w},
+			W = {cx - w / 2 + t / 2, cz, "z", d - 2 * t}, E = {cx + w / 2 - t / 2, cz, "z", d - 2 * t},
+		}
+		for i = 0, floors - 1 do
+			for name, s in sides do
+				local holes = {}
+				if i == 0 then for _, off in doors[name] or {} do table.insert(holes, {off, DW, 0, DH}) end end
+				local len = s[4]
+				for off = -len / 2 + 4, len / 2 - 4, 7 do
+					local clear = true
+					for _, hl in holes do if math.abs(hl[1] - off) < (hl[2] + WW) / 2 + 1 then clear = false end end
+					if clear then table.insert(holes, {off, WW, WB, WH}) end
+				end
+				k.wall(s[1], s[2], s[3], len, fh, t, holes, col, mat, i * fh)
+			end
+			local ty = (i + 1) * fh - 0.3 -- trim band between floors: four strips on the outside of the walls
+			k.box(cx, cz - d / 2 - 0.15, w + 0.6, 0.6, 0.3, trim, M.Wood, 0, ty); k.box(cx, cz + d / 2 + 0.15, w + 0.6, 0.6, 0.3, trim, M.Wood, 0, ty)
+			k.box(cx - w / 2 - 0.15, cz, 0.3, 0.6, d, trim, M.Wood, 0, ty); k.box(cx + w / 2 + 0.15, cz, 0.3, 0.6, d, trim, M.Wood, 0, ty)
+		end
+		-- stair ramps: alternate west/east inner strips so a ramp never runs under the next one
+		local innerD = d - 2 * t
+		local zStart = cz - d / 2 + t + 2.5 -- small landing between the back wall and the foot of each ramp
+		local run = math.min(innerD - 3.5, fh * 1.6)
+		local SW, HW = 5, 6.5 -- ramp width; stairwell hole is wider so shoulders clear the floor above
+		for i = 0, floors - 1 do
+			local west = i % 2 == 0
+			local edge = west and (cx - w / 2 + t) or (cx + w / 2 - t)
+			local dir = west and 1 or -1
+			k.ramp(edge + dir * SW / 2, zStart, SW, run, fh, math.pi, C(130, 92, 58), M.WoodPlanks, i * fh)
+			local hx0, hx1 = math.min(edge, edge + dir * HW), math.max(edge, edge + dir * HW)
+			k.slab(cx, cz, w, d, (i + 1) * fh, {hx0, hx1, zStart - 0.5, zStart + run + 0.5}, col, M.Concrete)
+			-- over the last few studs the floor closes in to meet the ramp edge, so you step off sideways without a gap
+			local fx0, fx1 = math.min(edge + dir * SW, edge + dir * HW), math.max(edge + dir * SW, edge + dir * HW)
+			local fz0, fz1 = zStart + run - 3, zStart + run + 0.5
+			k.box((fx0 + fx1) / 2, (fz0 + fz1) / 2, fx1 - fx0, 1, fz1 - fz0, col, M.Concrete, 0, (i + 1) * fh - 1)
+		end
+		local H = floors * fh
+		for _, s in sides do k.wall(s[1], s[2], s[3], s[4], 3, t, nil, col, mat, H) end -- roof parapet
+	end
+	-- railway boxcar you can walk through (doors on both long sides)
+	function k.boxcar(x, z, len, color)
+		for _, dx in {-len / 2 + 4, len / 2 - 4} do k.box(x + dx, z, 5, 1.5, 7, C(40, 38, 36), M.Metal) end
+		k.box(x, z, len, 0.8, 9, C(70, 60, 50), M.Metal, 0, 1.5)
+		local y0 = 2.3
+		k.wall(x, z - 4, "x", len, 8, 1, {{0, 6, 0, 7}}, color, M.CorrodedMetal, y0)
+		k.wall(x, z + 4, "x", len, 8, 1, {{0, 6, 0, 7}}, color, M.CorrodedMetal, y0)
+		k.box(x - len / 2 + 0.5, z, 1, 8, 7, color, M.CorrodedMetal, 0, y0)
+		k.box(x + len / 2 - 0.5, z, 1, 8, 7, color, M.CorrodedMetal, 0, y0)
+		k.box(x, z, len + 0.6, 0.6, 9.6, C(80, 70, 62), M.Metal, 0, y0 + 8)
+		k.box(x, z - 5.2, 6, 1.1, 2, C(80, 70, 62), M.Metal) -- step up to each door
+		k.box(x, z + 5.2, 6, 1.1, 2, C(80, 70, 62), M.Metal)
+	end
+	-- storage tank with bands and a domed top
+	function k.tank(x, z, d, h, color)
+		k.cyl(x, z, h, d, color, M.Metal)
+		for _, y in {h * 0.3, h * 0.7} do k.cyl(x, z, 0.5, d + 0.3, C(60, 60, 66), M.Metal, y) end
+		part(folder, V(d * 0.95, d * 0.3, d * 0.95), CFrame.new(o.X + x, o.Y + h, o.Z + z), color, M.Metal, {Shape = Enum.PartType.Ball})
+	end
+	-- horizontal pipe between two points on the same X or Z line, centre at height y
+	function k.pipe(x1, z1, x2, z2, y, d, color)
+		local len = math.max(math.abs(x2 - x1), math.abs(z2 - z1))
+		local yaw = (x1 == x2) and math.rad(90) or 0
+		return part(folder, V(len, d, d), CFrame.new(o.X + (x1 + x2) / 2, o.Y + y, o.Z + (z1 + z2) / 2) * CFrame.Angles(0, yaw, 0), color or C(110, 104, 96), M.Metal, {Shape = Enum.PartType.Cylinder})
+	end
+	-- lumpy boulder from a few tilted blocks; rng keeps every round identical
+	function k.rock(x, z, s, rng, color)
+		for i = 1, 3 do
+			local cf = CFrame.new(o.X + x + rng:NextNumber(-s, s) * 0.3, o.Y + s * 0.3 * i / 2, o.Z + z + rng:NextNumber(-s, s) * 0.3)
+				* CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, math.pi), rng:NextNumber(-0.4, 0.4))
+			part(folder, V(s * (1.1 - i * 0.2), s * 0.7, s * (1 - i * 0.15)), cf, color or C(168, 112, 80), M.Rock)
+		end
+	end
+	-- wooden fence along X or Z from (x1,z1) to (x2,z2)
+	function k.fence(x1, z1, x2, z2, color)
+		color = color or C(120, 84, 54)
+		local len = math.max(math.abs(x2 - x1), math.abs(z2 - z1))
+		local alongX = z1 == z2
+		for s = 0, len, 6 do
+			k.box(alongX and math.min(x1, x2) + s or x1, alongX and z1 or math.min(z1, z2) + s, 0.6, 4, 0.6, color, M.Wood)
+		end
+		for _, y in {1.5, 3.2} do
+			k.box((x1 + x2) / 2, (z1 + z2) / 2, alongX and len or 0.3, 0.4, alongX and 0.3 or len, color, M.Wood, 0, y)
+		end
+	end
+	function k.cactus(x, z, g)
+		g = g or C(70, 130, 70)
+		k.cyl(x, z, 8, 1.8, g, M.Grass)
+		k.box(x + 1.3, z, 2.6, 0.9, 0.9, g, M.Grass, 0, 3.5)
+		k.cyl(x + 2.4, z, 3.5, 1.2, g, M.Grass, 3.5)
+		k.box(x - 1.3, z, 2.6, 0.9, 0.9, g, M.Grass, 0, 4.8)
+		k.cyl(x - 2.4, z, 3, 1.2, g, M.Grass, 4.8)
+	end
+	-- market stall: table, crates and a cloth awning on four posts
+	function k.stall(x, z, cloth, wood)
+		wood = wood or C(120, 84, 54)
+		for _, d in {{-3.5, -2.5}, {3.5, -2.5}, {-3.5, 2.5}, {3.5, 2.5}} do k.box(x + d[1], z + d[2], 0.5, 7, 0.5, wood, M.Wood) end
+		part(folder, V(8.6, 0.3, 6.6), CFrame.new(o.X + x, o.Y + 7.3, o.Z + z) * CFrame.Angles(math.rad(8), 0, 0), cloth, M.Fabric)
+		k.box(x, z, 7, 2.6, 2.4, wood, M.WoodPlanks)
+		k.box(x - 2, z, 1.6, 1.2, 1.6, C(200, 150, 60), M.Wood, 0.3, 2.6)
+		k.box(x + 1.8, z, 1.4, 1.4, 1.4, C(170, 70, 50), M.Wood, -0.2, 2.6)
+	end
+	function k.crates(x, z, s, yaw, stack, color)
+		color = color or C(140, 98, 62)
+		k.box(x, z, s, s, s, color, M.Wood, yaw)
+		if stack and stack > 1 then k.box(x, z, s * 0.8, s * 0.8, s * 0.8, color, M.Wood, yaw + 0.3, s) end
+	end
 	function k.nearSpawn(x, z, r)
 		for _, s in k.Spawns do
 			if (V(s.X - o.X, 0, s.Z - o.Z) - V(x, 0, z)).Magnitude < r then return true end
@@ -94,68 +247,110 @@ end
 local builders = {}
 
 ---------------------------------------------------------------------------------------
+-- Desert outpost town, 300 x 300 (was a 240 open square). Fort in the middle; market street to the north, train depot
+-- to the south, oil yard to the west, mesa to the east. Layout is fixed (no random scatter) so routes stay readable.
 builders.Dustyard = function(o, folder)
 	local k = kit(o, folder)
-	local adobe, wood, sandbag = C(184, 134, 92), C(140, 98, 62), C(196, 176, 130)
+	local adobe, adobe2, wood, sandbag = C(184, 134, 92), C(200, 158, 112), C(140, 98, 62), C(196, 176, 130)
+	local dirt = C(170, 140, 96)
 	local rng = Random.new(7)
-	k.arena(240, 28, C(224, 190, 130), M.Sand, adobe, M.Brick)
-	k.ringSpawns(98, 12, 3)
-	part(folder, V(14, 0.2, 236), CFrame.new(o.X, o.Y + 0.1, o.Z), C(170, 140, 96), M.Ground)
-	part(folder, V(236, 0.2, 14), CFrame.new(o.X, o.Y + 0.1, o.Z), C(170, 140, 96), M.Ground)
-	-- central tower
-	k.box(0, 0, 26, 12, 26, adobe, M.Brick)
-	k.box(-12.5, 0, 1, 3, 24, adobe, M.Brick, 0, 12)
-	k.box(12.5, 0, 1, 3, 24, adobe, M.Brick, 0, 12)
-	k.ramp(0, 35, 10, 22, 12, 0, wood, M.WoodPlanks)
-	k.ramp(0, -35, 10, 22, 12, math.pi, wood, M.WoodPlanks)
-	for _, sx in {-1, 1} do for _, sz in {-1, 1} do k.lamp(sx * 11, 15.5, sz * 11, C(255, 190, 110), 40, 2) end end
-	-- corner watch towers
-	for _, sx in {-1, 1} do
-		for _, sz in {-1, 1} do
-			local cx, cz = sx * 100, sz * 100
-			for _, d in {{-6, -6}, {6, -6}, {-6, 6}, {6, 6}} do k.box(cx + d[1], cz + d[2], 1.5, 14, 1.5, wood, M.Wood) end
-			k.box(cx, cz, 16, 1, 16, wood, M.WoodPlanks, 0, 14)
-			for _, d in {{-8, -8}, {8, -8}, {-8, 8}, {8, 8}} do k.box(cx + d[1] * 0.95, cz + d[2] * 0.95, 1, 7, 1, wood, M.Wood, 0, 15) end
-			k.box(cx, cz, 19, 0.8, 19, adobe, M.Brick, 0, 22)
-			k.ramp(sx * 62, cz, 8, 30, 15, -math.asin(sx), wood, M.WoodPlanks)
-			k.lamp(cx, 20.5, cz, C(255, 200, 120), 35, 2)
-		end
-	end
-	-- cover walls + sandbag arcs
-	for _, z in {-60, 60} do for _, x in {-70, -35, 35, 70} do k.box(x, z, 14, 6, 2, adobe, M.Brick) end end
-	for _, x in {-60, 60} do for _, z in {-45, 0, 45} do k.box(x, z, 2, 6, 14, adobe, M.Brick) end end
-	for _, c in {{-45, -45}, {45, -45}, {-45, 45}, {45, 45}} do
+	local S = 300
+	k.arena(S, 28, C(224, 190, 130), M.Sand, adobe, M.Brick)
+	-- roads: the two main roads cross at the fort; market street runs east-west in the north
+	part(folder, V(14, 0.2, S - 4), CFrame.new(o.X, o.Y + 0.1, o.Z), dirt, M.Ground)
+	part(folder, V(S - 4, 0.2, 14), CFrame.new(o.X, o.Y + 0.1, o.Z), dirt, M.Ground)
+	part(folder, V(S - 4, 0.2, 12), CFrame.new(o.X, o.Y + 0.1, o.Z - 96), dirt, M.Ground)
+
+	-- centre: two-storey fort (door on every side, windows upstairs, roof parapet) and a water tower
+	k.house(0, 0, 30, 30, {floors = 2, fh = 10, color = adobe, doors = {N = {0}, S = {0}, E = {0}, W = {0}}})
+	for _, sx in {-1, 1} do for _, sz in {-1, 1} do k.lamp(sx * 14, 23.6, sz * 14, C(255, 190, 110), 40, 2) end end
+	for _, d in {{-5, -5}, {5, -5}, {-5, 5}, {5, 5}} do k.box(-30 + d[1], 30 + d[2], 1.2, 18, 1.2, wood, M.Wood) end
+	k.cyl(-30, 30, 10, 13, C(150, 120, 90), M.WoodPlanks, 18)
+	part(folder, V(14, 4, 14), CFrame.new(o.X - 30, o.Y + 29.5, o.Z + 30), C(110, 80, 60), M.Wood, {Shape = Enum.PartType.Ball})
+	for _, c in {{30, 30}, {30, -30}, {-30, -30}} do -- sandbag arcs on the plaza corners
 		for i = 0, 5 do
-			local a = i * 0.45
+			local a = i * 0.45 + math.atan2(-c[2], -c[1]) - 1.1
 			k.box(c[1] + math.cos(a) * 8, c[2] + math.sin(a) * 8, 6, 2.4, 2.4, sandbag, M.Fabric, -a)
 		end
 	end
-	-- crates, barrels, cacti
-	for _ = 1, 38 do
-		local x, z = rng:NextInteger(-105, 105), rng:NextInteger(-105, 105)
-		if V(x, 0, z).Magnitude > 28 and math.abs(x) > 9 and math.abs(z) > 9 and not k.nearSpawn(x, z, 14) then
-			local s = rng:NextInteger(5, 9)
-			local yaw = rng:NextNumber(0, math.pi)
-			k.box(x, z, s, s, s, wood, M.Wood, yaw)
-			if rng:NextNumber() > 0.7 then k.box(x, z, s * 0.8, s * 0.8, s * 0.8, wood, M.Wood, yaw + 0.3, s) end
-		end
+
+	-- north: market street, houses on both sides (doors face the street; south row also opens toward the fort)
+	for _, h in {{-112, 22, 2}, {-78, 18, 1}, {45, 20, 1}, {82, 22, 2}, {118, 18, 1}} do
+		k.house(h[1], -124, h[2], 18, {floors = h[3], color = (h[1] % 2 == 0) and adobe or adobe2, doors = {S = {0}, N = {h[2] / 4}}})
 	end
-	for _ = 1, 22 do
-		local x, z = rng:NextInteger(-105, 105), rng:NextInteger(-105, 105)
-		if V(x, 0, z).Magnitude > 26 and math.abs(x) > 9 and math.abs(z) > 9 and not k.nearSpawn(x, z, 12) then
-			if rng:NextNumber() > 0.4 then
-				k.barrel(x, z, rng:NextNumber() > 0.5 and C(190, 70, 40) or C(200, 170, 50))
-				k.barrel(x + 2.8, z + 1, C(190, 70, 40))
-			else
-				local g = C(70, 130, 70)
-				k.cyl(x, z, 8, 1.8, g, M.Grass)
-				k.box(x + 1.3, z, 2.6, 0.9, 0.9, g, M.Grass, 0, 3.5)
-				k.cyl(x + 2.4, z, 3.5, 1.2, g, M.Grass, 3.5)
-				k.box(x - 1.3, z, 2.6, 0.9, 0.9, g, M.Grass, 0, 4.8)
-				k.cyl(x - 2.4, z, 3, 1.2, g, M.Grass, 4.8)
-			end
-		end
+	for _, h in {{-110, 20, 1}, {-62, 20, 2}, {52, 20, 2}, {100, 22, 1}} do
+		k.house(h[1], -68, h[2], 16, {floors = h[3], color = (h[1] % 4 == 0) and adobe2 or adobe, doors = {N = {0}, S = {-h[2] / 4}}})
 	end
+	k.stall(-22, -106, C(200, 60, 50)); k.stall(22, -106, C(60, 120, 190))
+	k.stall(-26, -86, C(230, 180, 60)); k.stall(26, -86, C(80, 160, 90))
+	k.crates(-36, -104, 4, 0.2, 2); k.crates(36, -88, 4, -0.3, 1)
+
+	-- south: train depot. Track across the map, three walk-through boxcars, platform and station building
+	for _, z in {109.5, 114.5} do k.box(0, z, S - 6, 0.5, 0.4, C(90, 90, 96), M.Metal) end
+	for x = -144, 144, 6 do k.box(x, 112, 1.6, 0.3, 8, C(100, 74, 50), M.Wood) end
+	k.boxcar(-95, 112, 26, C(150, 70, 50)); k.boxcar(-45, 112, 26, C(90, 100, 120)); k.boxcar(70, 112, 26, C(170, 130, 60))
+	k.box(42, 92, 60, 2, 10, C(160, 150, 140), M.Concrete)
+	k.house(42, 72, 26, 14, {floors = 1, color = adobe2, doors = {N = {-6}, S = {6}, W = {0}}})
+	k.crates(20, 92, 4, 0.1, 2) -- (stands on the platform edge as cover)
+	-- southwest corral and the two south watchtowers
+	k.fence(-120, 55, -80, 55); k.fence(-120, 85, -104, 85); k.fence(-96, 85, -80, 85)
+	k.fence(-120, 55, -120, 85); k.fence(-80, 55, -80, 66); k.fence(-80, 74, -80, 85)
+	for _, b in {{-110, 63}, {-108, 66}, {-92, 78}} do k.box(b[1], b[2], 4, 3, 5, C(214, 186, 100), M.Fabric, 0.2) end
+	k.box(-100, 72, 8, 2, 2.5, wood, M.WoodPlanks)
+	for _, sx in {-1, 1} do
+		local cx, cz = sx * 128, 133
+		for _, d in {{-6, -6}, {6, -6}, {-6, 6}, {6, 6}} do k.box(cx + d[1], cz + d[2], 1.5, 14, 1.5, wood, M.Wood) end
+		k.box(cx, cz, 16, 1, 16, wood, M.WoodPlanks, 0, 14)
+		for _, d in {{-8, -8}, {8, -8}, {-8, 8}, {8, 8}} do k.box(cx + d[1] * 0.95, cz + d[2] * 0.95, 1, 7, 1, wood, M.Wood, 0, 15) end
+		k.box(cx, cz, 19, 0.8, 19, adobe, M.Brick, 0, 22)
+		k.ramp(cx - sx * 38, cz, 8, 30, 15, -math.asin(sx), wood, M.WoodPlanks)
+		k.lamp(cx, 20.5, cz, C(255, 200, 120), 35, 2)
+	end
+	k.house(108, 68, 16, 14, {floors = 1, color = adobe, doors = {W = {0}, N = {3}}}) -- southeast shed
+
+	-- west: oil yard. Tanks, pipes (crouch cover), a shack, and a derrick whose platform looks down the main road
+	k.tank(-118, -26, 18, 14, C(190, 186, 176)); k.tank(-118, 26, 18, 14, C(176, 90, 60)); k.tank(-82, -28, 12, 10, C(190, 186, 176))
+	k.pipe(-109, -26, -88, -26, 1.6, 2.2); k.pipe(-109, 26, -64, 26, 1.4, 2); k.pipe(-64, 26, -64, 12, 1.4, 2)
+	k.house(-62, -28, 14, 12, {floors = 1, color = adobe2, doors = {E = {0}, W = {0}}})
+	for _, d in {{-6, -6}, {6, -6}, {-6, 6}, {6, 6}} do
+		part(folder, V(1.2, 17, 1.2), CFrame.new(o.X - 134 + d[1] * 0.8, o.Y + 8, o.Z + d[2] * 0.8) * CFrame.Angles(math.rad(-d[2] * 0.7), 0, math.rad(d[1] * 0.7)), C(90, 80, 70), M.Metal)
+	end
+	k.box(-134, 0, 12, 1, 12, wood, M.WoodPlanks, 0, 16)
+	k.wall(-134, -6, "x", 12, 3, 0.4, nil, C(90, 80, 70), M.Metal, 17); k.wall(-134, 6, "x", 12, 3, 0.4, nil, C(90, 80, 70), M.Metal, 17)
+	k.wall(-140, 0, "z", 12, 3, 0.4, nil, C(90, 80, 70), M.Metal, 17)
+	for y = 22, 34, 4 do k.box(-134, 0, 6 - (y - 22) * 0.3, 0.6, 6 - (y - 22) * 0.3, C(90, 80, 70), M.Metal, 0, y) end
+	k.ramp(-96, 0, 7, 32, 16, math.pi / 2, wood, M.WoodPlanks) -- lines up with the platform (between its legs)
+	for _, b in {{-95, -12}, {-100, 40}, {-70, -45}, {-140, -50}, {-48, 10}} do
+		k.barrel(b[1], b[2], C(190, 70, 40)); k.barrel(b[1] + 2.8, b[2] + 1, C(200, 170, 50))
+	end
+
+	-- east: mesa with a ramp up from the main road, rocks and low cover on top
+	k.box(116, 0, 48, 12, 60, C(196, 140, 96), M.Sandstone)
+	k.box(116, 0, 46, 0.4, 58, C(214, 170, 116), M.Sand, 0, 12)
+	k.ramp(66, 0, 10, 26, 12, -math.pi / 2, C(196, 140, 96), M.Sandstone)
+	for _, r in {{90, -34, 8}, {95, 34, 9}, {140, 36, 7}, {140, -36, 8}, {70, 30, 6}, {72, -36, 7}} do k.rock(r[1], r[2], r[3], rng) end
+	k.box(110, -15, 12, 3, 2, C(176, 120, 84), M.Rock, 0.3, 12.4); k.box(126, 12, 2, 3, 12, C(176, 120, 84), M.Rock, -0.2, 12.4)
+
+	-- cover ring between the fort and the districts: low walls (crouch), crate stacks, two ruined L walls
+	k.box(-40, -15, 14, 4, 2, adobe, M.Brick); k.box(40, 15, 14, 4, 2, adobe, M.Brick)
+	k.box(-15, 40, 2, 4, 14, adobe, M.Brick); k.box(15, -40, 2, 4, 14, adobe, M.Brick)
+	for _, c in {{-30, -48, 6, 2}, {35, -48, 5, 1}, {-48, 35, 6, 1}, {30, 50, 6, 2}, {62, -22, 5, 2}, {-62, 20, 5, 1}, {15, -62, 6, 1}, {-15, 62, 5, 2}} do
+		k.crates(c[1], c[2], c[3], c[1] * 0.01, c[4])
+	end
+	for _, r in {{-45, -50, 1}, {55, 55, -1}} do
+		k.box(r[1], r[2] - r[3] * 5, 2, 9, 12, adobe, M.Brick); k.box(r[1] + r[3] * 5, r[2] - r[3] * 10, 12, 9, 2, adobe, M.Brick)
+	end
+	for _, c in {{130, -60}, {80, 42}, {-130, -70}, {-30, 125}, {130, 60}, {-55, 95}} do k.cactus(c[1], c[2]) end
+	-- lamp posts along the roads
+	for _, p in {{9, -40}, {-9, 40}, {40, 9}, {-40, -9}, {-40, -90}, {40, -102}, {8, 100}} do k.post(p[1], p[2], 10) end
+
+	-- 23 spawns spread over every area; MatchService still picks the one farthest from enemies
+	for _, s in {{-135, -96}, {-60, -96}, {60, -96}, {135, -96}, {-112, -124}, {82, -124}, {-140, -45}, {-60, -45},
+		{-140, 40}, {-75, 10}, {140, -45}, {140, 45}, {70, -25}, {-135, 95}, {-70, 90}, {-10, 135}, {100, 95},
+		{135, 100}, {42, 72}, {-98, 62}, {25, -55}, {-25, 60}} do
+		k.spawn(s[1], s[2])
+	end
+	k.spawn(120, 0, 15) -- on the mesa
 	return k.Spawns
 end
 

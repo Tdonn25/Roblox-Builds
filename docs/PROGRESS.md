@@ -156,3 +156,19 @@ labelled "taken from another game" and could be removed by Roblox later. Weak sl
 - Tuning in Config: CrouchDrop, SlideDrop, PoseBlendSpeed, CrouchPose, SlidePose, GunArmPose.
 - Screenshots: docs/screenshots/poses (before_*, after_*). Tested in test10/test11, log clean.
 - Not checked with two real players yet (others' clients drawing the pose).
+
+### 4. Dustyard rebuilt: APPROVED by the owner and son 2026-12-12 ("apply similar to other maps")
+- Size 240 -> 300 studs square (+25% width, +56% area). Designed layout replaces random scatter:
+  fort in the centre (2 floors + roof, enterable), market street with 9 enterable houses (north), train depot with
+  3 walk-through boxcars, platform and station (south), oil yard with tanks, pipes and a derrick sniper perch
+  looking down the main road (west), mesa with a ramp (east), corral + two watchtowers (south corners).
+- New kit helpers in MapBuilder (reusable for the other maps): spawn, wall (with door/window holes), slab (with
+  stairwell), house, boxcar, tank, pipe, rock, fence, cactus, stall, crates.
+- Counts: parts 211 -> 1077, lights 8 -> 13, spawns 12 (one ring) -> 23 spread out (0 blocked), build 2.8 -> ~13 ms.
+- Walked in play (test12): fort ground -> floor 1 -> roof, 1- and 2-storey houses to the roof, derrick platform,
+  mesa top, watchtower, through a boxcar. Fixed on the way: stairwell too narrow, trim band blocking stairs,
+  gap at top of ramps, derrick ramp off the platform, spawn on the corral trough.
+- Size checks: diagonal ~424 studs; weapon ranges (70-800) and the 400-stud tracer cap still fit; deathY default
+  fine; RoundTime/ScoreLimit is item 8. FPS could not be measured (Studio caps an unfocused window at 15 fps,
+  the lobby read the same). Not yet played through a real vote onto Dustyard (tested by swapping the map in a match).
+- Screenshots: docs/screenshots/dustyard (before_*, after_*).
