@@ -833,8 +833,10 @@ Own Studio place builds/trees-work3.rbxlx in the worktree (reloaded from `rojo b
   8 trees the head bumps the lowest leaves and the camera dips 0.3-0.7 studs in for an instant (not a place you can
   stay, body visible). Skyline: jumping at 6 planter trees, max 0.3 studs at a jump. Dropped on top of 5 Neon and 6
   Skyline trees: slid off every time, health 100. Tree-house floor after the fix: 0/144 shots in stopped by leaves.
-- Not tested: the two-player check (shoot out of / into a tree with two players) needs Studio Test tab > Clients:
-  2 Players > Start in this thread's Studio. Frost pines can still be climbed like stairs and stood on top (in the
-  open, not hidden): left alone.
+- Two-player test (local server, 2 players, Jungle Temple FFA, owner started it) 2026-12-13: Player1 on the
+  tree-house floor (head not inside any leaves), Player2 on the ground below at (112,33). Each could see the
+  other's head (line of sight clear) and five aimed shots through the real Fire remote killed the other, both
+  ways. No errors on server or either client. Bushes and the other maps weren't checked with two players.
+- Frost pines can still be climbed like stairs and stood on top (in the open, not hidden): left alone.
 - Pictures docs/screenshots/trees/ (red block figure = stand-in player): jungle_treehouse_outside/inside,
   neon_outside, skyline_outside, _before and _after; neon_inside_before (no "inside" after: you can't get there).
