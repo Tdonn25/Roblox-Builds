@@ -81,13 +81,13 @@ v1 is done when:
 | 32 | No hiding in or shooting out of trees | Done | | Frost Outpost pines still climbable (see item 35) |
 | 33 | Death: body falls, death screen with menus, respawn or spectate | Done | | |
 | 34 | Bug: after a respawn, no guns or a second reset shortly after | Done | | |
-| 35 | Map glitches, especially at the edges along the bottom of the walls | Built | test41 | Merged; son reviews. Small flicker spots left on Neon, Jungle, Skyline, Foundry |
-| 36 | Unlimited reloads in Free for All | Open | | Thread started 2026-12-16 (36, 37, 39) |
-| 37 | Kill list at the top of the screen (who is winning) | Open | | Thread started 2026-12-16 (36, 37, 39) |
+| 35 | Map glitches, especially at the edges along the bottom of the walls | Built | test43 | Merged; son reviews. Small flicker spots left on Neon, Jungle, Skyline, Foundry |
+| 36 | Unlimited reloads in Free for All | Built, two-player checked | test43 | Son reviews |
+| 37 | Kill list at the top of the screen (who is winning) | Built, two-player checked | test43 | Son reviews |
 | 38 | Gun and scope accuracy: look deeper, improve | Open | | On hold (owner, 2026-12-16): another session; findings and plan first |
-| 39 | Lean as a toggle instead of holding the button | Open | | Thread started 2026-12-16 (36, 37, 39) |
+| 39 | Lean as a toggle instead of holding the button | Built, two-player checked | test43 | Son reviews |
 
-The newest build, `builds/ArenaStrike-test41-maps.rbxlx`, contains items 1-35.
+The newest build, `builds/ArenaStrike-test43.rbxlx`, contains items 1-37 and 39.
 
 ---
 
