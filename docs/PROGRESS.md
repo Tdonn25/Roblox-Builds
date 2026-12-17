@@ -900,7 +900,28 @@ Report: "you sometimes respawn with no guns. Or it lets you play after respawnin
   player overlap with a slow first load (forced; could happen joining just as a round starts), you can be "in the match"
   but standing in the lobby. (3) Deaths already saved with item 33 builds may be counted twice; left alone.
 
-### Item 35: map glitches: FOUND 2026-12-16, nothing fixed yet, waiting for the owner's yes (branch claude/map-glitches-469d66)
+### Item 35: map glitches: 2 and 3 fixed 2026-12-16, pending the son's review (branch claude/map-glitches-469d66)
+Build: ArenaStrike-test41-maps.rbxlx. Pictures: docs/screenshots/map-glitches/*_before.jpg and *_after.jpg.
+DECISIONS (owner, 2026-12-16): fix 2 and 3 below, NOT 1. The way out of Dustyard with Dash stays, as something to find by
+accident, so no invisible walls above the border walls. Later the same day: skip the tests outside the walls and of
+standing on top of a wall as a sniper spot; if those are possible it's ok.
+What changed (MapBuilder, values in Config.MapEdges):
+- Border walls reach 8 studs below the ground (WallDepth), so no sky shows under them. Same height above ground.
+- Building floors sit 0.05 in from the outer wall faces (SlabInset), so they no longer flicker. Also Frost's open containers,
+  and one ruined wall on Dustyard moved by 0.1 for the same reason.
+- NEW FINDING, a likely cause of "sky at the bottom of buildings": just after a respawn on Dustyard a thin line of sky ran
+  through the sand beside a building, gone 9 seconds later (dustyard_ground_crack_before.jpg). Probably Roblox's terrain
+  still loading its detail. Two ground-coloured sheets now lie just under the surface so a crack shows ground, not sky.
+  Seen once and never reproduced on purpose, so this fix is NOT proven.
+- Terrain sticks out a little past the walls, so on Dustyard, Frost and Jungle an invisible strip along the outside kills
+  anyone who lands there (the owner asked that nobody can stand outside).
+Checked: sky lines 0 on all six walled maps; flicker 0 on Dustyard, Frost and Backrooms, tiny leftovers on Neon, Jungle,
+Skyline and Foundry (not from houses). All seven maps started in Play with a gun in hand, log clean. Dustyard: 24 pushes at
+the wall foot, 0 got out. Drops outside Dustyard's walls: 6 of 8 gave one clean death; the other 2 were not valid tests (the
+player was still being placed). Then stopped, as the owner asked.
+Not checked: drops outside and wall pushes on Frost and Jungle with the new code, standing on a wall top, two players, a phone.
+
+What was found first (before the fixes):
 Owner: on most maps you can see the sky at the bottom of the border wall, and at the bottom of a lot of the buildings.
 Own Studio place builds/map-glitches.rbxlx in the worktree (a `rojo build`, no live sync, port 34878 not used).
 Pictures: docs/screenshots/map-glitches/*_before.jpg.

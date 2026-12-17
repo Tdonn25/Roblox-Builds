@@ -80,10 +80,12 @@ local function kit(o, folder)
 	function k.arena(size, wallH, floorColor, floorMat, wallColor, wallMat)
 		if floorColor then part(folder, V(size, 2, size), CFrame.new(o.X, o.Y - 1, o.Z), floorColor, floorMat) end
 		local h = size / 2
-		k.box(0, -h - 1, size + 4, wallH, 2, wallColor, wallMat)
-		k.box(0, h + 1, size + 4, wallH, 2, wallColor, wallMat)
-		k.box(-h - 1, 0, 2, wallH, size + 4, wallColor, wallMat)
-		k.box(h + 1, 0, 2, wallH, size + 4, wallColor, wallMat)
+		-- the walls go on below the ground (item 35): terrain dips at its edge, and the sky showed under them there
+		local deep = liveBuild and Config.MapEdges.WallDepth or 0 -- not in the vote preview (no terrain there to hide it)
+		k.box(0, -h - 1, size + 4, wallH + deep, 2, wallColor, wallMat, 0, -deep)
+		k.box(0, h + 1, size + 4, wallH + deep, 2, wallColor, wallMat, 0, -deep)
+		k.box(-h - 1, 0, 2, wallH + deep, size + 4, wallColor, wallMat, 0, -deep)
+		k.box(h + 1, 0, 2, wallH + deep, size + 4, wallColor, wallMat, 0, -deep)
 		part(folder, V(size + 4, 2, size + 4), CFrame.new(o.X, o.Y + wallH + 25, o.Z), wallColor, M.SmoothPlastic, {Transparency = 1})
 	end
 	-- Terrain ground (fix-list item 14 step 4). Flat terrain floor, top at ground level, covering the arena.
@@ -96,6 +98,25 @@ local function kit(o, folder)
 		workspace.Terrain:SetMaterialColor(mat, color)
 		-- smooth terrain shows its surface about 2 studs above the filled block, so fill to -2 for a surface at 0
 		workspace.Terrain:FillBlock(CFrame.new(o.X, o.Y - 6, o.Z), V(size, 8, size), mat)
+		-- terrain is drawn in blocks, and while their detail loads (just after you spawn, or moving fast) thin cracks open
+		-- between them and the sky showed through, often beside buildings (item 35). These ground-coloured sheets lie just
+		-- under the surface to fill the cracks: one near the surface, one lower that reaches the walls where the ground dips.
+		for _, sheet in {{size - 24, -1}, {size, -5}} do
+			part(folder, V(sheet[1], 1, sheet[1]), CFrame.new(o.X, o.Y + sheet[2] - 0.5, o.Z), color, partMat or mat,
+				{Name = "UnderGround", CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false})
+		end
+		-- some terrain sticks out past the border walls: an invisible strip along their outside (item 35) means anyone
+		-- who gets over a wall dies there instead of standing on it. Same idea as Foundry's lava. Shots pass through it.
+		local mid = size / 2 + 2.5 + 8 -- starts half a stud out from the walls' outer faces, 16 wide
+		for _, s in {-1, 1} do
+			for _, sz in {{V(size + 37, 18, 16), V(0, -3, s * mid)}, {V(16, 18, size + 37), V(s * mid, -3, 0)}} do
+				local strip = part(folder, sz[1], CFrame.new(o + sz[2]), color, M.SmoothPlastic, {Name = "OutOfMap", Transparency = 1, CanCollide = false, CanQuery = false})
+				strip.Touched:Connect(function(hit)
+					local hum = hit.Parent and hit.Parent:FindFirstChildOfClass("Humanoid")
+					if hum and hum.Health > 0 then hum.Health = 0 end
+				end)
+			end
+		end
 	end
 	-- repaint a patch of the terrain floor (paths, roads, mud); a thin part in the preview
 	function k.paint(x, z, sx, sz, mat, color)
@@ -185,7 +206,8 @@ local function kit(o, folder)
 		local trimMat = opts.trimMat or M.Wood
 		local doors = opts.doors or {}
 		local DW, DH, WW, WB, WH = 5, 8, 3.5, 4.5, 3
-		k.box(cx, cz, w, 0.4, d, opts.floorColor or C(150, 110, 76), opts.floorMat or M.WoodPlanks)
+		local inset = Config.MapEdges.SlabInset -- floors stop just short of the outer wall faces, or the two flicker (item 35)
+		k.box(cx, cz, w - 2 * inset, 0.4, d - 2 * inset, opts.floorColor or C(150, 110, 76), opts.floorMat or M.WoodPlanks)
 		local sides = {
 			N = {cx, cz - d / 2 + t / 2, "x", w}, S = {cx, cz + d / 2 - t / 2, "x", w},
 			W = {cx - w / 2 + t / 2, cz, "z", d - 2 * t}, E = {cx + w / 2 - t / 2, cz, "z", d - 2 * t},
@@ -217,7 +239,8 @@ local function kit(o, folder)
 			local dir = west and 1 or -1
 			k.ramp(edge + dir * SW / 2, zStart, SW, run, fh, math.pi, opts.stairColor or C(130, 92, 58), opts.stairMat or M.WoodPlanks, i * fh)
 			local hx0, hx1 = math.min(edge, edge + dir * HW), math.max(edge, edge + dir * HW)
-			k.slab(cx, cz, w, d, (i + 1) * fh, {hx0, hx1, zStart - 0.5, zStart + run + 0.5}, col, M.Concrete)
+			-- (the hole runs a hair into the wall it touches, so the strip left inside that wall doesn't flicker either)
+			k.slab(cx, cz, w - 2 * inset, d - 2 * inset, (i + 1) * fh, {west and hx0 - inset or hx0, west and hx1 or hx1 + inset, zStart - 0.5, zStart + run + 0.5}, col, M.Concrete)
 			-- over the last few studs the floor closes in to meet the ramp edge, so you step off sideways without a gap
 			local fx0, fx1 = math.min(edge + dir * SW, edge + dir * HW), math.max(edge + dir * SW, edge + dir * HW)
 			local fz0, fz1 = zStart + run - 3, zStart + run + 0.5
@@ -305,7 +328,8 @@ local function kit(o, folder)
 			else k.box(x, z + L / 2 + 0.1, W - 1, H - 1, 0.2, dark, M.Metal, 0, 0.5) end
 			return
 		end
-		k.box(x, z, sx, 0.4, sz, dark, M.Metal)
+		local inset = Config.MapEdges.SlabInset -- see k.house
+		k.box(x, z, sx - 2 * inset, 0.4, sz - 2 * inset, dark, M.Metal)
 		k.box(x, z, sx, t, sz, color, M.CorrodedMetal, 0, H - t)
 		if along == "x" then
 			k.box(x, z - W / 2 + t / 2, L, H - t, t, color, M.CorrodedMetal)
@@ -435,7 +459,7 @@ builders.Dustyard = function(o, folder)
 	for _, c in {{-30, -48, 6, 2}, {35, -48, 5, 1}, {-48, 35, 6, 1}, {30, 50, 6, 2}, {62, -22, 5, 2}, {-62, 20, 5, 1}, {15, -62, 6, 1}, {-15, 62, 5, 2}} do
 		k.crates(c[1], c[2], c[3], c[1] * 0.01, c[4])
 	end
-	for _, r in {{-45, -50, 1}, {55, 55, -1}} do
+	for _, r in {{-45, -50, 1}, {55, 54.9, -1}} do -- (54.9, not 55: at 55 it flickered inside the station wall, item 35)
 		k.box(r[1], r[2] - r[3] * 5, 2, 9, 12, adobe, M.Brick); k.box(r[1] + r[3] * 5, r[2] - r[3] * 10, 12, 9, 2, adobe, M.Brick)
 	end
 	for _, c in {{130, -60}, {80, 42}, {-130, -70}, {-30, 125}, {130, 60}, {-55, 95}} do k.cactus(c[1], c[2]) end
