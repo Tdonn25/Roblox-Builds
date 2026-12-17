@@ -84,6 +84,9 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	end)
 	local corpses = Instance.new("Folder")
 	corpses.Name = "Corpses"; corpses.Parent = workspace
+	-- player -> the character they are playing now (item 34). Roblox fires Died a second time when a dead body is moved
+	-- to the Corpses folder, so a death only counts for this character, and only once.
+	local playing = {}
 	local dying = {} -- player -> {Char, Can (may respawn), At (os.clock of death)}: who is on the death screen
 
 	local function ragdoll(char)
@@ -129,6 +132,8 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	end
 
 	local function onDied(player, char)
+		if playing[player] ~= char then return end -- an old body, or a death already handled (item 34)
+		playing[player] = nil
 		WeaponService.Clear(player)
 		ModeService.HolderDied(player, char) -- Golden Shot: the gun drops here
 		ModeService.FlagCarrierDied(player, char) -- Capture the Flag: the flag drops here
@@ -261,6 +266,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		-- leaving the death screen (item 33): during a match the old body stays behind for a few seconds
 		local rec = dying[player]
 		dying[player] = nil
+		playing[player] = nil -- the old character is on its way out: its death no longer counts (item 34)
 		player:SetAttribute("DeadMode", nil)
 		local old = player.Character
 		local oldHum = old and old:FindFirstChildOfClass("Humanoid")
@@ -273,12 +279,16 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 		if not char then return end
 		local hum = char:WaitForChild("Humanoid", 5)
 		local root = char:WaitForChild("HumanoidRootPart", 5)
-		if not hum or not root then return end
+		if not hum or not root then
+			warn("[Match] spawn failed, the character did not finish loading: " .. player.Name) -- they would have no guns (item 34)
+			return
+		end
 		local pos = inMatch and pickSpawn(player) or lobbySpawns[math.random(#lobbySpawns)]
 		char:PivotTo(CFrame.new(pos) * CFrame.Angles(0, inMatch and math.rad(math.random(0, 359)) or 0, 0))
 		hum.WalkSpeed = 16
 		hum.UseJumpPower = true
 		hum.JumpPower = 50
+		playing[player] = char
 		hum.Died:Connect(function() onDied(player, char) end)
 		-- item 33: keep the joints on death so the body can go limp; living bodies don't collide with dead ones
 		if Config.Death.Ragdoll then hum.BreakJointsOnDeath = false end
@@ -530,7 +540,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, pl in Players:GetPlayers() do task.spawn(onPlayerAdded, pl) end
-	Players.PlayerRemoving:Connect(function(pl) votes[pl] = nil; modeVotes[pl] = nil; lastAfk[pl] = nil; dying[pl] = nil end)
+	Players.PlayerRemoving:Connect(function(pl) votes[pl] = nil; modeVotes[pl] = nil; lastAfk[pl] = nil; dying[pl] = nil; playing[pl] = nil end)
 
 	task.spawn(function()
 		while true do
