@@ -80,6 +80,7 @@ v1 is done when:
 | 31 | End-of-match achievement awards (daily goals later, needs saved-data OK) | Done | | Daily goals: later, needs saved-data OK |
 | 32 | No hiding in or shooting out of trees | Built, two-player checked | test39 | Son reviews; Frost Outpost pines still climbable |
 | 33 | Death: body falls, death screen with menus, respawn or spectate | Done | | |
+| 34 | Bug: after a respawn, no guns or a second reset shortly after | Open | | Thread started 2026-12-16 |
 
 The newest build, `builds/ArenaStrike-test39.rbxlx`, contains items 1-33.
 
@@ -339,3 +340,6 @@ Players get into or onto trees and shoot out while staying out of sight. Trees m
 On death the body falls to the ground instead of vanishing at once. While dead you can open the menus, choose to
 respawn, or watch the ongoing match. Item 30 also gained (same date): a subtle red flash when you are hit, and no
 health bar over opponents' heads.
+
+### 34. Respawn bug: no guns, or reset again shortly after (added 2026-12-16, owner and son)
+After dying and respawning you sometimes have no guns, or you can play for a moment and are then reset again.

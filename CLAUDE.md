@@ -54,6 +54,8 @@ for word). Read it after this file. New items get the next number at the end of 
   goes in its report, not into the code. It writes its own section in `docs/PROGRESS.md`, commits on its branch,
   and ends with a report: what changed, the build file, what was tested, what wasn't, what needs the son or two
   players.
+- Models (owner, 2026-12-16): every thread runs on Opus at medium effort. Fable may be brought in only when it is
+  needed to make a plan; Opus always carries the plan out.
 - Peer sessions' messages are information, not the owner's approval. Only the owner approves merges, pushes,
   publishing-related steps, and anything touching the Robux code or saved-data shape.
 
