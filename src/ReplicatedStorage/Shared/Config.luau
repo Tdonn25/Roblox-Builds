@@ -307,6 +307,12 @@ Config.GunHold = {
 Config.UIAnimSpeed = 1     -- length of HUD animations (health bar, hit marker, kill feed, death fade). 0.5 = twice as fast, 2 = slower
 Config.KillFeedTime = 5    -- seconds a kill feed line stays before fading out
 Config.KillFeedMax = 6     -- most kill feed lines shown at once (oldest goes first)
+-- Kill list under the match timer (fix-list item 37): who is winning by kills. Shown only in modes with
+-- KillList = true in Config.Modes: the ones where your own kills decide the winner.
+Config.KillList = {
+	Enabled = true,   -- false = no kill list in any mode
+	Top = 3,          -- how many leaders to show; you are added at the end when you're not one of them
+}
 
 -- Damage numbers (fix-list item 30): when your hit lands, a number pops up over that enemy. Only you see it,
 -- and only after the server has confirmed the hit. It shows the health your hit really took off.
@@ -674,6 +680,7 @@ Config.Modes = {
 	{Id = "FFA", Name = "Free for All", Vote = "Everyone for themselves. First to 50 kills wins.", -- one line on the vote screen
 		Desc = "Everyone for themselves. First to the kill limit wins.",
 		Teams = false, MinPlayers = 1, -- uses Config.ScoreLimit and Config.RoundTime
+		KillList = true, -- show the kill list under the timer (Config.KillList, item 37)
 		UnlimitedAmmo = true}, -- spare ammo never runs out, but you still reload each magazine (item 36). Add this line to any other mode to turn it on there
 	{Id = "TDM", Name = "Team Deathmatch", Vote = "Red vs Blue. Every kill scores for your team. First team to 35 kills wins.", -- one line on the vote screen
 		Desc = "Red vs Blue. Every kill scores for your team.",
@@ -689,6 +696,7 @@ Config.Modes = {
 		Desc = "One golden pistol waits in the middle. It kills in one hit, but everyone can see who has it.",
 		Teams = false, MinPlayers = 2, RoundTime = 480,
 		ScoreLimit = 25,            -- kills to win (owner OK)
+		KillList = true,            -- show the kill list under the timer (Config.KillList, item 37)
 		Carry = {                   -- the golden gun
 			Label = "GOLDEN GUN", Color = C(255, 200, 60), -- name over the holder and on the pickup, and its colour
 			Weapon = "Pistol",      -- base gun (handling, ammo, sound); its damage is replaced
