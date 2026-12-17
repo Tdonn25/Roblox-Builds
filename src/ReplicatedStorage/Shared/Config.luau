@@ -673,7 +673,8 @@ Config.FlagBases = {}
 Config.Modes = {
 	{Id = "FFA", Name = "Free for All", Vote = "Everyone for themselves. First to 50 kills wins.", -- one line on the vote screen
 		Desc = "Everyone for themselves. First to the kill limit wins.",
-		Teams = false, MinPlayers = 1}, -- uses Config.ScoreLimit and Config.RoundTime
+		Teams = false, MinPlayers = 1, -- uses Config.ScoreLimit and Config.RoundTime
+		UnlimitedAmmo = true}, -- spare ammo never runs out, but you still reload each magazine (item 36). Add this line to any other mode to turn it on there
 	{Id = "TDM", Name = "Team Deathmatch", Vote = "Red vs Blue. Every kill scores for your team. First team to 35 kills wins.", -- one line on the vote screen
 		Desc = "Red vs Blue. Every kill scores for your team.",
 		Teams = true, MinPlayers = 2, RoundTime = 480,

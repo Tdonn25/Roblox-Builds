@@ -26,14 +26,21 @@ local function attachWorld(player)
 	GunBuilder.AttachToCharacter(char, GunBuilder.Build(w.Id, w.Skin, w.Attach, false))
 end
 
+-- spare ammo for a fresh gun: never runs out in modes with UnlimitedAmmo (Config.Modes, item 36). math.huge stays
+-- math.huge when a reload takes from it, so you still reload every magazine.
+local function spareAmmo(stats)
+	if WeaponService.UnlimitedAmmo and WeaponService.UnlimitedAmmo() then return math.huge end
+	return stats.Reserve
+end
+
 function WeaponService.Equip(player)
 	local lo = DataService.GetLoadout(player)
 	local st = {Weapons = {}, Current = 1, Reloading = false, Token = 0, BlockUntil = os.clock() + 0.3}
 	local payload = {}
 	for i, d in lo do
 		local stats = Config.GetStats(d.Id, d.Attach)
-		st.Weapons[i] = {Id = d.Id, Skin = d.Skin, Attach = d.Attach, Stats = stats, Mag = stats.Mag, Reserve = stats.Reserve, Last = 0}
-		payload[i] = {Id = d.Id, Skin = d.Skin, Attach = d.Attach, Mag = stats.Mag, Reserve = stats.Reserve}
+		st.Weapons[i] = {Id = d.Id, Skin = d.Skin, Attach = d.Attach, Stats = stats, Mag = stats.Mag, Reserve = spareAmmo(stats), Last = 0}
+		payload[i] = {Id = d.Id, Skin = d.Skin, Attach = d.Attach, Mag = stats.Mag, Reserve = st.Weapons[i].Reserve}
 	end
 	st.Grenades, st.LastThrow = Config.Grenade.PerLife, 0 -- refilled every life
 	player:SetAttribute("Grenades", st.Grenades)
@@ -50,11 +57,11 @@ function WeaponService.GiveSpecial(player, weaponId, skin, damage)
 	if not st then return false end
 	local stats = Config.GetStats(weaponId, {})
 	stats.Damage = damage or stats.Damage -- nil keeps the gun's own damage (Keep Away's pistol)
-	st.Weapons = {{Id = weaponId, Skin = skin, Attach = {}, Stats = stats, Mag = stats.Mag, Reserve = stats.Reserve, Last = 0}}
+	st.Weapons = {{Id = weaponId, Skin = skin, Attach = {}, Stats = stats, Mag = stats.Mag, Reserve = spareAmmo(stats), Last = 0}}
 	st.Current, st.Reloading = 1, false
 	st.Token += 1
 	st.BlockUntil = os.clock() + 0.35
-	Remotes.Equip:FireClient(player, {{Id = weaponId, Skin = skin, Attach = {}, Mag = stats.Mag, Reserve = stats.Reserve}})
+	Remotes.Equip:FireClient(player, {{Id = weaponId, Skin = skin, Attach = {}, Mag = stats.Mag, Reserve = st.Weapons[1].Reserve}})
 	pcall(attachWorld, player)
 	return true
 end
@@ -200,7 +207,9 @@ function WeaponService.Init(remotes, dataService)
 				if WeaponService.OnDamage then WeaponService.OnDamage(player, dealt) end
 				if killed and not h.hum:GetAttribute("Counted") then
 					h.hum:SetAttribute("Counted", true)
-					w.Reserve = math.min(w.Reserve + math.floor(stats.Mag * 0.5), stats.Reserve)
+					if w.Reserve < math.huge then -- a kill tops up the spare ammo, unless it is unlimited (item 36)
+						w.Reserve = math.min(w.Reserve + math.floor(stats.Mag * 0.5), stats.Reserve)
+					end
 					if WeaponService.OnKill then WeaponService.OnKill(player, victim, w.Id, h.head) end
 				end
 			end

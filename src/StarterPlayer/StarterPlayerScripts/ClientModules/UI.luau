@@ -241,7 +241,7 @@ function UI.Init(ctx)
 
 	function self.SetAmmo(name, mag, reserve)
 		if not name then ammoText.Text = ""; wpnText.Text = ""; reloadText.Visible = false return end
-		ammoText.Text = string.format("%d / %d", mag, reserve)
+		ammoText.Text = string.format("%d / ", mag) .. (reserve == math.huge and "∞" or string.format("%d", reserve)) -- ∞: unlimited spare ammo in this mode (item 36)
 		ammoText.TextColor3 = mag == 0 and T.Bad or T.Text
 		wpnText.Text = name
 		reloadText.Visible = St.Reloading
