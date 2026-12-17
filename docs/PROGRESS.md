@@ -864,3 +864,28 @@ Own Studio place builds/trees-work3.rbxlx in the worktree (reloaded from `rojo b
 - Frost pines can still be climbed like stairs and stood on top (in the open, not hidden): left alone.
 - Pictures docs/screenshots/trees/ (red block figure = stand-in player): jungle_treehouse_outside/inside,
   neon_outside, skyline_outside, _before and _after; neon_inside_before (no "inside" after: you can't get there).
+
+### Item 35: map glitches: FOUND 2026-12-16, nothing fixed yet, waiting for the owner's yes (branch claude/map-glitches-469d66)
+Owner: on most maps you can see the sky at the bottom of the border wall, and at the bottom of a lot of the buildings.
+Own Studio place builds/map-glitches.rbxlx in the worktree (a `rojo build`, no live sync, port 34878 not used).
+Pictures: docs/screenshots/map-glitches/*_before.jpg.
+1. ESCAPE, Dustyard (done in Play): sprint-jump off the parapet of a two-storey house by the north wall, then Dash, and
+   you clear the 28-stud border wall and fall outside. The test fired the Dash event for the player instead of equipping
+   Dash. By calculation only, two-storey roofs on Jungle Temple and Frost Outpost (station) are also in range; none on
+   Neon Complex or Foundry, and none anywhere without Dash. Nothing stands above the walls below the invisible ceiling.
+   Proposed: invisible walls from the top of the border walls up to that ceiling (k.arena).
+2. SKY UNDER THE BORDER WALL: Dustyard, Frost Outpost, Jungle Temple. Walls stop at y 0; terrain ends at the wall's inner
+   face and slopes down there: about -0.6 / -2.4 (corners -3.5) / -1.0 at the wall foot. Jungle's is mostly hidden by grass.
+   Foundry has it only at the two ends of the lava river (lava top is at -0.5). Neon Complex and The Backrooms: none.
+   Skyline has no border wall. Not an exit: pushed a player at 26 (Jungle) and 30 (Frost) of the lowest spots, 0 got out.
+   Proposed: run terrain under the walls and extend the walls below ground (k.ground, k.arena).
+3. FLICKERING STRIP ON BUILDINGS, every k.house on six maps (not Backrooms): the ground-floor slab's edges are in the same plane as
+   the outer walls, so a 0.4-stud strip at the base flickers; same for each upper floor slab, just under the trim band.
+   Frost's open containers have the same at their base. Proposed: pull the slabs in a hair from the wall face.
+- Sky directly under a building: NOT reproduced. No building base is more than 0.1 above the ground, also looked at from
+  far, zoomed, and at graphics levels 1 and 3. What does show is the strip in 3, and the wall gap behind or through buildings.
+- Ruled out: the Jungle "high green block" spawn is the temple top, on purpose, clear. All spawns on all maps are clear.
+  Leaning (Q, crouched) against the Frost border wall and station wall: camera stays outside the wall.
+- Already known (item 32): climbable Frost pines; jumping by a Jungle trunk bumps the camera into the leaves.
+- Seen in passing: from high up, the lobby shows as a tiny shape in the sky. Jungle's two bridges sit 0.2 above the grass.
+- Not checked: two players, a phone, the lobby beyond reading its code; Skyline was covered by the face and spawn checks only.
