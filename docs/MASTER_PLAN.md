@@ -50,24 +50,24 @@ v1 is done when:
 | 1 | Recoil | Done | | |
 | 2 | Brightness | Done | | |
 | 3 | Gun sounds, ambience | Done | | |
-| 4 | Maps (7 maps) | Dustyard, Neon Complex, Frost Outpost, Jungle Temple done; Skyline, Foundry, The Backrooms built | test25+ | Son reviews the three maps |
-| 5 | Gun models, iron sights | Built | test22+ | Son reviews; check SMG/shotgun/revolver aimed, red dot, 4x scope |
-| 6 | Lobby (signs, detail, obby) | Built | test22+ | Son reviews; walk the obby end to end |
-| 7 | Map vote (mini views, close/reopen) | Built | test22+ | Son reviews; hand-test close/reopen |
-| 8 | Match length (first to 50, 8 min), smoother HUD | Built | test22+ | Son reviews |
+| 4 | Maps (7 maps) | Done | | Gaps at the foot of walls and buildings: item 35 |
+| 5 | Gun models, iron sights | Done | | |
+| 6 | Lobby (signs, detail, obby) | Done | | Obby never walked end to end (phase 3) |
+| 7 | Map vote (mini views, close/reopen) | Done | | Close/reopen never hand-tested (phase 3) |
+| 8 | Match length (first to 50, 8 min), smoother HUD | Done | | |
 | 9 | Crouch and slide poses | Done | | |
-| 10 | Loadout category tabs | Built | test22+ | Son reviews |
+| 10 | Loadout category tabs | Done | | |
 | 11 | Other players' guns | Done | | |
-| 12 | 50 coins per kill, coin counter, +25 heal | Built, two-player checked | test22+ | Son reviews |
-| 13 | Grenades | Built, two-player checked | test22+ | Son reviews |
-| 14 | Graphics quality (steps 1, 2, 4) | Built | test27+ | Son reviews |
-| 15 | Smooth bodies | Built | test28+ | Son reviews |
-| 16 | Grenade double explosion; arc and roll | Fixed | test30+ | Son confirms the arc and roll |
-| 17 | Quick wins (no Shift Lock, pistol sprint-fire, 6 maps in vote) | Built | test31+ | Son reviews |
-| 18 | Muzzle flash | Built | test32+ | Son reviews; two-player look |
-| 19 | Character poses (two-handed hold, aim, sprint) | Built | test33+ | Son reviews; two-player look |
-| 20 | Lean (Q/E) | Built | test35 | Son reviews; two-player look |
-| 21 | AFK mode | Built | test34+ | Son reviews; two-player look at the tag |
+| 12 | 50 coins per kill, coin counter, +25 heal | Done | | |
+| 13 | Grenades | Done | | |
+| 14 | Graphics quality (steps 1, 2, 4) | Done | | |
+| 15 | Smooth bodies | Done | | |
+| 16 | Grenade double explosion; arc and roll | Done | | |
+| 17 | Quick wins (no Shift Lock, pistol sprint-fire, 6 maps in vote) | Done | | |
+| 18 | Muzzle flash | Done | | Two-player look still open (phase 2) |
+| 19 | Character poses (two-handed hold, aim, sprint) | Done | | Two-player look still open (phase 2) |
+| 20 | Lean (Q/E) | Done | | Two-player look still open (phase 2) |
+| 21 | AFK mode | Done | | Two-player look still open (phase 2) |
 | 22 | Game modes (8) and mode vote | Done | | |
 | 23 | Ranked | Done | | |
 | 24 | Ability spins | Done | | Owner creates the Lucky Spin product when publishing |
@@ -95,6 +95,7 @@ The newest build, `builds/ArenaStrike-test40-respawn.rbxlx`, contains items 1-34
 Work in order. Each phase ends with the owner (and the son, for look-and-feel) saying it is done.
 
 ### Phase 1: Son's review backlog (no new features)
+**Closed 2026-12-16:** the owner reported the son's OK on every item built so far (1-34).
 - One sitting with the newest build: the son plays and gives a verdict on every "Built" row above.
 - The coordinator turns the verdicts into a list: approved (mark Done), small tweaks (one thread can batch them),
   bigger rework (one thread each).
