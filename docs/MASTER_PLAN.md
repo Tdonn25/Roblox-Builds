@@ -347,4 +347,7 @@ After dying and respawning you sometimes have no guns, or you can play for a mom
 
 ### 35. Map glitches (added 2026-12-16, owner)
 Look for glitches on the maps, especially around the map edges at the bottom of the walls. Owner: on most of the
-maps you can see the sky at the bottom of the border wall around the map. Do that one first.
+maps you can see the sky at the bottom of the border wall around the map, and the same at the bottom of a lot of the
+buildings. Do that one first. Lead (from reading the code, not checked in Studio): border walls and buildings stop
+exactly at ground level (`k.arena`, `k.box`), while the terrain floor on Dustyard, Frost Outpost and Jungle Temple
+(`k.ground`, item 14) ends at the inner face of the wall, and smooth terrain can sit lower or slope away at its edge.
