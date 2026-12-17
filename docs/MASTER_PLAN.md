@@ -84,8 +84,8 @@ v1 is done when:
 | 35 | Map glitches, especially at the edges along the bottom of the walls | Open | | Thread started 2026-12-16 |
 | 36 | Unlimited reloads in Free for All | Open | | Queued: one thread (36, 37, 39), after item 35 |
 | 37 | Kill list at the top of the screen (who is winning) | Open | | Queued: one thread (36, 37, 39), after item 35 |
-| 38 | Gun and scope accuracy: look deeper, improve | Open | | Queued: own thread, after 36, 37 and 39; findings and plan first |
-| 39 | Lean as a toggle instead of holding the button | Open | | Queued: same thread as 36 and 37 |
+| 38 | Gun and scope accuracy: look deeper, improve | Open | | On hold (owner, 2026-12-16): another session; findings and plan first |
+| 39 | Lean as a toggle instead of holding the button | Open | | Queued: one thread (36, 37, 39), after item 35 |
 
 The newest build, `builds/ArenaStrike-test40-respawn.rbxlx`, contains items 1-34.
 
@@ -359,6 +359,8 @@ maps you can see the sky at the bottom of the border wall around the map, and th
 buildings. Do that one first. Lead (from reading the code, not checked in Studio): border walls and buildings stop
 exactly at ground level (`k.arena`, `k.box`), while the terrain floor on Dustyard, Frost Outpost and Jungle Temple
 (`k.ground`, item 14) ends at the inner face of the wall, and smooth terrain can sit lower or slope away at its edge.
+Owner, 2026-12-16: leave these in on purpose, as quirks for players to discover: the way out of the map (roof jump
+plus Dash on Dustyard, maybe Jungle Temple and Frost Outpost) and standing on top of the border wall.
 
 ### 36. Unlimited reloads in Free for All (added 2026-12-16, owner and son)
 Read as: the spare ammo never runs out, but you still reload each magazine. Server side (`WeaponService`, `Reserve`),
