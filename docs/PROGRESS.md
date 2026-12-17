@@ -899,3 +899,50 @@ Report: "you sometimes respawn with no guns. Or it lets you play after respawnin
 - Noticed, not changed: (1) going AFK while alive leaves your guns in your hands in the lobby. (2) if two spawns for one
   player overlap with a slow first load (forced; could happen joining just as a round starts), you can be "in the match"
   but standing in the lobby. (3) Deaths already saved with item 33 builds may be counted twice; left alone.
+
+### Item 35: map glitches: 2 and 3 fixed 2026-12-16, pending the son's review (branch claude/map-glitches-469d66)
+Build: ArenaStrike-test41-maps.rbxlx. Pictures: docs/screenshots/map-glitches/*_before.jpg and *_after.jpg.
+DECISIONS (owner, 2026-12-16): fix 2 and 3 below, NOT 1. The way out of Dustyard with Dash stays, as something to find by
+accident, so no invisible walls above the border walls. Getting onto the top of a border wall with that jump is fine too:
+a quirk for someone to discover. DON'T "FIX" EITHER LATER. Whether a player can stay up there was not tested.
+The owner also said to skip the rest of the tests outside the walls.
+What changed (MapBuilder, values in Config.MapEdges):
+- Border walls reach 8 studs below the ground (WallDepth), so no sky shows under them. Same height above ground.
+- Building floors sit 0.05 in from the outer wall faces (SlabInset), so they no longer flicker. Also Frost's open containers,
+  and one ruined wall on Dustyard moved by 0.1 for the same reason.
+- NEW FINDING, a likely cause of "sky at the bottom of buildings": just after a respawn on Dustyard a thin line of sky ran
+  through the sand beside a building, gone 9 seconds later (dustyard_ground_crack_before.jpg). Probably Roblox's terrain
+  still loading its detail. Two ground-coloured sheets now lie just under the surface so a crack shows ground, not sky.
+  Seen once and never reproduced on purpose, so this fix is NOT proven.
+- Terrain sticks out a little past the walls, so on Dustyard, Frost and Jungle an invisible strip along the outside kills
+  anyone who lands there (the owner asked that nobody can stand outside).
+Checked: sky lines 0 on all six walled maps; flicker 0 on Dustyard, Frost and Backrooms, tiny leftovers on Neon, Jungle,
+Skyline and Foundry (not from houses). All seven maps started in Play with a gun in hand, log clean. Dustyard: 24 pushes at
+the wall foot, 0 got out. Drops outside Dustyard's walls: 6 of 8 gave one clean death; the other 2 were not valid tests (the
+player was still being placed). Then stopped, as the owner asked.
+Not checked: drops outside and wall pushes on Frost and Jungle with the new code, standing on a wall top, two players, a phone.
+
+What was found first (before the fixes):
+Owner: on most maps you can see the sky at the bottom of the border wall, and at the bottom of a lot of the buildings.
+Own Studio place builds/map-glitches.rbxlx in the worktree (a `rojo build`, no live sync, port 34878 not used).
+Pictures: docs/screenshots/map-glitches/*_before.jpg.
+1. ESCAPE, Dustyard (done in Play): sprint-jump off the parapet of a two-storey house by the north wall, then Dash, and
+   you clear the 28-stud border wall and fall outside. The test fired the Dash event for the player instead of equipping
+   Dash. By calculation only, two-storey roofs on Jungle Temple and Frost Outpost (station) are also in range; none on
+   Neon Complex or Foundry, and none anywhere without Dash. Nothing stands above the walls below the invisible ceiling.
+   Proposed: invisible walls from the top of the border walls up to that ceiling (k.arena).
+2. SKY UNDER THE BORDER WALL: Dustyard, Frost Outpost, Jungle Temple. Walls stop at y 0; terrain ends at the wall's inner
+   face and slopes down there: about -0.6 / -2.4 (corners -3.5) / -1.0 at the wall foot. Jungle's is mostly hidden by grass.
+   Foundry has it only at the two ends of the lava river (lava top is at -0.5). Neon Complex and The Backrooms: none.
+   Skyline has no border wall. Not an exit: pushed a player at 26 (Jungle) and 30 (Frost) of the lowest spots, 0 got out.
+   Proposed: run terrain under the walls and extend the walls below ground (k.ground, k.arena).
+3. FLICKERING STRIP ON BUILDINGS, every k.house on six maps (not Backrooms): the ground-floor slab's edges are in the same plane as
+   the outer walls, so a 0.4-stud strip at the base flickers; same for each upper floor slab, just under the trim band.
+   Frost's open containers have the same at their base. Proposed: pull the slabs in a hair from the wall face.
+- Sky directly under a building: NOT reproduced. No building base is more than 0.1 above the ground, also looked at from
+  far, zoomed, and at graphics levels 1 and 3. What does show is the strip in 3, and the wall gap behind or through buildings.
+- Ruled out: the Jungle "high green block" spawn is the temple top, on purpose, clear. All spawns on all maps are clear.
+  Leaning (Q, crouched) against the Frost border wall and station wall: camera stays outside the wall.
+- Already known (item 32): climbable Frost pines; jumping by a Jungle trunk bumps the camera into the leaves.
+- Seen in passing: from high up, the lobby shows as a tiny shape in the sky. Jungle's two bridges sit 0.2 above the grass.
+- Not checked: two players, a phone, the lobby beyond reading its code; Skyline was covered by the face and spawn checks only.

@@ -574,6 +574,12 @@ Config.Trees = {
 	TopPushSpeed = 16,     -- studs/s you slide off if you land on top of a tree's leaves (0 = you can stand on tree tops)
 }
 
+-- Map edges and buildings (item 35)
+Config.MapEdges = {
+	WallDepth = 8,      -- studs the border walls reach below the ground, so no sky shows under them (old: 0). Same height above ground
+	SlabInset = 0.05,   -- studs a building's floors sit in from its outer walls, so the two don't flicker (old: 0)
+}
+
 -- Maps -------------------------------------------------------------------------
 -- Lighting guide: Ambient/OutdoorAmbient light the shadows (higher = flatter, washed out), Brightness is the sun,
 -- ExposureCompensation brightens the whole picture. Every map lists every value, because a value a map leaves out
