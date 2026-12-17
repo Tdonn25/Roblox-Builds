@@ -81,6 +81,7 @@ v1 is done when:
 | 32 | No hiding in or shooting out of trees | Built, two-player checked | test39 | Son reviews; Frost Outpost pines still climbable |
 | 33 | Death: body falls, death screen with menus, respawn or spectate | Done | | |
 | 34 | Bug: after a respawn, no guns or a second reset shortly after | Open | | Thread started 2026-12-16 |
+| 35 | Map glitches, especially at the edges along the bottom of the walls | Open | | Thread started 2026-12-16 |
 
 The newest build, `builds/ArenaStrike-test39.rbxlx`, contains items 1-33.
 
@@ -343,3 +344,6 @@ health bar over opponents' heads.
 
 ### 34. Respawn bug: no guns, or reset again shortly after (added 2026-12-16, owner and son)
 After dying and respawning you sometimes have no guns, or you can play for a moment and are then reset again.
+
+### 35. Map glitches (added 2026-12-16, owner)
+Look for glitches on the maps, especially around the map edges at the bottom of the walls.
