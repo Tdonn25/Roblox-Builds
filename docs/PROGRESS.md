@@ -903,8 +903,9 @@ Report: "you sometimes respawn with no guns. Or it lets you play after respawnin
 ### Item 35: map glitches: 2 and 3 fixed 2026-12-16, pending the son's review (branch claude/map-glitches-469d66)
 Build: ArenaStrike-test41-maps.rbxlx. Pictures: docs/screenshots/map-glitches/*_before.jpg and *_after.jpg.
 DECISIONS (owner, 2026-12-16): fix 2 and 3 below, NOT 1. The way out of Dustyard with Dash stays, as something to find by
-accident, so no invisible walls above the border walls. Later the same day: skip the tests outside the walls and of
-standing on top of a wall as a sniper spot; if those are possible it's ok.
+accident, so no invisible walls above the border walls. Getting onto the top of a border wall with that jump is fine too:
+a quirk for someone to discover. DON'T "FIX" EITHER LATER. Whether a player can stay up there was not tested.
+The owner also said to skip the rest of the tests outside the walls.
 What changed (MapBuilder, values in Config.MapEdges):
 - Border walls reach 8 studs below the ground (WallDepth), so no sky shows under them. Same height above ground.
 - Building floors sit 0.05 in from the outer wall faces (SlabInset), so they no longer flicker. Also Frost's open containers,
