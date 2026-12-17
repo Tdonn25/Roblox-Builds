@@ -80,13 +80,13 @@ v1 is done when:
 | 31 | End-of-match achievement awards (daily goals later, needs saved-data OK) | Done | | Daily goals: later, needs saved-data OK |
 | 32 | No hiding in or shooting out of trees | Built, two-player checked | test39 | Son reviews; Frost Outpost pines still climbable |
 | 33 | Death: body falls, death screen with menus, respawn or spectate | Done | | |
-| 34 | Bug: after a respawn, no guns or a second reset shortly after | Open | | Thread started 2026-12-16 |
-| 35 | Map glitches, especially at the edges along the bottom of the walls | Open | | On hold until item 34 is done |
+| 34 | Bug: after a respawn, no guns or a second reset shortly after | Fixed, two-player checked | test40 | Son confirms |
+| 35 | Map glitches, especially at the edges along the bottom of the walls | Open | | Thread started 2026-12-16 |
 | 36 | Unlimited reloads in Free for All | Open | | Queued: one thread with 37, after item 35 |
 | 37 | Kill list at the top of the screen (who is winning) | Open | | Queued: one thread with 36, after item 35 |
 | 38 | Gun and scope accuracy: look deeper, improve | Open | | Queued: own thread, after 36 and 37; findings and plan first |
 
-The newest build, `builds/ArenaStrike-test39.rbxlx`, contains items 1-33.
+The newest build, `builds/ArenaStrike-test40-respawn.rbxlx`, contains items 1-34.
 
 ---
 
@@ -115,6 +115,9 @@ From `docs/PROGRESS.md` "Known issues", to confirm in Studio first (some may alr
 - Map PointLights may wash out a few seconds into a match (seen in the lobby and the Dustyard fort; check the rest).
 - One Jungle Temple spawn put a player on a high block next to a neon part.
 - The obby has never been walked end to end; vote close/reopen never hand-tested.
+- Noticed during item 34: going AFK while alive leaves the gun in your hands in the lobby; someone joining just as a
+  round starts might count as in the match while standing in the lobby (only seen when forced); death totals saved on
+  builds with item 33 may be too high (deaths were counted twice).
 - **Done when:** each is fixed and checked, or the owner accepts it.
 
 ### Phase 4: Publish a private copy (owner's steps; Claude never publishes)
