@@ -34,11 +34,13 @@ Config.Afk = {
 	ReturnGrace = 1,  -- seconds after going AFK when input is ignored (so the click on the AFK button doesn't end it)
 }
 
--- Lean / peek around corners (fix-list item 20): hold Q to lean left, E to lean right (in matches).
+-- Lean / peek around corners (fix-list items 20 and 39): Q leans left, E leans right (in matches).
 -- The server tilts your upper body, so other players see it and your hitbox moves with it; your view moves
 -- exactly as far as your head does, so you can't see more than you show.
 Config.Lean = {
 	Enabled = true,
+	Toggle = true,    -- true = press once to lean and stay leaned, the same key again to stand up, the other key to switch
+	                  -- sides (sprinting, sliding, dying or leaving the match stands you up). false = lean only while the key is held
 	Angle = 25,       -- degrees the upper body tilts at the waist (25 = the head moves about 0.9 stud sideways)
 	CameraRoll = 8,   -- degrees your view tilts while leaning (looks only)
 	Speed = 10,       -- how fast you lean in and out (higher = snappier)

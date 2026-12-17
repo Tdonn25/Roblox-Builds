@@ -237,7 +237,7 @@ function UI.Init(ctx)
 	player:GetAttributeChangedSignal("Grenades"):Connect(showNades)
 	showNades()
 	local reloadText = Label(hud, "RELOADING", UDim2.fromOffset(300, 26), UDim2.new(0.5, -150, 0.62, 0), 20, {TextXAlignment = CENTER, TextColor3 = T.Accent, Visible = false})
-	Label(hud, "1/2 Switch   R Reload   RMB Aim   G Grenade   SHIFT Sprint   C Slide   Q/E Lean   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
+	Label(hud, "1/2 Switch   R Reload   RMB Aim   G Grenade   SHIFT Sprint   C Slide   Q/E Lean" .. (Config.Lean.Toggle and " on/off" or "") .. "   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
 
 	function self.SetAmmo(name, mag, reserve)
 		if not name then ammoText.Text = ""; wpnText.Text = ""; reloadText.Visible = false return end
@@ -674,7 +674,7 @@ function UI.Init(ctx)
 			show()
 			y += 64
 		end
-		Label(content, "Controls:  WASD move   SHIFT sprint   C slide / crouch   LMB fire   RMB aim   R reload   1 / 2 / wheel switch   Q / E lean   TAB scoreboard",
+		Label(content, "Controls:  WASD move   SHIFT sprint   C slide / crouch   LMB fire   RMB aim   R reload   1 / 2 / wheel switch   Q / E lean" .. (Config.Lean.Toggle and " on / off" or "") .. "   TAB scoreboard",
 			UDim2.new(1, 0, 0, 40), UDim2.fromOffset(0, y + 10), 13, {TextColor3 = T.Dim, TextWrapped = true})
 	end
 
@@ -791,6 +791,7 @@ function UI.Init(ctx)
 		menu.Parent = lobby.Visible and lobby or gui -- the death screen opens it during a match (item 33)
 		currentTab = tab or currentTab; menu.Visible = true; render()
 	end
+	function self.MenuOpen() return menu.Visible end
 	function self.Close()
 		menu.Visible = false
 		menu.Parent = lobby
