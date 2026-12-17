@@ -82,9 +82,10 @@ v1 is done when:
 | 33 | Death: body falls, death screen with menus, respawn or spectate | Done | | |
 | 34 | Bug: after a respawn, no guns or a second reset shortly after | Done | | |
 | 35 | Map glitches, especially at the edges along the bottom of the walls | Open | | Thread started 2026-12-16 |
-| 36 | Unlimited reloads in Free for All | Open | | Queued: one thread with 37, after item 35 |
-| 37 | Kill list at the top of the screen (who is winning) | Open | | Queued: one thread with 36, after item 35 |
-| 38 | Gun and scope accuracy: look deeper, improve | Open | | Queued: own thread, after 36 and 37; findings and plan first |
+| 36 | Unlimited reloads in Free for All | Open | | Queued: one thread (36, 37, 39), after item 35 |
+| 37 | Kill list at the top of the screen (who is winning) | Open | | Queued: one thread (36, 37, 39), after item 35 |
+| 38 | Gun and scope accuracy: look deeper, improve | Open | | Queued: own thread, after 36, 37 and 39; findings and plan first |
+| 39 | Lean as a toggle instead of holding the button | Open | | Queued: same thread as 36 and 37 |
 
 The newest build, `builds/ArenaStrike-test40-respawn.rbxlx`, contains items 1-34.
 
@@ -374,3 +375,8 @@ how every gun feels, so the son judges. Lead (from reading the code, not measure
 moving (0.04 degrees per stud/s) equally whether aiming or not, so a scoped sniper, perfect when still, can miss by
 roughly 0.6 degrees at walking speed. Also check each sight and scope against the real impact point, and the server's
 view of "aiming" against what the player sees.
+
+### 39. Lean toggle (added 2026-12-16, owner and son; extends item 20)
+Now you hold Q or E to lean. They want it more like a toggle ("lean lock"): press once to lean and stay leaned, press
+the same key again to stand up, press the other key to switch sides. Sprinting, sliding, dying and leaving the match
+still end the lean. A Config.Lean setting picks toggle or hold, with toggle as the default.
