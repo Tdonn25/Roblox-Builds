@@ -865,6 +865,41 @@ Own Studio place builds/trees-work3.rbxlx in the worktree (reloaded from `rojo b
 - Pictures docs/screenshots/trees/ (red block figure = stand-in player): jungle_treehouse_outside/inside,
   neon_outside, skyline_outside, _before and _after; neon_inside_before (no "inside" after: you can't get there).
 
+### Item 34: respawn bug: fixed 2026-12-16, pending the son's review (branch claude/respawn-fix-4a1712, test40-respawn)
+Report: "you sometimes respawn with no guns. Or it lets you play after respawning but resets you again shortly after."
+- Cause (came in with item 33): on respawn the dead body is moved to the Corpses folder, and Roblox then fires the
+  body's `Died` event a second time. `onDied` treated it as a new death of the living player and started another
+  5 s automatic respawn. Before the fix it happened on nearly every in-match respawn: second reset about 5 s after
+  coming back and Deaths +2 (leaderboard and saved total). By the same code path it
+  could cost a second Last Stand life or put a Zombie Horde player "down" again (read from code, not run before the fix).
+- Fix (MatchService): `playing[player]` is the character the player is on now. `onDied` only counts for that character,
+  once; it is cleared when a respawn starts. New log line "[Match] spawn failed, the character did not finish
+  loading" where a spawn used to give up silently (that player would have no guns).
+- "No guns" is the same bug (reproduced with two players, 2026-12-16). Normally the repeat `Died` lands before the new
+  guns are handed out (character load ~240 ms). When the other player has spawned within about the last second, the
+  load can take ~17 ms; the repeat `Died` then lands just after the guns and takes them away. You stay unarmed for 5 s
+  until the false reset. Solo it never showed (about 45 deaths). If it's ever seen again, check Output for "equip
+  failed" or "spawn failed".
+- Two-player test with bots (local server, 2 clients, kills through the real Fire and Grenade remotes, shots kept
+  coming at the body, some deaths at the same time and some 0.9 s apart to force the fast load):
+  old code, 22 rounds: 35 real deaths counted as 70, 23 resets while alive, 3 unarmed respawns;
+  fixed code, 51 rounds: 81 real deaths counted as 81, 0 resets, 0 unarmed, with the fast-load case hit 5 times.
+  Mixed RESPAWN (asked for repeatedly, like hammering Space) and automatic. No server warnings in the part of the log
+  kept; the two clients' own logs were not read.
+- Starting a two-player test without the owner: in Edit mode through execute_luau, inside task.spawn,
+  `game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, {})` (the second argument is required). It
+  returns what the server passes to `game:GetService("StudioTestService"):EndTest(value)`, which also closes the
+  server and client windows.
+- Tested solo in throwaway copies (same code + logging, short lobby timers): 24 FFA deaths in a row, 12 RESPAWN and 12
+  automatic, 3 of them falling off the map: guns every time, Deaths +1, no second reset. Also AFK while alive and while
+  dead and back, lobby death, dying as the round ends, Zombie Horde (before wave 1; down and back next wave, twice),
+  Last Stand (one life per death), Golden Shot (gun drops, normal guns after). Log clean apart from the old messages.
+  Last Stand / Golden Shot / Horde "down" were run solo by lowering player minimums in the copy.
+- Not tested: a real Roblox server, the team modes, the obby's own hazards (the lobby death was forced).
+- Noticed, not changed: (1) going AFK while alive leaves your guns in your hands in the lobby. (2) if two spawns for one
+  player overlap with a slow first load (forced; could happen joining just as a round starts), you can be "in the match"
+  but standing in the lobby. (3) Deaths already saved with item 33 builds may be counted twice; left alone.
+
 ### Item 35: map glitches: FOUND 2026-12-16, nothing fixed yet, waiting for the owner's yes (branch claude/map-glitches-469d66)
 Owner: on most maps you can see the sky at the bottom of the border wall, and at the bottom of a lot of the buildings.
 Own Studio place builds/map-glitches.rbxlx in the worktree (a `rojo build`, no live sync, port 34878 not used).

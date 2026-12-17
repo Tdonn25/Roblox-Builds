@@ -50,24 +50,24 @@ v1 is done when:
 | 1 | Recoil | Done | | |
 | 2 | Brightness | Done | | |
 | 3 | Gun sounds, ambience | Done | | |
-| 4 | Maps (7 maps) | Dustyard, Neon Complex, Frost Outpost, Jungle Temple done; Skyline, Foundry, The Backrooms built | test25+ | Son reviews the three maps |
-| 5 | Gun models, iron sights | Built | test22+ | Son reviews; check SMG/shotgun/revolver aimed, red dot, 4x scope |
-| 6 | Lobby (signs, detail, obby) | Built | test22+ | Son reviews; walk the obby end to end |
-| 7 | Map vote (mini views, close/reopen) | Built | test22+ | Son reviews; hand-test close/reopen |
-| 8 | Match length (first to 50, 8 min), smoother HUD | Built | test22+ | Son reviews |
+| 4 | Maps (7 maps) | Done | | Gaps at the foot of walls and buildings: item 35 |
+| 5 | Gun models, iron sights | Done | | |
+| 6 | Lobby (signs, detail, obby) | Done | | Obby never walked end to end (phase 3) |
+| 7 | Map vote (mini views, close/reopen) | Done | | Close/reopen never hand-tested (phase 3) |
+| 8 | Match length (first to 50, 8 min), smoother HUD | Done | | |
 | 9 | Crouch and slide poses | Done | | |
-| 10 | Loadout category tabs | Built | test22+ | Son reviews |
+| 10 | Loadout category tabs | Done | | |
 | 11 | Other players' guns | Done | | |
-| 12 | 50 coins per kill, coin counter, +25 heal | Built, two-player checked | test22+ | Son reviews |
-| 13 | Grenades | Built, two-player checked | test22+ | Son reviews |
-| 14 | Graphics quality (steps 1, 2, 4) | Built | test27+ | Son reviews |
-| 15 | Smooth bodies | Built | test28+ | Son reviews |
-| 16 | Grenade double explosion; arc and roll | Fixed | test30+ | Son confirms the arc and roll |
-| 17 | Quick wins (no Shift Lock, pistol sprint-fire, 6 maps in vote) | Built | test31+ | Son reviews |
-| 18 | Muzzle flash | Built | test32+ | Son reviews; two-player look |
-| 19 | Character poses (two-handed hold, aim, sprint) | Built | test33+ | Son reviews; two-player look |
-| 20 | Lean (Q/E) | Built | test35 | Son reviews; two-player look |
-| 21 | AFK mode | Built | test34+ | Son reviews; two-player look at the tag |
+| 12 | 50 coins per kill, coin counter, +25 heal | Done | | |
+| 13 | Grenades | Done | | |
+| 14 | Graphics quality (steps 1, 2, 4) | Done | | |
+| 15 | Smooth bodies | Done | | |
+| 16 | Grenade double explosion; arc and roll | Done | | |
+| 17 | Quick wins (no Shift Lock, pistol sprint-fire, 6 maps in vote) | Done | | |
+| 18 | Muzzle flash | Done | | Two-player look still open (phase 2) |
+| 19 | Character poses (two-handed hold, aim, sprint) | Done | | Two-player look still open (phase 2) |
+| 20 | Lean (Q/E) | Done | | Two-player look still open (phase 2) |
+| 21 | AFK mode | Done | | Two-player look still open (phase 2) |
 | 22 | Game modes (8) and mode vote | Done | | |
 | 23 | Ranked | Done | | |
 | 24 | Ability spins | Done | | Owner creates the Lucky Spin product when publishing |
@@ -78,12 +78,16 @@ v1 is done when:
 | 29 | Reflex red dot, 4 reticle shapes | Done | | Two-player look at red dot and 4x |
 | 30 | Damage numbers on hits, red hurt glow, no overhead health bars | Done | | |
 | 31 | End-of-match achievement awards (daily goals later, needs saved-data OK) | Done | | Daily goals: later, needs saved-data OK |
-| 32 | No hiding in or shooting out of trees | Built, two-player checked | test39 | Son reviews; Frost Outpost pines still climbable |
+| 32 | No hiding in or shooting out of trees | Done | | Frost Outpost pines still climbable (see item 35) |
 | 33 | Death: body falls, death screen with menus, respawn or spectate | Done | | |
-| 34 | Bug: after a respawn, no guns or a second reset shortly after | Open | | Thread started 2026-12-16 |
+| 34 | Bug: after a respawn, no guns or a second reset shortly after | Done | | |
 | 35 | Map glitches, especially at the edges along the bottom of the walls | Open | | Thread started 2026-12-16 |
+| 36 | Unlimited reloads in Free for All | Open | | Queued: one thread (36, 37, 39), after item 35 |
+| 37 | Kill list at the top of the screen (who is winning) | Open | | Queued: one thread (36, 37, 39), after item 35 |
+| 38 | Gun and scope accuracy: look deeper, improve | Open | | Queued: own thread, after 36, 37 and 39; findings and plan first |
+| 39 | Lean as a toggle instead of holding the button | Open | | Queued: same thread as 36 and 37 |
 
-The newest build, `builds/ArenaStrike-test39.rbxlx`, contains items 1-33.
+The newest build, `builds/ArenaStrike-test40-respawn.rbxlx`, contains items 1-34.
 
 ---
 
@@ -92,6 +96,7 @@ The newest build, `builds/ArenaStrike-test39.rbxlx`, contains items 1-33.
 Work in order. Each phase ends with the owner (and the son, for look-and-feel) saying it is done.
 
 ### Phase 1: Son's review backlog (no new features)
+**Closed 2026-12-16:** the owner reported the son's OK on every item built so far (1-34).
 - One sitting with the newest build: the son plays and gives a verdict on every "Built" row above.
 - The coordinator turns the verdicts into a list: approved (mark Done), small tweaks (one thread can batch them),
   bigger rework (one thread each).
@@ -112,6 +117,9 @@ From `docs/PROGRESS.md` "Known issues", to confirm in Studio first (some may alr
 - Map PointLights may wash out a few seconds into a match (seen in the lobby and the Dustyard fort; check the rest).
 - One Jungle Temple spawn put a player on a high block next to a neon part.
 - The obby has never been walked end to end; vote close/reopen never hand-tested.
+- Noticed during item 34: going AFK while alive leaves the gun in your hands in the lobby; someone joining just as a
+  round starts might count as in the match while standing in the lobby (only seen when forced); death totals saved on
+  builds with item 33 may be too high (deaths were counted twice).
 - **Done when:** each is fixed and checked, or the owner accepts it.
 
 ### Phase 4: Publish a private copy (owner's steps; Claude never publishes)
@@ -346,4 +354,29 @@ health bar over opponents' heads.
 After dying and respawning you sometimes have no guns, or you can play for a moment and are then reset again.
 
 ### 35. Map glitches (added 2026-12-16, owner)
-Look for glitches on the maps, especially around the map edges at the bottom of the walls.
+Look for glitches on the maps, especially around the map edges at the bottom of the walls. Owner: on most of the
+maps you can see the sky at the bottom of the border wall around the map, and the same at the bottom of a lot of the
+buildings. Do that one first. Lead (from reading the code, not checked in Studio): border walls and buildings stop
+exactly at ground level (`k.arena`, `k.box`), while the terrain floor on Dustyard, Frost Outpost and Jungle Temple
+(`k.ground`, item 14) ends at the inner face of the wall, and smooth terrain can sit lower or slope away at its edge.
+
+### 36. Unlimited reloads in Free for All (added 2026-12-16, owner and son)
+Read as: the spare ammo never runs out, but you still reload each magazine. Server side (`WeaponService`, `Reserve`),
+a setting per mode so other modes keep limited ammo; the ammo display shows an infinity sign.
+
+### 37. Kill list at the top (added 2026-12-16, owner and son)
+A small always-visible list at the top of the match screen showing who is winning by kills (the full scoreboard is
+on TAB). Should also show your own place. Must not cover the timer, score or kill feed, and team modes keep their
+team scores.
+
+### 38. Gun and scope accuracy (added 2026-12-16, owner and son)
+Look deeper into gun and scope accuracy and make it better if possible. Measure first, then show a plan; it changes
+how every gun feels, so the son judges. Lead (from reading the code, not measured): `WeaponService` adds spread for
+moving (0.04 degrees per stud/s) equally whether aiming or not, so a scoped sniper, perfect when still, can miss by
+roughly 0.6 degrees at walking speed. Also check each sight and scope against the real impact point, and the server's
+view of "aiming" against what the player sees.
+
+### 39. Lean toggle (added 2026-12-16, owner and son; extends item 20)
+Now you hold Q or E to lean. They want it more like a toggle ("lean lock"): press once to lean and stay leaned, press
+the same key again to stand up, press the other key to switch sides. Sprinting, sliding, dying and leaving the match
+still end the lean. A Config.Lean setting picks toggle or hold, with toggle as the default.
