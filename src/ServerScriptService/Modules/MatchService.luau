@@ -20,6 +20,7 @@ function MatchService.Init(Remotes, DataService, ShopService, WeaponService, Map
 	local options, votes = {}, {}
 	local modeOptions, modeVotes = {}, {}
 	WeaponService.CanDamage = ModeService.CanDamage
+	WeaponService.UnlimitedAmmo = ModeService.UnlimitedAmmo -- item 36
 	ModeService.Init(Remotes, WeaponService)
 	local matchOver = false
 	local _, lobbySpawns = Lobby.Build()

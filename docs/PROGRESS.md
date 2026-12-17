@@ -946,3 +946,26 @@ Pictures: docs/screenshots/map-glitches/*_before.jpg.
 - Already known (item 32): climbable Frost pines; jumping by a Jungle trunk bumps the camera into the leaves.
 - Seen in passing: from high up, the lobby shows as a tiny shape in the sky. Jungle's two bridges sit 0.2 above the grass.
 - Not checked: two players, a phone, the lobby beyond reading its code; Skyline was covered by the face and spawn checks only.
+### Items 36, 37, 39: ammo, kill list, lean toggle: built 2026-12-16, pending the son's review (branch claude/ammo-killlist-lean-86eeee, test42-ammo-list-lean)
+- Item 36: `UnlimitedAmmo = true` on a mode in Config.Modes (Free for All only). The server gives each gun endless spare
+  ammo (`math.huge`) when guns are handed out, so reloading works as before and never runs out; the display shows
+  "30 / ∞" (the font draws the sign). All other modes keep their limits. Grenades untouched (2 per life).
+- Item 37: a thin strip under the timer: top 3 by kills, plus you (orange, "YOU") when you're not one of them. Equal kills
+  share a place (1, 1, 3); "-" until someone has a kill. Config.KillList (Enabled, Top) and `KillList = true` per mode:
+  Free for All and Golden Shot, the two modes where your own kills decide the winner. Reads leaderstats, no new remote.
+  On windows narrower than 1220 pixels the kill feed starts lower (below the list); before, it ran into the timer panel
+  there. On very short screens (phones) the list hides while you're dead, because the death text needs that space.
+- Item 39: Config.Lean.Toggle (true). Q/E once = stay leaned, same key = stand up, other key = switch sides. Shift stands
+  you up and sprints. Sliding, dying, going AFK and leaving the match clear it for good. Pressing Q/E while running with
+  Shift held leans and stops the sprint, as before; press Shift again to run. false = hold, as before. Server unchanged.
+  Key hint now says "Q/E Lean on/off".
+- Tested solo with real key presses (throwaway copies: same code, short lobby timers): emptying a magazine, automatic and R
+  reload, switching guns cancels a reload, respawn, Free for All then Team Deathmatch (30 / 150 again), also limited in
+  Golden Shot, Last Stand, Keep Away. Lean: on, off, switch, Shift, slide, Q during a slide, typing in a text box, death,
+  respawn, AFK and back, hold mode. Kill list with 5 made-up players (test copy only) on a large window and a phone size.
+- Two-player test (StudioTestService, Free for All, Jungle Temple): the other player is seen staying leaned (torso 24
+  degrees) and was shot while leaned; list updates on both screens, 1-0 then a 1-1 tie; ammo still unlimited after a kill.
+  Logs of server and both clients: only the old DataStore and sound-id messages.
+- Not tested: real chat box (a text box was used; simulated keys don't open chat), the Roblox Esc menu, a real Roblox
+  server, more than two real players, the list in Capture Point / Capture the Flag / Zombie Horde (off by setting).
+- Pictures: docs/screenshots/ffa-list-lean/ (files with "testnames" use the made-up players).

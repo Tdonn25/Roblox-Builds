@@ -123,6 +123,11 @@ function ModeService.CanDamage(attacker, victim)
 	return Config.FriendlyFire or not ModeService.SameTeam(attacker, victim)
 end
 
+-- does spare ammo never run out in this mode? (Config.Modes UnlimitedAmmo, item 36)
+function ModeService.UnlimitedAmmo()
+	return mode ~= nil and mode.UnlimitedAmmo == true
+end
+
 -- a kill was credited; returns true when the match is won
 function ModeService.OnKill(killer, personalKills)
 	if mode and mode.Teams then

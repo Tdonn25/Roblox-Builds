@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
 
 local Movement = {}
 
@@ -11,6 +12,7 @@ function Movement.Init(ctx)
 	local char, hum, root, att, lv
 	local sprintHeld, crouchHeld = false, false
 	local leanL, leanR = false, false -- Q / E held (item 20)
+	local leanLock = 0 -- Config.Lean.Toggle: the side you stay leaned to, -1 left, 1 right, 0 upright (item 39)
 	St.Lean, St.LeanTarget = 0, 0
 	local sliding, slideStart, slideDir, slideSpeed, slideCd, airTime = false, 0, Vector3.zero, 0, 0, 0
 	local SLIDE_TIME = 0.9
@@ -61,14 +63,21 @@ function Movement.Init(ctx)
 
 	local function isCrouchKey(i) return i.KeyCode == Enum.KeyCode.C or i.KeyCode == Enum.KeyCode.LeftControl end
 
+	local function pressLean(side) -- toggle: the same key again stands up, the other key switches sides
+		if UIS:GetFocusedTextBox() or GuiService.MenuIsOpen or ctx.UI.MenuOpen() then return end
+		leanLock = leanLock == side and 0 or side
+	end
+
 	UIS.InputBegan:Connect(function(i, gp)
 		if gp then return end
-		if i.KeyCode == Enum.KeyCode.LeftShift then sprintHeld = true
+		if i.KeyCode == Enum.KeyCode.LeftShift then
+			sprintHeld = true
+			leanLock = 0 -- Shift stands you up, so you can sprint straight away
 		elseif isCrouchKey(i) then
 			crouchHeld = true
 			if St.Sprinting then startSlide() end
-		elseif i.KeyCode == Enum.KeyCode.Q then leanL = true
-		elseif i.KeyCode == Enum.KeyCode.E then leanR = true
+		elseif i.KeyCode == Enum.KeyCode.Q then leanL = true; pressLean(-1)
+		elseif i.KeyCode == Enum.KeyCode.E then leanR = true; pressLean(1)
 		end
 	end)
 	UIS.InputEnded:Connect(function(i)
@@ -103,7 +112,7 @@ function Movement.Init(ctx)
 	end)
 
 	RunService.RenderStepped:Connect(function(dt)
-		if not hum or hum.Parent == nil or hum.Health <= 0 then St.Lean, St.LeanTarget = 0, 0 return end
+		if not hum or hum.Parent == nil or hum.Health <= 0 then leanLock, St.Lean, St.LeanTarget = 0, 0, 0 return end
 		local cam = workspace.CurrentCamera
 		local look = cam.CFrame.LookVector
 		local flat = Vector3.new(look.X, 0, look.Z)
@@ -113,13 +122,14 @@ function Movement.Init(ctx)
 		local crouching = crouchHeld and not sliding
 		St.Crouching = crouching
 		local L = ctx.Config.Lean
-		local leanKeys = (leanR and 1 or 0) - (leanL and 1 or 0)
+		local leanOk = L.Enabled and player:GetAttribute("InMatch") == true and not sliding
+		if not leanOk then leanLock = 0 end -- cleared, not paused: the lean never comes back by itself
+		local leanKeys = L.Toggle and leanLock or (leanR and 1 or 0) - (leanL and 1 or 0)
 		local sprinting = sprintHeld and forward and not sliding and not crouching and St.ADS < 0.3 and not (St.Firing and not St.SprintFire)
 			and leanKeys == 0 -- leaning stops a sprint
 		St.Sprinting = sprinting
 
 		-- lean (item 20): -1 left, 1 right; the server tilts the body to match (Poses sends St.LeanTarget)
-		local leanOk = L.Enabled and player:GetAttribute("InMatch") == true and not sliding
 		St.LeanTarget = leanOk and leanKeys or 0
 		St.Lean += (St.LeanTarget - St.Lean) * math.min(dt * L.Speed, 1)
 		if math.abs(St.Lean) < 0.001 then St.Lean = 0 end

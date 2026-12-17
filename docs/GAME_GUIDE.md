@@ -45,6 +45,9 @@ Every setting has a comment after `--` that says what it does. Change the number
 | One gun's damage, fire rate, mag, range | inside `Config.Weapons`, e.g. `AR = {` then `Damage`, `RPM`, `Mag`, `Range` | per gun |
 | Grenades per life, blast size, fuse | `Config.Grenade`: `PerLife`, `Radius`, `Fuse` | 2, 18, 2.5 |
 | How far you can lean around corners | `Config.Lean`: `Angle` | 25 |
+| Lean: press once (true) or hold the key (false) | `Config.Lean`: `Toggle` | true |
+| Kill list under the timer: on/off, how many leaders | `Config.KillList`: `Enabled`, `Top` | true, 3 |
+| Unlimited spare ammo in a mode | `UnlimitedAmmo = true` in that mode in `Config.Modes` | Free for All |
 | How low you crouch / slide | `Config.CrouchDrop`, `Config.SlideDrop` | 1.2, 1.6 |
 | Sound volumes (one sound) | `Config.SoundLevels` (bigger = louder) | per sound |
 | Muzzle flash size and brightness | `Config.MuzzleFlash` | |
@@ -134,7 +137,7 @@ text shown on the vote screen, so you can reword it.
   Diamond (1500). Leaving a match early counts as last place. Abilities are off in these matches.
 - **Abilities:** equip one in the menu's ABILITIES tab, then press **F** in a match (Golden Shot, Keep Away, Zombie
   Horde). Get them from a free spin every 24 hours, or a Lucky spin that costs Robux and has better odds.
-- **Keys:** Shift sprint, C crouch (C while sprinting = slide), Q/E lean, G grenade, F ability, R reload,
+- **Keys:** Shift sprint, C crouch (C while sprinting = slide), Q/E lean (press again to stand up), G grenade, F ability, R reload,
   1/2 switch gun, right mouse aim, Tab scoreboard.
 
 ## Part 4: Name ideas

@@ -237,11 +237,11 @@ function UI.Init(ctx)
 	player:GetAttributeChangedSignal("Grenades"):Connect(showNades)
 	showNades()
 	local reloadText = Label(hud, "RELOADING", UDim2.fromOffset(300, 26), UDim2.new(0.5, -150, 0.62, 0), 20, {TextXAlignment = CENTER, TextColor3 = T.Accent, Visible = false})
-	Label(hud, "1/2 Switch   R Reload   RMB Aim   G Grenade   SHIFT Sprint   C Slide   Q/E Lean   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
+	Label(hud, "1/2 Switch   R Reload   RMB Aim   G Grenade   SHIFT Sprint   C Slide   Q/E Lean" .. (Config.Lean.Toggle and " on/off" or "") .. "   TAB Scoreboard", UDim2.fromOffset(720, 18), UDim2.new(0, 24, 1, -22), 12, {TextColor3 = T.Dim})
 
 	function self.SetAmmo(name, mag, reserve)
 		if not name then ammoText.Text = ""; wpnText.Text = ""; reloadText.Visible = false return end
-		ammoText.Text = string.format("%d / %d", mag, reserve)
+		ammoText.Text = string.format("%d / ", mag) .. (reserve == math.huge and "∞" or string.format("%d", reserve)) -- ∞: unlimited spare ammo in this mode (item 36)
 		ammoText.TextColor3 = mag == 0 and T.Bad or T.Text
 		wpnText.Text = name
 		reloadText.Visible = St.Reloading
@@ -302,6 +302,74 @@ function UI.Init(ctx)
 		end)
 		if victim == player.Name then lastKiller = killer end
 	end)
+
+	-- Kill list (fix-list item 37): a thin strip under the timer with the leaders by kills, plus you when you're not
+	-- one of them. Equal kills share a place. Reads the same leaderstats as the scoreboard (Config.KillList).
+	local killList = New("Frame", {Name = "KillList", Parent = hud, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 80), Size = UDim2.fromOffset(440, 24), BackgroundTransparency = 1, Visible = false})
+	local killChips = {}
+	local function killChip(i)
+		local c = killChips[i]
+		if c then return c end
+		c = New("Frame", {Parent = killList, BackgroundTransparency = 0.25, BorderSizePixel = 0}); Corner(c, 6)
+		local ell = {TextTruncate = Enum.TextTruncate.AtEnd}
+		killChips[i] = {Frame = c, Place = Label(c, "", UDim2.new(0, 20, 1, 0), UDim2.fromOffset(6, 0), 13),
+			Name = Label(c, "", UDim2.new(1, -62, 1, 0), UDim2.fromOffset(26, 0), 13, ell),
+			Kills = Label(c, "", UDim2.new(0, 32, 1, 0), UDim2.new(1, -38, 0, 0), 14, {TextXAlignment = RIGHT})}
+		return killChips[i]
+	end
+	local function killRows() -- everyone in the match, best first; the same people as on the results screen
+		local rows = {}
+		for _, pl in Players:GetPlayers() do
+			local ls = pl:FindFirstChild("leaderstats")
+			local k, d = ls and ls:FindFirstChild("Kills"), ls and ls:FindFirstChild("Deaths")
+			if k and d and not (pl:GetAttribute("AFK") and k.Value + d.Value == 0) then
+				table.insert(rows, {Name = pl.Name, Me = pl == player, K = k.Value, D = d.Value})
+			end
+		end
+		return rows
+	end
+	local function updateKillList(show, dead)
+		local KL = Config.KillList
+		local view = gui.AbsoluteSize
+		-- on a short screen the death text comes up to here: make room for it
+		show = show and KL ~= nil and KL.Enabled and not (dead and view.Y * 0.2 < 108)
+		killList.Visible = show
+		-- wide enough for names but clear of the kill feed; on a narrow screen the feed starts below the list instead
+		local width = math.clamp(view.X - 780, 440, 640)
+		local narrow = view.X < 440 + 780
+		feed.Position = UDim2.new(1, -380, 0, show and narrow and 110 or 20)
+		if not show then return end
+		local rows = killRows()
+		-- same kills: fewer deaths first, then by name, so the order never flickers
+		table.sort(rows, function(a, b)
+			if a.K ~= b.K then return a.K > b.K end
+			if a.D ~= b.D then return a.D < b.D end
+			return a.Name < b.Name
+		end)
+		local shown, meShown = {}, false
+		for i, r in rows do
+			r.Place = (i > 1 and rows[i - 1].K == r.K) and rows[i - 1].Place or i
+			if i <= KL.Top then table.insert(shown, r); meShown = meShown or r.Me
+			elseif r.Me and not meShown then table.insert(shown, r) end
+		end
+		killList.Size = UDim2.fromOffset(width, 24)
+		local n = #shown
+		local w = math.min((width - 4 * (n - 1)) / math.max(n, 1), 190) -- with few players the boxes stay small, in the middle
+		local x0 = (width - (w * n + 4 * (n - 1))) / 2
+		for i, r in shown do
+			local c = killChip(i)
+			c.Frame.Visible = true
+			c.Frame.Size = UDim2.new(0, w, 1, 0); c.Frame.Position = UDim2.fromOffset(x0 + (i - 1) * (w + 4), 0)
+			c.Frame.BackgroundColor3 = r.Me and T.Accent or T.Bg
+			c.Place.Text = rows[1].K > 0 and tostring(r.Place) or "-" -- no places until someone has a kill
+			c.Name.Text = r.Me and "YOU" or r.Name
+			c.Kills.Text = tostring(r.K)
+			local text = r.Me and Color3.new(0, 0, 0) or T.Text
+			c.Name.TextColor3 = text; c.Kills.TextColor3 = text
+			c.Place.TextColor3 = r.Me and text or T.Accent
+		end
+		for i = n + 1, #killChips do killChips[i].Frame.Visible = false end
+	end
 
 	-- death overlay + countdown
 	local death = New("Frame", {Parent = hud, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1 - Config.Death.OverlayDarkness, Visible = false})
@@ -606,7 +674,7 @@ function UI.Init(ctx)
 			show()
 			y += 64
 		end
-		Label(content, "Controls:  WASD move   SHIFT sprint   C slide / crouch   LMB fire   RMB aim   R reload   1 / 2 / wheel switch   Q / E lean   TAB scoreboard",
+		Label(content, "Controls:  WASD move   SHIFT sprint   C slide / crouch   LMB fire   RMB aim   R reload   1 / 2 / wheel switch   Q / E lean" .. (Config.Lean.Toggle and " on / off" or "") .. "   TAB scoreboard",
 			UDim2.new(1, 0, 0, 40), UDim2.fromOffset(0, y + 10), 13, {TextColor3 = T.Dim, TextWrapped = true})
 	end
 
@@ -723,6 +791,7 @@ function UI.Init(ctx)
 		menu.Parent = lobby.Visible and lobby or gui -- the death screen opens it during a match (item 33)
 		currentTab = tab or currentTab; menu.Visible = true; render()
 	end
+	function self.MenuOpen() return menu.Visible end
 	function self.Close()
 		menu.Visible = false
 		menu.Parent = lobby
@@ -1179,6 +1248,8 @@ function UI.Init(ctx)
 			topSub.TextColor3 = myTeam and Config.TeamColors[myTeam] or T.Dim
 		elseif s == "Results" then main, sub = "MATCH OVER", "Returning to lobby in " .. math.ceil(remain) end
 		topMain.Text, topSub.Text = main, sub
+		local modeNow = modeById[RS:GetAttribute("ModeId") or ""]
+		updateKillList(s == "Match" and hud.Visible and modeNow ~= nil and modeNow.KillList == true, death.Visible)
 
 		countdown.Visible = s == "Starting" and hud.Visible
 		if countdown.Visible then countdown.Text = tostring(math.ceil(remain)) end
