@@ -81,11 +81,11 @@ v1 is done when:
 | 32 | No hiding in or shooting out of trees | Done | | Frost Outpost pines still climbable (see item 35) |
 | 33 | Death: body falls, death screen with menus, respawn or spectate | Done | | |
 | 34 | Bug: after a respawn, no guns or a second reset shortly after | Done | | |
-| 35 | Map glitches, especially at the edges along the bottom of the walls | Open | | Thread started 2026-12-16 |
-| 36 | Unlimited reloads in Free for All | Open | | Queued: one thread (36, 37, 39), after item 35 |
-| 37 | Kill list at the top of the screen (who is winning) | Open | | Queued: one thread (36, 37, 39), after item 35 |
+| 35 | Map glitches, especially at the edges along the bottom of the walls | Built | test41 | Son reviews; then merge |
+| 36 | Unlimited reloads in Free for All | Open | | Thread started 2026-12-16 (36, 37, 39) |
+| 37 | Kill list at the top of the screen (who is winning) | Open | | Thread started 2026-12-16 (36, 37, 39) |
 | 38 | Gun and scope accuracy: look deeper, improve | Open | | On hold (owner, 2026-12-16): another session; findings and plan first |
-| 39 | Lean as a toggle instead of holding the button | Open | | Queued: one thread (36, 37, 39), after item 35 |
+| 39 | Lean as a toggle instead of holding the button | Open | | Thread started 2026-12-16 (36, 37, 39) |
 
 The newest build, `builds/ArenaStrike-test40-respawn.rbxlx`, contains items 1-34.
 
