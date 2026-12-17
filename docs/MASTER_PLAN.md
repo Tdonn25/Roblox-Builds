@@ -81,7 +81,10 @@ v1 is done when:
 | 32 | No hiding in or shooting out of trees | Built, two-player checked | test39 | Son reviews; Frost Outpost pines still climbable |
 | 33 | Death: body falls, death screen with menus, respawn or spectate | Done | | |
 | 34 | Bug: after a respawn, no guns or a second reset shortly after | Open | | Thread started 2026-12-16 |
-| 35 | Map glitches, especially at the edges along the bottom of the walls | Open | | Thread started 2026-12-16 |
+| 35 | Map glitches, especially at the edges along the bottom of the walls | Open | | On hold until item 34 is done |
+| 36 | Unlimited reloads in Free for All | Open | | Queued: one thread with 37, after item 35 |
+| 37 | Kill list at the top of the screen (who is winning) | Open | | Queued: one thread with 36, after item 35 |
+| 38 | Gun and scope accuracy: look deeper, improve | Open | | Queued: own thread, after 36 and 37; findings and plan first |
 
 The newest build, `builds/ArenaStrike-test39.rbxlx`, contains items 1-33.
 
@@ -351,3 +354,19 @@ maps you can see the sky at the bottom of the border wall around the map, and th
 buildings. Do that one first. Lead (from reading the code, not checked in Studio): border walls and buildings stop
 exactly at ground level (`k.arena`, `k.box`), while the terrain floor on Dustyard, Frost Outpost and Jungle Temple
 (`k.ground`, item 14) ends at the inner face of the wall, and smooth terrain can sit lower or slope away at its edge.
+
+### 36. Unlimited reloads in Free for All (added 2026-12-16, owner and son)
+Read as: the spare ammo never runs out, but you still reload each magazine. Server side (`WeaponService`, `Reserve`),
+a setting per mode so other modes keep limited ammo; the ammo display shows an infinity sign.
+
+### 37. Kill list at the top (added 2026-12-16, owner and son)
+A small always-visible list at the top of the match screen showing who is winning by kills (the full scoreboard is
+on TAB). Should also show your own place. Must not cover the timer, score or kill feed, and team modes keep their
+team scores.
+
+### 38. Gun and scope accuracy (added 2026-12-16, owner and son)
+Look deeper into gun and scope accuracy and make it better if possible. Measure first, then show a plan; it changes
+how every gun feels, so the son judges. Lead (from reading the code, not measured): `WeaponService` adds spread for
+moving (0.04 degrees per stud/s) equally whether aiming or not, so a scoped sniper, perfect when still, can miss by
+roughly 0.6 degrees at walking speed. Also check each sight and scope against the real impact point, and the server's
+view of "aiming" against what the player sees.
