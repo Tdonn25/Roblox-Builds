@@ -78,9 +78,9 @@ v1 is done when:
 | 29 | Reflex red dot, 4 reticle shapes | Done | | Two-player look at red dot and 4x |
 | 30 | Damage numbers on hits, red hurt glow, no overhead health bars | Done | | |
 | 31 | End-of-match achievement awards (daily goals later, needs saved-data OK) | Done | | Daily goals: later, needs saved-data OK |
-| 32 | No hiding in or shooting out of trees | Built, two-player checked | test39 | Son reviews; Frost Outpost pines still climbable |
+| 32 | No hiding in or shooting out of trees | Done | | Frost Outpost pines still climbable (see item 35) |
 | 33 | Death: body falls, death screen with menus, respawn or spectate | Done | | |
-| 34 | Bug: after a respawn, no guns or a second reset shortly after | Fixed, two-player checked | test40 | Son confirms |
+| 34 | Bug: after a respawn, no guns or a second reset shortly after | Done | | |
 | 35 | Map glitches, especially at the edges along the bottom of the walls | Open | | Thread started 2026-12-16 |
 | 36 | Unlimited reloads in Free for All | Open | | Queued: one thread with 37, after item 35 |
 | 37 | Kill list at the top of the screen (who is winning) | Open | | Queued: one thread with 36, after item 35 |
