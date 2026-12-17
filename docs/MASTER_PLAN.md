@@ -359,6 +359,8 @@ maps you can see the sky at the bottom of the border wall around the map, and th
 buildings. Do that one first. Lead (from reading the code, not checked in Studio): border walls and buildings stop
 exactly at ground level (`k.arena`, `k.box`), while the terrain floor on Dustyard, Frost Outpost and Jungle Temple
 (`k.ground`, item 14) ends at the inner face of the wall, and smooth terrain can sit lower or slope away at its edge.
+Owner, 2026-12-16: leave these in on purpose, as quirks for players to discover: the way out of the map (roof jump
+plus Dash on Dustyard, maybe Jungle Temple and Frost Outpost) and standing on top of the border wall.
 
 ### 36. Unlimited reloads in Free for All (added 2026-12-16, owner and son)
 Read as: the spare ammo never runs out, but you still reload each magazine. Server side (`WeaponService`, `Reserve`),
