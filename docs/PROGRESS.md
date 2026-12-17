@@ -864,3 +864,27 @@ Own Studio place builds/trees-work3.rbxlx in the worktree (reloaded from `rojo b
 - Frost pines can still be climbed like stairs and stood on top (in the open, not hidden): left alone.
 - Pictures docs/screenshots/trees/ (red block figure = stand-in player): jungle_treehouse_outside/inside,
   neon_outside, skyline_outside, _before and _after; neon_inside_before (no "inside" after: you can't get there).
+
+### Item 34: respawn bug: fixed 2026-12-16, pending the son's review (branch claude/respawn-fix-4a1712, test40-respawn)
+Report: "you sometimes respawn with no guns. Or it lets you play after respawning but resets you again shortly after."
+- Cause (came in with item 33): on respawn the dead body is moved to the Corpses folder, and Roblox then fires the
+  body's `Died` event a second time. `onDied` treated it as a new death of the living player and started another
+  5 s automatic respawn. Before the fix it happened on nearly every in-match respawn: second reset about 5 s after
+  coming back and Deaths +2 (leaderboard and saved total). By the same code path it
+  could cost a second Last Stand life or put a Zombie Horde player "down" again (read from code, not run before the fix).
+- Fix (MatchService): `playing[player]` is the character the player is on now. `onDied` only counts for that character,
+  once; it is cleared when a respawn starts. New log line "[Match] spawn failed, the character did not finish
+  loading" where a spawn used to give up silently (that player would have no guns).
+- **"No guns" was not reproduced** (about 45 in-match deaths on the old code, incl. 30 at awkward moments and 6 with a
+  forced 0.5 s server hitch). Closest: a real death during the false reset cleared the guns 22 ms before the new ones
+  were handed out; a little later and you'd spawn empty-handed. That path is closed. If it is seen again, check Output
+  for "equip failed" or "spawn failed".
+- Tested solo in throwaway copies (same code + logging, short lobby timers): 24 FFA deaths in a row, 12 RESPAWN and 12
+  automatic, 3 of them falling off the map: guns every time, Deaths +1, no second reset. Also AFK while alive and while
+  dead and back, lobby death, dying as the round ends, Zombie Horde (before wave 1; down and back next wave, twice),
+  Last Stand (one life per death), Golden Shot (gun drops, normal guns after). Log clean apart from the old messages.
+  Last Stand / Golden Shot / Horde "down" were run solo by lowering player minimums in the copy.
+- Not tested: two players, a real Roblox server, the obby's own hazards (the lobby death was forced).
+- Noticed, not changed: (1) going AFK while alive leaves your guns in your hands in the lobby. (2) if two spawns for one
+  player overlap with a slow first load (forced; could happen joining just as a round starts), you can be "in the match"
+  but standing in the lobby. (3) Deaths already saved with item 33 builds may be counted twice; left alone.
